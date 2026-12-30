@@ -1,5 +1,5 @@
 [versions]
-agp = "8.12.2"
+agp = "8.11.1"
 kotlin = "2.2.10"
 activityCompose = "1.10.1"
 composeBom = "2025.06.01"
@@ -8,11 +8,11 @@ coroutines = "1.10.2"
 datastore = "1.1.7"
 junit = "4.13.2"
 lifecycle = "2.9.1"
-material = "1.12.0"
 navigation = "2.9.0"
 okhttp = "4.12.0"
 serialization = "1.8.1"
 snakeyaml = "2.4"
+hiddenapibypass = "4.3"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
@@ -29,7 +29,7 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
-google-material = { module = "com.google.android.material:material", version.ref = "material" }
+hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

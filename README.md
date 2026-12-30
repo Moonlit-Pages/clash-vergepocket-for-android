@@ -1,14 +1,14 @@
 # VergePocket
 
-独立实现的 Android 代理配置客户端，参考 [clash-verge-rev](https://github.com/clash-verge-rev/clash-verge-rev) 的能力模型，使用 **Jetpack Compose** 编写界面、以 [libmihomo-android](https://github.com/oviron/libmihomo-android) 内嵌 **Mihomo（Clash.Meta）** 内核，并通过 Android `VpnService` 接管设备流量。
+独立实现的 Android 代理配置客户端，参考 [clash-verge-rev](https://github.com/clash-verge-rev/clash-verge-rev) 的能力模型，使用 **Jetpack Compose** 编写界面、以 [libmihomo-android](https://github.com/oviron/libmihomo-android) 内嵌 **Mihomo（Clash.Meta）** 内核，并通过 Android `VpnService` 接管设备流量。0.2 起还内嵌了 Shizuku 风格的无线调试配对/特权后端与 Nrfr 风格的 SIM 运营商覆盖，用于 TikTok 区域解锁场景，无需再安装 Shizuku 或 Nrfr 独立应用。
 
-> 非官方项目：与 Clash Verge Rev、MetaCubeX 没有隶属、赞助或背书关系。请仅将本软件用于合法合规的网络访问，并遵守你所在地区的法律、网络服务商条款及节点服务商条款。本项目不提供任何节点、订阅或代理服务。
+> 非官方项目：与 Clash Verge Rev、MetaCubeX、RikkaApps/Shizuku、lmh-codes/Nrfr 均没有隶属、赞助或背书关系。请仅将本软件用于合法合规的用途，并遵守你所在地区的法律、网络服务商及平台条款；本项目不提供任何节点、订阅、代理服务或 TikTok 内容。
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-0E7C66.svg)](LICENSE)
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-0E7C66)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF)
 
-**发布物：** [GitHub Release v0.1.0](https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.1.0) · [源码仓库](https://github.com/Moonlit-Pages/vergepocket)
+**发布物：** [GitHub Release v0.2.0](https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.2.0) · [源码仓库](https://github.com/Moonlit-Pages/vergepocket)
 
 ## 这个项目是什么
 
@@ -24,8 +24,9 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 | 托盘、热键、开机自启 | 前台通知（含“停止”按钮）+ 可选开机广播；不含托盘和热键 |
 | Merge / Script 增强链 | 由“对话草稿 + 合并/整份替换”替代；不执行 JavaScript |
 | WebDAV 备份、内核自动更新、UWP/Tailscale、QR 等 | 未实现，见[已知限制](#已知限制与未验证项) |
+| TikTok 区域限制（SIM 运营商识别） | 内嵌 `shizuku-embed`（基于 Shizuku）的配对/后端与 Nrfr 的 CarrierConfig 覆盖逻辑，入口在“解锁”页 |
 
-详细的 PC 能力拆解、Android 替代方案的代价、技术选型与模块里程碑见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+详细的 PC 能力拆解、Android 替代方案的代价、技术选型与模块里程碑见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。Shizuku/Nrfr 的能力边界、权限模型、失败边界与验收条件见 [docs/SHIZUKU_NRFR_INTEGRATION.md](docs/SHIZUKU_NRFR_INTEGRATION.md)。
 
 ## 功能
 
@@ -87,14 +88,33 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 - 支持“开机后自动启动 VPN”开关（需已授权 VPN；受各厂商后台策略影响，可能不生效）。
 - 支持配置热重载：编辑当前配置或更新 AI 草稿后，VPN 不需要重新授权即可应用新配置。
 
+### 5. 区域解锁（内嵌 Shizuku + Nrfr 能力，TikTok）
+
+- **不安装 Shizuku/Nrfr 应用**：VergePocket 内嵌社区分支 `shizuku-embed` 的无线调试配对、ADB 客户端、原生 starter、特权后端和宿主 Binder 桥；端口/配对码与后端控制都在应用内完成。
+- **仍需系统授权**：用户必须在 Android“开发者选项 → 无线调试”中手动完成配对（Android 11+ 可在本机完成；低版本非 root 需电脑 ADB，已 root 设备可选“Root 启动”）。应用无法自动获得或绕过 ADB shell/root 权限。
+- **SIM 运营商覆盖**：移植 Nrfr 的 CarrierConfig 覆盖/还原逻辑（SIM1/SIM2 独立、国家码与运营商显示名、覆盖后回读、回退到 shell 身份代理和自指向 instrumentation、兼容 OEM 状态栏同步）。不修改实体 SIM 卡。
+- **TikTok 走 VPN**：“解锁”页可一键向当前配置补充 20 个 TikTok/ByteDance 域名的代理规则（目标优先 `PROXY`，否则首个 `select` 策略组；插入到第一条 `MATCH` 前且不重复），沿用现有 Mihomo/VPN 出口。
+- **真实边界**：TikTok 还看 IP、账号、语言/时区、定位与风控；CarrierConfig 覆盖不一定被所有 ROM/版本接受，也不保证浏览成功。设备上仍需已安装 TikTok；本应用不包含它。若没有活动 SIM、没有海外出口或 TikTok 未安装，都不能完成“浏览 TikTok”。
+- **高风险功能**：内嵌后端具备 ADB shell 级权限。默认不启用 TCP、Watchdog、离线启动或 Root；备用内嵌管理页只作为高级入口。请只在自己的设备上使用并阅读安全说明。
+
 ## 构建
 
 ### 环境要求
 
-- **JDK 17**（已验证 Eclipse Temurin 17.0.21.1）。
-- **Android SDK Platform 35** 与 **Build-Tools 35.0.0**（`compileSdk = 35`、`targetSdk = 35`、`minSdk = 26`）。
-- 网络访问：首次构建需要 Gradle 8.14.3 与 Maven 依赖。
-- 不需要 Android Studio、NDK、CMake 或 Go 来构建本仓库：内核已作为预编译 AAR 提交，且版本与 SHA-256 已锁定。
+- **JDK 21**（已验证 Eclipse Temurin 21.0.13.1）。0.1.x 的 JDK 17 环境不再足够：内嵌 Shizuku 库与宿主 Kotlin/Java 目标为 21。
+- **Android SDK Platform 36**、**Build-Tools 36.0.0**、**NDK 29.0.13113456**、**CMake 3.31.6**（`compileSdk = 36`、`targetSdk = 35`、`minSdk = 26`）。
+- **Gradle 8.14.3**（Wrapper 固定）与 **AGP 8.11.1**；首次构建需要访问 Google Maven / Maven Central / JitPack（仅 `com.github.topjohnwu.libsu`）下载依赖。
+- **ANDROID_HOME** 环境变量必须设置：`includeBuild("third_party/shizuku-embed")` 不会读取根项目的 `local.properties`。`ANDROID_SDK_ROOT` 也会被部分组件读取。
+- 需要网络和约数 GB 可用磁盘（NDK、CMake、依赖与 Native 编译）；不再需要 Go。APK 内含预编译的 `libmihomo-android` AAR 与从 vendored 源码构建的 Shizuku 原生 starter。
+
+安装 SDK 组件示例（任选你惯用的方式）：
+
+```bash
+sdkmanager "platforms;android-36" "build-tools;36.0.0" \
+  "ndk;29.0.13113456" "cmake;3.31.6"
+export ANDROID_HOME=/path/to/Android/Sdk
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+```
 
 ### Debug 构建
 
@@ -102,8 +122,9 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 git clone https://github.com/Moonlit-Pages/vergepocket.git
 cd vergepocket
 
-# 告诉 Gradle Android SDK 的位置（本机路径，不要提交）
+# 根项目可用 local.properties；但 composite build 需要环境变量
 printf 'sdk.dir=/path/to/Android/Sdk\n' > local.properties
+export ANDROID_HOME=/path/to/Android/Sdk
 
 # Linux / macOS
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
@@ -111,7 +132,7 @@ printf 'sdk.dir=/path/to/Android/Sdk\n' > local.properties
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-产物：`app/build/outputs/apk/debug/app-debug.apk`，applicationId 带 `.debug` 后缀，使用 Android 调试证书签名，适合本地安装测试。
+产物：`app/build/outputs/apk/debug/app-debug.apk`。0.2 起 debug 与 release 使用**相同 applicationId**（内嵌 Shizuku 的原生 starter 和清单必须在编译期绑定同一个宿主 ID），debug 只是版本名带 `-debug` 并用调试证书签名；因此 debug/release 不能互相覆盖安装，切换签名需先卸载。
 
 ### Release 构建（使用你自己的签名密钥）
 
@@ -137,10 +158,12 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 ### 构建说明与可复现性
 
-- 版本锁定见 [gradle/libs.versions.toml](gradle/libs.versions.toml)；Gradle Wrapper 固定为 8.14.3。
+- 版本锁定见 [gradle/libs.versions.toml](gradle/libs.versions.toml)；Gradle Wrapper 固定为 8.14.3，host AGP 固定为 8.11.1，以与 vendored `shizuku-embed` 对齐。
 - `gradle.properties` 设置了 `org.gradle.native=false` 与 `kotlin.compiler.execution.strategy=in-process`，避免受限环境下的 native 集成问题；如本地需要文件监听等 native 能力，可在自己的用户级 Gradle 配置中覆盖。
 - 预编译内核：`app/libs/libmihomo-android-v0.3.23.aar`（官方 release 资产），SHA-256 `a143c177c5199f601b59a8c5e2dc11072d2d1d53ec1b625f1c43522865ff6294`，与上游发布页一致。来源与许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-- 该 APK 约 160 MB，主要来自三种 ABI（`arm64-v8a`、`armeabi-v7a`、`x86_64`）的 Mihomo 原生库；无 32 位 x86 内核。
+- 内嵌特权组件：`third_party/shizuku-embed/` 为固定提交 `8f96f3fca576d60e12cdbe63fb65b0da873dd45b` 的 vendored 源码（含嵌套的 Shizuku-API 源码），不联网自动更新；本项目的修改、许可与来源见该目录的 `MODIFICATIONS.md` 与 `LICENSE`。Nrfr 移植代码与归属见 `third_party/nrfr/`。
+- 内嵌库要求 host `jniLibs.useLegacyPackaging = true`（原生 starter 需从 APK 提取后执行）；`libclash.so` 的 AAR 二进制本身未改动。
+- Release APK 约 64.3 MiB（67,443,619 字节），Debug 约 77.6 MiB（81,325,067 字节）。体积主要来自 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三种 ABI 的 Mihomo 原生库；内嵌 Shizuku 额外打包了 `x86` 的 `libshizuku.so`/`libadb.so`/`librish.so`，但**仍无 32 位 x86 的 `libclash.so`**，因此 `x86` 设备不能运行内核。
 
 ## 运行与配置
 
@@ -157,6 +180,12 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
    然后在“策略组”把该节点加入 `PROXY`，在“规则”里添加 `DOMAIN-SUFFIX,example.com,PROXY` 和 `MATCH,PROXY`，保存基础设置，最后设为当前配置。不要把示例密码当作真实凭据。
 
 5. 导入的 YAML 至少应有一个可用的 `proxies`（或 `proxy-providers`）以及正确的 `proxy-groups`/`rules`。常见订阅可能包含 `proxy-providers`、`rule-providers`、`GEOIP`/`GEOSITE` 等；内核会按配置处理。使用 `GEOIP`/`GEOSITE` 时首次应用可能需要联网下载 Geo 数据库，启动会比平时慢。
+
+6. **TikTok 区域解锁**（可选）：确保已安装 TikTok、设备有活动 SIM 且已连接 Wi-Fi；准备一个具备海外出口的可用节点/订阅，并让当前配置包含 `select` 策略组（默认 `PROXY` 即可）。
+   1. 打开“解锁”页，按“步骤 1”完成通知配对（或手动端口/配对码），然后点“启动特权服务”，等待状态为“运行中”、UID 为 2000（Root 启动则为 0）。
+   2. 在“步骤 2”读取 SIM 卡，对每张卡选择目标国家码（例如 `US`）和匹配的运营商名（例如 `T-Mobile USA`），点“保存生效”。双卡通常需要分别覆盖；用“还原”撤销。
+   3. 在“步骤 3”点“为当前配置添加 TikTok 代理规则”，确认 `VPN 已连接` 且所选策略组的出口在海外。若尚未启动 VPN，回首页授权并启动。
+   4. 彻底结束并重新打开 TikTok 验证。完成配对/启动后无需安装 Shizuku 或 Nrfr。完整步骤、无法避免的系统授权与失败边界见 [docs/SHIZUKU_NRFR_INTEGRATION.md](docs/SHIZUKU_NRFR_INTEGRATION.md)。
 
 ### 交给内核的运行时变换
 
@@ -176,21 +205,24 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - **对话服务的数据边界**：当前 YAML 和最近对话仅在用户发送消息或点击“测试连接”时发送到用户配置的 Base URL。模型服务商如何处理数据由其政策决定。配置中可能含有节点地址与凭据，发送前请确认你信任该服务商。
 - **订阅和节点**：订阅 URL 可能包含令牌；仅保存在本机私有目录。任何拿到已 root 设备、解锁屏幕或应用私有目录备份的人仍可能读取配置或订阅；Keystore 只能降低离线提取明文密钥的风险，不能抵御已控制设备的攻击者。
 - **导入配置的可信性**：YAML 可声明外部 `proxy-providers`/`rule-providers` 等，内核会按其指示联网。请只导入你信任的配置；运行时剥离 `external-controller*` 并不阻止其他 provider 网络请求。
+- **内嵌特权后端**：0.2 起 APK 内含一个可按 ADB shell（或 root）身份执行有限系统调用的后端、无线调试配对组件和备用管理页。它只允许宿主 UID 访问，但一旦应用进程被攻破或被篡改，危害显著高于普通代理客户端。配对码/ADB 密钥不写入日志；默认不启用 TCP、Watchdog、离线启动或 Root。新增权限（合并自内嵌库）包括 `WRITE_SECURE_SETTINGS`、`CHANGE_WIFI_STATE`、`NEARBY_WIFI_DEVICES` 与 Android 12 及以下的 `ACCESS_FINE_LOCATION`；仅在 Android 11+ 通知配对/离线恢复或备用管理页的高级功能中可能用到。详见 [SECURITY.md](SECURITY.md)。
+- **未安装 Shizuku/Nrfr 的边界**：无线调试配对与后端启动仍必须由用户在系统设置/通知中授权；VergePocket 不能静默获取 ADB 或 root。Android 11 以下非 root 仍需电脑 ADB，或使用已 root 设备的 Root 启动。内嵌管理器来自社区 fork `shizuku-embed`，本环境未进行真机配对、后端启动、CarrierConfig 覆盖或 TikTok 实测。
 
 更完整的威胁模型与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
 
 ## 验证与验收
 
-自动化验证在本环境（Windows 11、JDK 17、Android SDK 35、无连接真机）完成：
+自动化验证在本环境（Windows 11、JDK 21.0.13.1、Android SDK 36、Build-Tools 36.0.0、NDK 29.0.13113456、CMake 3.31.6、Gradle 8.14.3、AGP 8.11.1、无连接真机）完成：
 
 | 命令 | 结果 |
 | --- | --- |
-| `:app:testDebugUnitTest` | 42 项测试全部通过（校验、编辑、合并、仓库、AI 协议、OpenAI 客户端、URL 策略、错误脱敏） |
-| `:app:assembleDebug` | 成功，产出可安装的 debug APK |
-| `:app:assembleRelease` | 成功，使用本地生成的 RSA-4096 密钥签名（密钥不入库） |
-| `apksigner verify` / `aapt2 dump badging` | 签名有效；权限、ABI 原生库与清单已检查 |
+| `:app:testDebugUnitTest` | 48 项测试全部通过（校验、编辑、合并、仓库、AI 协议、OpenAI 客户端、URL 策略、错误脱敏，以及 0.2 新增的 6 项 TikTok 规则/标签测试） |
+| `:app:assembleDebug` | 成功，产出 `app-debug.apk`（0.2.0-debug，81,325,067 字节，调试证书签名） |
+| `:app:assembleRelease` | 成功，产出 `app-release.apk`（0.2.0，67,443,619 字节，本地 RSA-4096 密钥签名，密钥不入库） |
+| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2）；版本码 2、versionName 0.2.0；新权限、`libshizuku.so`/`libadb.so`/`librish.so` 与清单已检查；Release 中无 debug 的 `PreviewActivity` |
+| 内嵌库 composite build | `third_party/shizuku-embed` 的原生 starter/ADB/rish 在四种 ABI 上随宿主构建成功；`<instrumentation>` 位置与 `META-INF/versions/9/OSGI-INF/MANIFEST.MF` 冲突已修复 |
 
-可复现的验收步骤、测试到功能的映射，以及**尚未在真机/模拟器上验证**的项目，见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。在真机上首次使用前，请重点确认：VPN 授权与 TUN 建立、内核 AAR 加载、AI 服务商实际响应、订阅下载、系统对特殊用途前台服务的限制。
+可复现的验收步骤、测试到功能的映射，以及**尚未在真机/模拟器上验证**的项目，见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。在真机上首次使用前，请重点确认：VPN 授权与 TUN 建立、内核 AAR 加载、AI 服务商实际响应、订阅下载、系统对特殊用途前台服务的限制，以及 0.2 新增的无线调试配对、特权后端启动、SIM 覆盖与 TikTok 实际加载（这些均未在本环境设备验证）。
 
 本环境也尝试过 Android Emulator：WHPX 可用，但 QEMU 启动后停滞、ADB 一直 offline，重启后直接退出，因此未获得任何模拟器运行结果；验收文档记录了失败细节。
 
@@ -203,11 +235,14 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - **Geodata**：AAR 不内置 GeoIP/GeoSite 文件；首次使用 `GEOIP`/`GEOSITE` 规则需要联网下载并由内核验证。下载源或网络不可用时相关规则可能失败。
 - **校验器不是完整的 Mihomo Schema**：覆盖常见字段、引用、循环与规则格式，但未知类型/新字段会给出警告并交给内核作最终校验；极少数合法的 provider/规则变体可能被提示或保守拒绝（可用 YAML 源码或反馈修正）。
 - **对话兼容性**：需要服务支持 OpenAI Chat Completions；模型不遵守 JSON 协议、输出被截断或内容策略拒绝时只能提示重试。未对任何真实模型服务发起付费调用，因此真实服务商响应格式的差异未在本环境实测。上下文上限为 80,000 字符，过大配置（如数千节点订阅）不适合直接对话。
-- **APK 体积与 ABI**：约 160 MB；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86；minSdk 26。
+- **APK 体积与 ABI**：Release 约 64.3 MiB / Debug 约 77.6 MiB；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
 - **签名与分发**：release 由本地自签名密钥签名，未上架应用商店；`specialUse` 前台服务类型可能不符合某些应用商店政策。安装时系统可能提示“未知来源”。
 - **后台与开机自启**：前台服务受系统省电策略、厂商后台限制影响；开机广播启动 VPN 是 best-effort，可能被 Android 15+ 或 OEM 策略阻止；本环境未在真机上验证这些场景。
 - **不包含应用内更新**：内核版本、应用版本都需要重新构建/安装；订阅手动刷新，没有定时同步。
 - **界面语言**：目前 UI 文案为简体中文，没有完整英文/多语言资源。
+- **TikTok 不保证可用**：CarrierConfig 覆盖只改变 SIM 国家码/运营商显示，不修改实体 SIM，也不改变 IP、账号、语言/时区、定位、设备指纹或服务端风控；双卡、部分 ROM（尤其 OPPO/OnePlus 与部分 Android 16/17）可能拒绝覆盖；TikTok 可能仍显示网络错误/区域限制。设备上必须已安装 TikTok；本应用不内置、不分发 TikTok，也不提供节点/账号。
+- **内嵌后端与工具链复杂度**：内嵌 `shizuku-embed` 是较新的社区 fork（单维护者、星标很少），本次 vendored 固定源码并做了小幅授权修改；未独立安全审计。构建需要 JDK 21、SDK 36、NDK 29 与 CMake 3.31.6，APK 体积更大。TCP/Watchdog/开机离线恢复等高级能力保留在内嵌备用管理页，界面上没有默认开启，也未在真机验证。
+- **重启与配对恢复**：重启后无线调试/后端不保证仍可用；即使内嵌库提供恢复能力，也需要设备首次解锁、Wi-Fi/ADB 端点或特定权限，且会被 OEM 后台策略影响。每次重启后可能需要重新打开“解锁”页并启动服务，再重新应用/回写 SIM 覆盖。
 
 ## 项目结构
 
@@ -217,11 +252,13 @@ app/src/main/java/io/github/moonlitpages/vergepocket/
 ├─ data/        DataStore 设置、Android Keystore 密钥存储
 ├─ engine/      MihomoEngine：加载 AAR、配置会话、动作调用、TUN 与流量
 ├─ vpn/         VpnService、前台通知、开机接收器、运行时状态
+├─ region/      内嵌后端控制、TikTok 规则、SIM/运营商数据模型，以及移植自 Nrfr 的 carrier/ 兼容层
 ├─ ui/          Compose 主题、组件、MainViewModel
-│  └─ screens/  首页、配置列表、配置详情、YAML 编辑器、对话、策略、设置
+│  └─ screens/  首页、配置列表、配置详情、YAML 编辑器、对话、策略、区域解锁、设置
 ├─ MainActivity.kt
 └─ VergePocketApp.kt
-app/src/test/    JVM 单元测试（42 项）
+app/src/test/    JVM 单元测试（48 项）
+third_party/     vendored shizuku-embed（含 Shizuku-API）与 Nrfr 归属/许可证
 docs/            架构与验收文档
 ```
 
@@ -229,11 +266,12 @@ docs/            架构与验收文档
 
 ## 许可证
 
-本项目以 **GPL-3.0-only** 发布，见 [LICENSE](LICENSE)。内嵌的 `libmihomo-android` 与 Mihomo 内核同为 GPL-3.0；AndroidX、Compose、OkHttp、SnakeYAML、Kotlin 等第三方组件来源与许可证汇总见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目以 **GPL-3.0-only** 发布，见 [LICENSE](LICENSE)。内嵌的 `libmihomo-android` 与 Mihomo 内核同为 GPL-3.0；`shizuku-embed`（Apache-2.0，基于 RikkaApps/Shizuku）与移植的 Nrfr 代码（Apache-2.0）也保留归属；AndroidX、Compose、OkHttp、SnakeYAML、Kotlin 等第三方组件来源与许可证汇总见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 发布物校验
 
-- Release APK：`vergepocket-0.1.0-release.apk`，155,926,871 字节。
-- SHA-256：`35ad743494d9bfcbd544dbd68aae39b16345ad4faedf991428f9605d6693ca4e`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
+- Release APK：`vergepocket-0.2.0-release.apk`，67,443,619 字节（0.1.0 的 155,926,871 字节版本仍保留在旧 Release）。
+- SHA-256：`6be2cbffe1ce21b822b6245f1f168d18a343669cd10d788b1d5ed0b87d32da8e`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
 - 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名）。
 - APK 使用 APK Signature Scheme v2；`apksigner verify` 通过。minSdk 26 不要求 v1 签名。
+- 0.2.0 的 Debug APK（非发布附件）：81,325,067 字节，SHA-256 `81e48f5f2a4bbef507ad34aa8803a525ceb92fd026883039154a0e3b2c6e3838`。它与 Release 使用相同 applicationId，不能相互覆盖安装。

@@ -1,0 +1,9 @@
+plugins {
+    id('com.android.application')
+    id('org.jetbrains.kotlin.android')
+    id('dev.rikka.tools.refine')
+    id('dev.rikka.tools.autoresconfig')
+    id('dev.rikka.tools.materialthemebuilder')
+}
+
+apply from: rootProject.file('manager/module.gradle')

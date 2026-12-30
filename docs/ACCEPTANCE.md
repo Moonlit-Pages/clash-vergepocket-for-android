@@ -1,6 +1,6 @@
 # 验收与验证记录
 
-本文件区分三类结论：
+本文件区分三类结论（0.2.0 的 Shizuku/Nrfr 集成增量验证见第 8 节）：
 
 1. **已在本环境验证**：通过命令/测试实际执行并有结果。
 2. **已实现但仅通过编译**：代码完整、能打进 APK，但缺少运行时证据。
@@ -8,9 +8,8 @@
 
 ## 1. 验证环境
 
-- Windows 11（x64），Eclipse Temurin JDK 17.0.21.1。
-- Android SDK Platform 35、Build-Tools 35.0.0、Platform-Tools。
-- Gradle 8.14.3（Wrapper 固定），AGP 8.12.2，Kotlin 2.2.10。
+- 0.1.0 基线验证：Windows 11（x64）、Eclipse Temurin JDK 17.0.21.1、Android SDK Platform 35、Build-Tools 35.0.0、Gradle 8.14.3、AGP 8.12.2、Kotlin 2.2.10。
+- 0.2.0 增量验证：JDK 21.0.13.1、Android SDK Platform 36、Build-Tools 36.0.0、NDK 29.0.13113456、CMake 3.31.6、Gradle 8.14.3、AGP 8.11.1、Kotlin 2.2.10、ANDROID_HOME 环境变量。
 - 无连接的真机。曾尝试用 Android Emulator 37.4.5 + API 35 `default;x86_64` 系统镜像做运行时验证：
   - 主机报告 WHPX 可用，模拟器日志也显示 `Windows Hypervisor Platform accelerator is operational`。
   - 但 QEMU 进程启动后 CPU 时间不再增长，`adb devices` 持续显示 `emulator-5554 offline`；调整路径/渲染参数重启后进程直接退出。
@@ -26,7 +25,7 @@
 V:\vergepocket\gradlew.bat -p V:\vergepocket :app:testDebugUnitTest --console=plain
 ```
 
-结果：**42 项测试，0 失败，BUILD SUCCESSFUL**。
+结果：0.1.0 基线为 **42 项测试，0 失败**；0.2.0 增加 `TikTokRulesTest` 6 项后共 **48 项测试，0 失败，BUILD SUCCESSFUL**。
 
 | 测试类 | 数量 | 主要断言 |
 | --- | --- | --- |
@@ -36,6 +35,7 @@ V:\vergepocket\gradlew.bat -p V:\vergepocket :app:testDebugUnitTest --console=pl
 | `AiProtocolTest` | 6 | JSON 与代码围栏解析；YAML 为 null；拒绝非 JSON/非字符串 YAML/空答案；系统提示包含 JSON 协议与当前配置；历史压缩并把提案编码给模型、过滤错误消息 |
 | `OpenAiClientTest` | 7 | 对本地假 HTTP 服务验证 `/v1/chat/completions` 请求路径、Bearer 头、模型/流式/消息体；完整 `/chat/completions` 不重复追加；HTTP 401 错误脱敏与长度限制；`/models` 解析排序；HTTPS/本机 HTTP 策略；拒绝公网明文/带凭据/带查询的 URL；空 key/model/messages 在联网前失败 |
 | `ConfigRepositoryTest` | 6 | 首次生成有效默认配置且幂等；创建/读取/写入/重命名/删除；历史备份裁剪为最近 10 份；对话记录裁剪为最近 60 条；`sourceUrl` 仅本地元数据且写入时保留；非法名称/超大 YAML 被拒绝 |
+| `TikTokRulesTest`（0.2 新增） | 6 | 优先 PROXY 组/否则 select 组；在首个 MATCH 前插入全部 TikTok 规则并保留已有规则；重复调用幂等；无 MATCH 时追加；识别已有第三方规则；状态/错误标签映射 |
 
 **没有自动覆盖的部分**：Android Keystore 真机加解密往返、DataStore 实际读写、Compose 组合与交互、SAF 文件选择、OkHttp 对真实服务商的 TLS/响应、Mihomo AAR 的 JNI 加载、VpnService/TUN、通知、开机广播。它们在单元测试中要么被桩替代，要么属于平台层。
 
@@ -43,16 +43,17 @@ V:\vergepocket\gradlew.bat -p V:\vergepocket :app:testDebugUnitTest --console=pl
 
 ```bash
 ./gradlew :app:assembleDebug :app:assembleRelease --console=plain
-$ANDROID_SDK/build-tools/35.0.0/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk
-$ANDROID_SDK/build-tools/35.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+$ANDROID_SDK/build-tools/36.0.0/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk
+$ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
 已确认：
 
-- `compileSdk=35`、`targetSdk=35`、`minSdk=26`；application label `VergePocket`。
-- 权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED`。没有外部存储、联系人、定位、读取全部包等额外权限。
+- 0.1.0：`compileSdk=35`、`targetSdk=35`、`minSdk=26`；0.2.0：`compileSdk=36`、`targetSdk=35`、`minSdk=26`；application label `VergePocket`。
+- 0.1.0 权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED`。
+- 0.2.0 合并内嵌库后新增：`CHANGE_WIFI_STATE`、`NEARBY_WIFI_DEVICES`（neverForLocation）、`ACCESS_FINE_LOCATION`（仅 maxSdkVersion=32）、`WRITE_SECURE_SETTINGS`，以及自有的 `<applicationId>.shizuku.permission.MANAGER`（signature）。**不是“无额外权限”**；详见第 8 节与 SECURITY.md。仍没有外部存储、联系人、读取全部包等权限。
 - `VpnService` 声明 `BIND_VPN_SERVICE`、`exported=false`、`foregroundServiceType=specialUse`，带 `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` 说明；`BootReceiver` 只监听 `BOOT_COMPLETED` 与 `MY_PACKAGE_REPLACED`。
-- APK 原生库：`arm64-v8a` / `armeabi-v7a` / `x86_64` 的 `libclash.so`、`libmihomo-jni.so`；没有 32 位 x86 的 `libclash.so`。
+- APK 原生库：`arm64-v8a` / `armeabi-v7a` / `x86_64` 的 `libclash.so`、`libmihomo-jni.so`；没有 32 位 x86 的 `libclash.so`。0.2 起另有 `libshizuku.so`、`libadb.so`、`librish.so`，在 `arm64-v8a`、`armeabi-v7a`、`x86_64` **以及 `x86`** 上打包（宿主没有 `x86` 的 Mihomo 内核，因此 `x86` 设备仍不能运行代理内核）。
 - AAR SHA-256 与上游 release 公布的校验值一致。
 - Debug APK 使用 Android Debug 证书；Release APK 使用本地生成的 RSA-4096 自签名证书（未入库）。签名校验结果与校验值见第 7 节。
 
@@ -152,10 +153,53 @@ $ANDROID_SDK/build-tools/35.0.0/apksigner verify --verbose --print-certs app/bui
 
 ## 7. Release 交付物校验值
 
+### 7.1 v0.1.0（版本历史；仍可在旧 Release 下载）
+
 - Release APK：`vergepocket-0.1.0-release.apk`；大小 155,926,871 字节。
 - Release SHA-256：`35ad743494d9bfcbd544dbd68aae39b16345ad4faedf991428f9605d6693ca4e`。
 - Release 签名校验：`apksigner verify --verbose --print-certs` 返回 `Verifies`；v2 scheme = true（v1/v3 未使用），单签名者。
 - 签名证书 DN：`CN=VergePocket, OU=Android, O=Moonlit-Pages, L=Shanghai, C=CN`；证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`。
 - Debug APK（非发布附件）：160,611,053 字节；SHA-256 `f60587e1b3fd64f0444caae83ed23b3b245018f3fe9b360a74a3b69ef8e487e1`。
+- Release 页面：<https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.1.0>。
+
+### 7.2 v0.2.0（当前）
+
+- Release APK：`vergepocket-0.2.0-release.apk`；大小 67,443,619 字节；versionCode 2、versionName `0.2.0`、applicationId `io.github.moonlitpages.vergepocket`。
+- Release SHA-256：`6be2cbffe1ce21b822b6245f1f168d18a343669cd10d788b1d5ed0b87d32da8e`。
+- `apksigner verify --verbose --print-certs`：`Verifies`；v2 scheme = true，v1/v3/v3.1/v4 = false，单签名者；证书 DN 与 0.1.0 相同，证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（RSA 4096 自签名）。
+- `aapt2 dump badging`：`compileSdk=36`、`targetSdk=35`、`minSdk=26`；权限见第 3 节；原生库见第 3 节。
+- Release 清单（`aapt2 dump xmltree`）：含 `VergeVpnService`、`BootReceiver`、自指向 `PrivilegedCarrierConfigInstrumentation`、`moe.shizuku.manager.MainActivity`、`ShizukuManagerProvider`、`ShizukuInitProvider`；**不含** debug 才有的 `androidx.compose.ui.tooling.PreviewActivity`。
+- Debug APK（非发布附件）：81,325,067 字节；SHA-256 `81e48f5f2a4bbef507ad34aa8803a525ceb92fd026883039154a0e3b2c6e3838`。
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS)。Release APK 作为 GitHub Release 附件上传，不提交到 Git（避免仓库体积过大）。
-- Release 页面：<https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.1.0>；仓库：<https://github.com/Moonlit-Pages/vergepocket>。
+- Release 页面：<https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.2.0>；仓库：<https://github.com/Moonlit-Pages/vergepocket>。
+
+## 8. 0.2.0：Shizuku / Nrfr 集成增量验收
+
+### 8.1 本环境已实际执行
+
+- **工具链**：JDK 21.0.13.1、SDK 36、Build-Tools 36、NDK 29.0.13113456、CMake 3.31.6 安装成功；host AGP 8.11.1 与 vendored `shizuku-embed` 的 composite build 对齐。构建时必须设置 `ANDROID_HOME`，否则 included build 会报“SDK location not found”。
+- **内嵌库构建**：`third_party/shizuku-embed` 的 CMake/NDK 原生任务（`libshizuku.so`、`libadb.so`、`librish.so` 等）在三种 ABI 上编译成功；最终 APK 的 `lib/` 已确认包含 `libshizuku.so`、`libadb.so`、`librish.so` 及原 Mihomo 库。
+- **编译**：`RegionViewModel`、`RegionScreen`、移植的 `region/carrier/*` 与 `TikTokRules` 通过 Kotlin 编译；修复过两个打包问题（`<instrumentation>` 必须是 `<manifest>` 子元素而非 `<application>` 子元素；排除 BouncyCastle/JSpecify 冲突的 `META-INF/versions/**/OSGI-INF/MANIFEST.MF`）。
+- **单元测试**：48 项通过，包括新增的 6 项 TikTok 规则测试。
+- **Debug 构建**：`:app:assembleDebug` 成功；合并后的 Manifest 中出现内嵌管理 Provider、`:shizuku` 服务/Activity/Receiver、自指向 instrumentation，以及 `libshizuku.so` 等原生库。
+- **Debug 清单核对**：
+  - `ShizukuManagerProvider`：`authorities="io.github.moonlitpages.vergepocket.shizuku"`、`exported=true`、`multiprocess=false`、`android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"`、`process=":shizuku"`；
+  - `ShizukuInitProvider`：`exported=false`；
+  - `RequestPermissionActivity` 受 `INTERACT_ACROSS_USERS_FULL` 保护；`RecoveryJobService` 受 `BIND_JOB_SERVICE` 保护；
+  - `PrivilegedCarrierConfigInstrumentation` 的 `targetPackage` 为应用自身。
+- **Release 0.2.0**：`:app:assembleRelease` 成功；签名校验与指纹见第 7.2 节；Release 清单静态检查确认没有 debug 的 `PreviewActivity`，内嵌管理组件与 instrumentation 均在。
+
+### 8.2 必须由真机完成（本环境未通过）
+
+- 设备无连接，之前的模拟器尝试在 WHPX 下 QEMU 停滞/ADB offline，因此 0.2.0 和 0.1.0 都没有任何设备运行结果。
+- 以下验收全部未实测：Android 11+ 通知配对或手动端口/配对码配对、后端启动（UID 2000/0）、宿主 Binder 注入、SIM1/SIM2 读取、国家码/运营商覆盖与还原、OEM 回退（代理 shell 身份/instrumentation）、重启后回写、VPN 热重载、TikTok 实际加载/播放，以及“只安装 VergePocket 而无需 Shizuku/Nrfr 应用”的端到端验证。
+- 验收条件以 `docs/SHIZUKU_NRFR_INTEGRATION.md` 第 7 节（AC-S/P/R/T/E/Q）为准；本文件不将编译/单测通过等同于设备可用。
+- 最小设备验证下一步：准备 Android 11+ 真机、活动 SIM、已安装 TikTok 与可用海外节点；开启开发者选项→无线调试→使用配对码，在“解锁”页启动特权服务（期望 UID 2000），读取并覆盖 SIM 国家码/运营商名，再启动 VPN 并加载 TikTok。逐项记录结果；任何一步失败都按“未验证/失败”处理，不能用静态检查替代。
+
+### 8.3 明确的已知限制（0.2）
+
+- Android 11 以下、未 root 的设备无法仅靠在手机内运行 VergePocket 完成无线调试配对；需要电脑 ADB 或 Root。Android 11+ 仍必须由用户手动开启无线调试并授权一次配对。
+- 内嵌库打包了完整上游管理器 UI 与恢复组件，新增 `WRITE_SECURE_SETTINGS`、Wi-Fi/附近设备/旧版定位权限；本应用 UI 默认不启用 TCP、Watchdog、离线启动实验或 Root 启动，但备用“内嵌管理页”可手动开启（高权限/高耗电，不在本环境验证）。
+- `shizuku-embed` 是较新的社区 fork（单个维护者、星标很少），本次固定提交并源码 vendored；不构成独立安全审计。其 `ShizukuService.attachApplication` 的管理器 UID 自动放行补丁使得宿主的 `transactRemote` 等标准客户端 API 可用；可能影响安全模型，已在 MODIFICATIONS.md 记录。
+- CarrierConfig 覆盖不保证在 Android 16/17 或 OEM ROM 上成功；TikTok 是否可用还取决于 IP/账号/语言/定位/设备指纹与平台风控，不能由本集成保证。
+- 设备上仍需要安装 TikTok 本身、有效的海外节点/订阅和活动 SIM（或符合 TikTok 无 SIM 策略的环境）；VergePocket 不分发 TikTok，也不提供节点。

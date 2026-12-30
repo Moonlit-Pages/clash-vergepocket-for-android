@@ -24,6 +24,7 @@ import io.github.moonlitpages.vergepocket.core.sha256Hex
 import io.github.moonlitpages.vergepocket.data.AppSettings
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
 import io.github.moonlitpages.vergepocket.engine.TrafficSample
+import io.github.moonlitpages.vergepocket.region.TikTokRules
 import io.github.moonlitpages.vergepocket.vpn.VergeVpnService
 import io.github.moonlitpages.vergepocket.vpn.VpnPhase
 import io.github.moonlitpages.vergepocket.vpn.VpnRuntime
@@ -359,6 +360,61 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             config.setValue("ipv6", ipv6)
             config.setValue("log-level", logLevel)
         }
+    }
+
+    /**
+     * Adds curated TikTok domains to the active configuration, using the first
+     * PROXY/select group and placing the rules before the first MATCH rule.
+     * Existing rules and manual edits are preserved; VPN reload is requested
+     * when a tunnel is already running.
+     */
+    fun addTikTokRulesToActive(): String? {
+        val state = _ui.value
+        val active = state.active ?: return "还没有当前配置，请先新建或导入配置"
+        val outcome = ConfigValidator.validateText(state.activeYaml)
+        val config = outcome.config ?: return "当前配置无法解析，无法加入 TikTok 规则"
+        if (!outcome.report.ok) {
+            return "当前配置存在校验错误，请先修复：${outcome.report.errors.firstOrNull()?.display().orEmpty()}"
+        }
+        val target = TikTokRules.targetGroup(config)
+            ?: return "当前配置没有策略组。请先创建一个 select 策略组（例如 PROXY），再添加 TikTok 规则"
+        val added = TikTokRules.addTo(config, target)
+        if (added == 0) {
+            post("当前配置已经包含 TikTok 代理规则，无需重复添加")
+            return null
+        }
+        val yaml = config.toYaml()
+        val validation = ConfigValidator.validateText(yaml)
+        if (validation.config == null || !validation.report.ok) {
+            return "加入 TikTok 规则后校验失败：${validation.report.errors.firstOrNull()?.display().orEmpty()}"
+        }
+        _ui.update { current ->
+            val isActive = current.active?.id == active.id
+            val opened = current.opened
+            current.copy(
+                activeYaml = if (isActive) yaml else current.activeYaml,
+                activeReport = if (isActive) validation.report else current.activeReport,
+                opened = if (opened?.meta?.id == active.id) opened.copy(yaml = yaml, report = validation.report) else opened,
+                message = "已向 $target 添加 $added 条 TikTok 直连代理规则",
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val updated = withContext(Dispatchers.IO) { repo.writeYaml(active.id, yaml) }
+                _ui.update { current ->
+                    val opened = current.opened
+                    current.copy(
+                        profiles = current.profiles.map { if (it.id == active.id) updated else it },
+                        active = if (current.active?.id == active.id) updated else current.active,
+                        opened = if (opened?.meta?.id == active.id) opened.copy(meta = updated) else opened,
+                    )
+                }
+                reloadIfRunning()
+            } catch (e: Exception) {
+                post("保存 TikTok 规则失败：${e.message?.take(160) ?: "未知错误"}")
+            }
+        }
+        return null
     }
 
     // ---------------------------------------------------------------------

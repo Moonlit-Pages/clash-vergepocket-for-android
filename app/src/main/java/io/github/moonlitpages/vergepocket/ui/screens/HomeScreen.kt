@@ -54,6 +54,7 @@ fun HomeScreen(
     onEditActive: (String) -> Unit,
     onChatActive: (String) -> Unit,
     onOpenProfiles: () -> Unit,
+    onOpenRegion: () -> Unit,
     onOpenSettings: () -> Unit,
     onStartVpn: () -> Unit,
 ) {
@@ -237,6 +238,30 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        item {
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                SectionLabel("TIKTOK 区域解锁")
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("不再单独安装 Shizuku / Nrfr", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "内嵌无线调试配对、特权后端与 SIM 运营商覆盖，并为 TikTok 补充代理规则。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onOpenRegion,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("打开区域解锁配置") }
             }
         }
 

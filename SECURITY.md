@@ -1,6 +1,6 @@
 # 安全与隐私
 
-VergePocket 处理三类敏感数据：代理节点凭据（在 YAML 中）、模型 API key、订阅 URL（常包含访问令牌）。本文说明本项目采取的措施、数据流、威胁模型和剩余风险。
+VergePocket 处理三类敏感数据：代理节点凭据（在 YAML 中）、模型 API key、订阅 URL（常包含访问令牌）。自 0.2 起，应用还内嵌一个可按 ADB shell/root 身份执行有限系统调用的特权后端、无线调试配对密钥和 SIM 运营商覆盖能力；这显著扩大了权限面。本文说明本项目采取的措施、数据流、威胁模型和剩余风险。
 
 ## 支持版本
 
@@ -23,8 +23,21 @@ VergePocket 处理三类敏感数据：代理节点凭据（在 YAML 中）、�
 | AI Base URL 与模型名 | DataStore 设置 | 随请求使用 | 非密钥 |
 | 前台通知/流量统计 | 进程内状态；系统通知 | 不离开设备 | 流量只记录字节速率与累计值，不做内容检查 |
 | 内核运行所需 Geo 数据库 | 应用私有目录 `files/mihomo/` | 首次应用使用 `GEOIP`/`GEOSITE` 的配置时由内核向配置/默认 Geo 源下载 | 由 Mihomo 内核实现，受其配置中的 `geox-url` 影响 |
+| 内嵌 Shizuku 后端配置、ADB 配对密钥、恢复状态 | 应用私有数据（实现方：`shizuku-embed`/`Shizuku`；不在 Git 仓库） | 只在本机用于 ADB 配对/启动/恢复；配对时与 Android `adbd` 本机端口通信 | 配对码不落盘；ADB 密钥由内嵌层保管；`allowBackup=false` 排除云端/设备迁移备份 |
+| SIM 覆盖预设与覆盖结果 | Android `CarrierConfig` override 与内部兼容层 SharedPreferences（`nrfr_session` 等，沿用 Nrfr 逻辑） | 不离开设备；由 system_server 向应用/系统 UI 提供覆盖后的国家码/运营商名 | 不写入实体 SIM；值可被系统/重启/换卡清除；覆盖会作用于设备上的 CarrierConfig 消费者 |
 
 生产代码不使用分析、广告、崩溃收集、远程日志或任何遥测 SDK。网络请求来自：用户配置的 AI 接口（对话/测试）、用户配置的订阅 URL、Mihomo 内核按用户配置发起的代理节点/provider/Geo 数据请求。
+
+## 内嵌特权后端（0.2+）
+
+- **来源**：`third_party/shizuku-embed/`，固定提交 `8f96f3fca576d60e12cdbe63fb65b0da873dd45b`（Apache-2.0，社区 fork，基于 RikkaApps/Shizuku）。构建从 vendored 源码编译原生 starter，不在运行时下载或热替换。
+- **能力**：以 ADB shell（UID 2000）或用户明确授权的 root（UID 0）启动一个 `app_process` 后端；仅为本应用提供 CarrierConfig 覆盖/还原等系统调用。应用自身仍没有独立获取 shell/root 的能力，用户必须在系统无线调试中完成配对（或通过 Root 管理器授权）。
+- **隔离**：管理/取 Binder 的 Provider `io.github.moonlitpages.vergepocket.shizuku` 以 `INTERACT_ACROSS_USERS_FULL` 保护；代码只允许宿主 UID 调用；Binder 桥返回给 `:shizuku` 和主进程的同一宿主 UID。备用管理器组件没有向第三方应用开放控制入口。
+- **本项目修改**：在 `ShizukuService.attachApplication` 中，仅当请求包是宿主 manager 包时把该 UID 的 `ClientRecord.allowed` 设为 true，使主进程可用标准 Shizuku 客户端 API。详见 `third_party/shizuku-embed/MODIFICATIONS.md`。该修改没有放宽给其他包/UID。
+- **未开启的默认项**：本应用 UI 不默认启用 TCP 监听、Watchdog、离线启动实验、开机恢复或 Root 启动；这些只在用户手动操作的备用内嵌管理页/确认框中可选。TCP 和离线启动会扩大攻击面/耗电，普通用户不要开启。
+- **配对码**：由 Android 无线调试系统弹窗生成。通知配对通过系统通知的 RemoteInput 交回内嵌服务；应用自己的日志/错误信息不包含配对码。手动配对输入框只保存在 Compose 局部状态，不写偏好或日志。配对密钥由内嵌组件保存在应用私有数据中，不入库，也不提供导出 UI。
+- **新增权限**（合并自内嵌库）：`WRITE_SECURE_SETTINGS`（恢复/无线调试辅助）、`CHANGE_WIFI_STATE`、`NEARBY_WIFI_DEVICES`（neverForLocation）、`ACCESS_FINE_LOCATION`（仅 Android 12 及以下，供离线启动热点实验使用），以及应用自有的 `<applicationId>.shizuku.permission.MANAGER`。基本手动配对/启动可能不需要全部权限，但内嵌组件的高级恢复/管理功能会使用；若组织政策不允许这些权限，请勿安装，或自行禁用备用管理功能并裁剪（需重新评估库代码）。
+- **TikTok 语义边界**：CarrierConfig 覆盖不会修改物理 SIM、账号、IP、语言/时区、定位或设备指纹；不能用来绕过平台的内容合规或法律限制，也不保证目标应用认可修改后的环境。
 
 ## API key 保护
 
@@ -66,6 +79,9 @@ VergePocket 处理三类敏感数据：代理节点凭据（在 YAML 中）、�
 5. **Geo 数据源与网络中间人**：Geo 下载由 Mihomo 按其规则与 HTTPS/HTTP 源进行；若配置把 `geox-url` 改为不可信 HTTP 源，可能引入被篡改的数据（一般只影响规则匹配）。
 6. **自签名 Release**：没有 Play Store/厂商签名链；下载到被替换的 APK 时系统不会帮你发现。请从仓库 Release 下载并核对 `SHA256SUMS`。
 7. **依赖与原生内核漏洞**：需要跟随上游发布重新构建；本项目没有自动化内核升级。关注 `libmihomo-android`、Mihomo、OkHttp、SnakeYAML 的安全公告。
+8. **内嵌 ADB 级特权**：配对成功且后端运行后，VergePocket 拥有接近 ADB 调试的系统权限。应用被篡改、恶意软件、root、调试或物理接触可能导致设备配置、权限或数据被修改；其风险显著高于纯 VPN 客户端。只从可信 Release 下载并核对 SHA-256；不需要时在“解锁”页停止服务、撤销无线调试配对/关闭无线调试，或卸载应用。
+9. **社区 fork 的供应链风险**：`shizuku-embed` 目前是较新、单一维护者的分支，没有独立安全审计。Apache-2.0 许可与源码可见不等同于安全保证；在广泛分发前建议做独立审计与设备兼容性测试。
+10. **TikTok 检测与账号风险**：使用 VPN、修改 CarrierConfig、切换区域可能触发平台风控、验证码、内容限制或账号处罚；TikTok 的服务条款与当地法律需自行确认。
 
 ## 安全相关实现位置
 
@@ -75,3 +91,5 @@ VergePocket 处理三类敏感数据：代理节点凭据（在 YAML 中）、�
 - `core/ConfigRepository.kt`：私有目录、原子写、历史备份、配置 ID 字符校验。
 - `vpn/VergeVpnService.kt`：不导出服务、运行时配置净化、TUN 回调保护 socket。
 - `core/RuntimeConfigBuilder`：剥离控制端口/TUN 并加运行时网络约束。
+- `region/`：内嵌后端控制、配对/启动命令（无自动 TCP/Root/恢复开启）、SIM 覆盖桥接、TikTok 规则。
+- `third_party/shizuku-embed/`：特权后端/配对/管理器源码与许可证；`third_party/nrfr/`：Nrfr 归属与改动说明。

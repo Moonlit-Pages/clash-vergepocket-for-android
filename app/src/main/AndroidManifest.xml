@@ -8,6 +8,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Used only as the fallback privileged-execution path of the embedded
+         carrier-config implementation on ROMs where shell identity is not
+         sufficient. It targets this app itself and is launched by the
+         embedded Shizuku server, not by third-party apps. -->
+    <instrumentation
+        android:name=".region.carrier.PrivilegedCarrierConfigInstrumentation"
+        android:targetPackage="${applicationId}" />
+
     <!-- allowBackup=false and no fullBackupContent keep profiles, subscriptions and
          encrypted API-key material out of cloud backups and device transfers. -->
     <application

@@ -52,12 +52,12 @@ Android 上需要实现的“功能类似”子集（也是本次实际交付范
 
 **选择：`libmihomo-android v0.3.23`（mihomo v1.19.36）的签名 AAR，通过 Kotlin 门面 `io.github.oviron.libmihomo.Clash` 调用。**
 
-- 官方 release 资产 `libmihomo-android-v0.3.23.aar`，SHA-256 `a143c177c5199f601b59a8c5e2dc11072d2d1d53ec1b625f1c43522865ff6294`。该 AAR 说明要求宿主使用 AGP 8.5.1+ 且原生库按 16 KB page alignment 构建；本项目宿主使用 AGP 8.12.2。
+- 官方 release 资产 `libmihomo-android-v0.3.23.aar`，SHA-256 `a143c177c5199f601b59a8c5e2dc11072d2d1d53ec1b625f1c43522865ff6294`。该 AAR 说明要求宿主使用 AGP 8.5.1+ 且原生库按 16 KB page alignment 构建；0.2 起宿主 AGP 为 8.11.1，以与内嵌 Shizuku 库的 composite build 对齐。
 - AAR 提供 `Clash.load`、`quickSetup`、`startTUN`、`stopTun`、`invokeAction`、`getTraffic` 等接口，覆盖配置装载、TUN、策略切换、模式更新、流量统计；本应用的 `MihomoEngine` 负责串行化调用和错误转换。
 - **为什么不 fork ClashMetaForAndroid**：它的 core/service 模块与 AAR 依赖较重，自带 R8/多进程/KAIDL/Room 结构与完整 UI。直接以它为壳无法满足“自行定义配置能力 + 对话式配置”的产品目标，且会继承大量不必要模块。我们只复用其上游验证过的原生内核路径。
 - **为什么不从零用 Kotlin 实现代理协议**：Shadowsocks/VMess/VLESS/Reality/Hysteria/TUIC/WireGuard、嗅探、规则集、TUN 协议栈等规模远超一次应用开发；重造会带来巨大安全与兼容性风险。
 - **为什么不使用 Go 源码在仓库内重编译**：会增加 NDK/CMake/Go/gomobile 的构建链路和更大的可复现性成本；预编译 AAR 的来源、版本、校验和与 GPL 义务已固定并公开。后续如需安全更新，应重新验证上游 release 并更新 AAR 与记录。
-- **代价**：没有内核热更新；APK 包含 3 ABI 的原生库（约 160 MB 整体）；不支持 32 位 x86；依赖上游 AAR 的 API 稳定性（当前 bridge ABI 4，`MihomoEngine` 启动时检查）。
+- **代价**：没有内核热更新；APK 包含 3 ABI 的原生库与 Shizuku starter，体积显著增加；不支持 32 位 x86 内核；依赖上游 AAR 的 API 稳定性（当前 bridge ABI 4，`MihomoEngine` 启动时检查）。
 
 ### 3.2 UI 与状态管理
 
@@ -112,12 +112,14 @@ Android 上需要实现的“功能类似”子集（也是本次实际交付范
 | --- | --- | --- |
 | 配置核心 | `core/` | `YamlCodec`（安全解析/输出）、`ClashConfig`（往返与结构化 CRUD）、`ConfigValidator`（语法后字段校验）、`ConfigMerger`（合并与摘要）、`ConfigRepository`（文件、版本备份、对话持久化）、`OpenAiClient`/`AiProtocol`（网络与协议，纯 Kotlin 可测） |
 | 密钥与设置 | `data/` | `SecretStore`（Android Keystore AES-GCM）、`SettingsStore`（DataStore） |
+| 区域解锁 | `region/` | 内嵌 Shizuku 后端控制/配对（`RegionViewModel`）、TikTok 规则；`carrier/` 为移植自 Nrfr 的 CarrierConfig 覆盖/还原、Hidden API、兼容回退；`data/`/`model/` 为国家、运营商与 SIM 模型 |
 | 引擎 | `engine/MihomoEngine.kt` | AAR 加载、桥接 ABI 检查、mutex 串行化、quickSetup/reload、updateConfig/changeProxy/getProxies、TUN 与流量 |
 | VPN | `vpn/` | `VergeVpnService`（TUN/前台通知/生命周期）、`BootReceiver`、`VpnRuntime` 状态 |
 | 状态与 UI | `ui/` | `MainViewModel` 编排用例；Compose 页面与组件；不直接调用 JNI |
 | 入口 | `MainActivity`、`VergePocketApp` | 路由、VPN 授权 ActivityResult、FLAG_SECURE、依赖容器 |
+| 内嵌特权组件（vendored） | `third_party/shizuku-embed/` | Shizuku 管理器、ADB 配对客户端、原生 starter、shell/root 后端、宿主 UID 桥；提供标准 Shizuku 客户端 API |
 
-依赖方向：`ui → (core, data, engine, vpn)`；`vpn → (core, engine)`；`core` 不依赖 Android UI/VPN；`data` 只被 ViewModel 与服务使用。JVM 测试覆盖 `core` 的纯 Kotlin 部分；Android API 相关部分需要设备/模拟器验证。
+依赖方向：`ui → (core, data, engine, vpn, region)`；`vpn → (core, engine)`；`region → (core, 内嵌 Shizuku/标准 API, 移植的 CarrierConfig 兼容层)`；`core` 不依赖 Android UI/VPN；`data` 只被 ViewModel 与服务使用。JVM 测试覆盖 `core` 与 TikTok 规则的纯逻辑；Android/特权/配对相关部分需要真机验证。
 
 ## 4. 里程碑与状态
 
@@ -128,7 +130,19 @@ Android 上需要实现的“功能类似”子集（也是本次实际交付范
 | M2 | `OpenAiClient`、`AiProtocol`、密钥存储与脱敏测试 | 已完成（真实服务商调用未验证） |
 | M3 | Compose 页面与 ViewModel | 已完成并通过编译（设备 UI 实测见验收文档） |
 | M4 | MihomoEngine、VpnService、通知、热重载、策略切换 | 已实现并通过编译；设备层行为待模拟器/真机实测 |
-| M5 | 单测、Debug/Release 构建、APK/密钥扫描、README/发布 | 进行中 → 完成 |
+| M5 | 单测、Debug/Release 构建、APK/密钥扫描、README/发布 | 完成（0.1.0） |
+| M6 | 能力调研后把 shizuku-embed（配对/后端）与 Nrfr CarrierConfig 逻辑内嵌；区域解锁 UI；TikTok 规则联动；工具链升级 | 0.2.0 实现与文档完成；设备级运行未验证，详见 `docs/SHIZUKU_NRFR_INTEGRATION.md` |
+
+## 4.1 0.2 区域解锁集成摘要
+
+0.2 新增了“解锁”页，目标是在不额外安装 Shizuku/Nrfr 应用的前提下，用内嵌特权后端覆盖 SIM 运营商配置，并让 TikTok 流量走现有 VPN：
+
+- **权限边界**：内嵌能力不能自行获得 ADB/root；用户必须在系统“开发者选项 → 无线调试”完成配对（Android 11+），或使用 Root 启动/电脑 ADB。详见专门文档。
+- **内嵌方式**：`includeBuild("third_party/shizuku-embed")`；固定的源码 fork 提供管理、配对、启动器、后端和标准客户端 API；host 仅增加一个很小的 manager-UID 授权补丁（见 MODIFICATIONS）。
+- **CarrierConfig**：`region/carrier` 保留 Nrfr 的直接 `ICarrierConfigLoader.overrideConfig` → 代理 shell 身份 → 自指向 instrumentation 的回退顺序，以及 OEM SPN 同步逻辑；失败会返回错误。
+- **进程模型**：主进程（UI、Mihomo、VPN、标准 Shizuku 客户端）+ `:shizuku`（内嵌管理器）+ `<host>_shizuku_server`（shell/root 后端）。
+- **工具链**：JDK 21、AGP 8.11.1、compileSdk 36、build-tools 36.0.0、NDK 29.0.13113456、CMake 3.31.6；`ANDROID_HOME` 必须对 composite build 可见；`jniLibs.useLegacyPackaging=true` 以允许 starter 作为可执行文件运行。
+- **更完整的权限/时序/用户流程/风险/验收条件**：见 `docs/SHIZUKU_NRFR_INTEGRATION.md`。
 
 ## 5. 尚未覆盖的演进方向
 

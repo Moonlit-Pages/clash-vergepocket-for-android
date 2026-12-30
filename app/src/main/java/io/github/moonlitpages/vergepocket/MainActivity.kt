@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +54,7 @@ import io.github.moonlitpages.vergepocket.ui.screens.ChatScreen
 import io.github.moonlitpages.vergepocket.ui.screens.HomeScreen
 import io.github.moonlitpages.vergepocket.ui.screens.ProfileDetailScreen
 import io.github.moonlitpages.vergepocket.ui.screens.ProfilesScreen
+import io.github.moonlitpages.vergepocket.ui.screens.RegionScreen
 import io.github.moonlitpages.vergepocket.ui.screens.SettingsScreen
 import io.github.moonlitpages.vergepocket.ui.screens.StrategyScreen
 import io.github.moonlitpages.vergepocket.ui.screens.YamlEditorScreen
@@ -72,7 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val TOP_LEVEL_ROUTES = setOf("home", "profiles", "strategy", "settings")
+private val TOP_LEVEL_ROUTES = setOf("home", "profiles", "strategy", "region", "settings")
 
 @Composable
 private fun VergePocketRoot() {
@@ -143,6 +145,7 @@ private fun VergePocketRoot() {
                         onEditActive = { id -> navController.navigate("profile/$id") },
                         onChatActive = { id -> navController.navigate("chat/$id") },
                         onOpenProfiles = { navigateTop("profiles") },
+                        onOpenRegion = { navigateTop("region") },
                         onOpenSettings = { navigateTop("settings") },
                         onStartVpn = startVpn,
                     )
@@ -160,6 +163,13 @@ private fun VergePocketRoot() {
                         vm = vm,
                         state = state,
                         onOpenProfiles = { navigateTop("profiles") },
+                    )
+                }
+                composable("region") {
+                    RegionScreen(
+                        mainVm = vm,
+                        state = state,
+                        onOpenHome = { navigateTop("home") },
                     )
                 }
                 composable("settings") {
@@ -214,6 +224,7 @@ private fun BottomBar(route: String, onSelect: (String) -> Unit) {
         BottomItem("home", "首页", Icons.Default.Home),
         BottomItem("profiles", "配置", Icons.Default.List),
         BottomItem("strategy", "策略", Icons.Default.PlayArrow),
+        BottomItem("region", "解锁", Icons.Default.Lock),
         BottomItem("settings", "设置", Icons.Default.Settings),
     )
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {

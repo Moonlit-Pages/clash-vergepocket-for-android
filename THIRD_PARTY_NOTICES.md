@@ -21,6 +21,30 @@ VergePocket is licensed under **GPL-3.0-only** (see `LICENSE`). It embeds and/or
 - License: **GPL-3.0**
 - The native `libclash.so` embedded in libmihomo-android is built from these sources. Source availability follows the upstream project and release tag. If upstream assets become unavailable, the GPL requires making corresponding source available; this repository records the exact versions and checksum so the same source can be rebuilt.
 
+## Embedded privileged-service stack
+
+### shizuku-embed (community fork of RikkaApps/Shizuku)
+
+- Upstream: <https://github.com/702fbtngus/shizuku-embed>
+- Pinned commit: `8f96f3fca576d60e12cdbe63fb65b0da873dd45b` (2026-11-12)
+- Original project: <https://github.com/RikkaApps/Shizuku> (Apache-2.0; upstream base `b844bc491f1790c72328e1a8e5b2349f8978f0ea`)
+- Nested Shizuku-API: <https://github.com/RikkaApps/Shizuku-API> at `a27f6e4151ba7b39965ca47edb2bf0aeed7102e5`
+- License: **Apache-2.0**. The vendored source is under `third_party/shizuku-embed/`; the license and upstream notices (including the Shizuku branding restrictions) are preserved there.
+- Included natively compiled starter (`libshizuku.so`) and Android components are built by the host build from the vendored source, not downloaded as a binary.
+- Modifications made by this project are documented in `third_party/shizuku-embed/MODIFICATIONS.md`. The significant change allows the host manager UID to act as an API client of its own embedded backend. This is a community fork and has not been independently security-audited by this project; see `SECURITY.md` and `docs/SHIZUKU_NRFR_INTEGRATION.md`.
+- Upstream Shizuku's branding terms are retained. VergePocket does not use `Shizuku` as its app name, does not use the official application id or launcher icons, and does not declare `moe.shizuku.manager.permission.*`; the embedded build uses VergePocket's own application id and permissions.
+
+### Nrfr-derived carrier configuration code
+
+- Upstream: <https://github.com/lmh-codes/Nrfr> (commit `16f2236b74ce597afcf80c68e7fcaf967c6eb373`, 2026-10-05)
+- Original project: <https://github.com/Ackites/Nrfr>
+- License: **Apache-2.0**. The license is in `third_party/nrfr/LICENSE`.
+- Adapted files and changes are listed in `third_party/nrfr/NOTICE.md`. The Nrfr UI, updater and download/install code are not included; VergePocket provides its own region-unlock screen.
+
+### Other libraries bundled by shizuku-embed
+
+The embedded-UI artifact also includes or depends on RikkaX AppCompat/Compatibility/Material/Insets/Lifecycle/Preference libraries, Topjohnwu libsu, AndroidX Browser/Fragment/Preference, Bouncy Castle, `org.lsposed.libcxx`, BoringSSL for Android, and `dev.rikka.hidden` compat/stub. Their licenses and notices are retained in the vendored source and Maven artifacts (predominantly Apache-2.0, with Bouncy Castle under its MIT-style license and the Android NDK libc++ under Apache-2.0 with LLVM exceptions). Review `third_party/shizuku-embed/` and the resolved dependency metadata before redistribution.
+
 ## Reference project
 
 - **Clash Verge Rev**, version 2.6.1: <https://github.com/clash-verge-rev/clash-verge-rev>, **GPL-3.0-only**.
@@ -36,6 +60,7 @@ VergePocket is licensed under **GPL-3.0-only** (see `LICENSE`). It embeds and/or
 | Material Components for Android | 1.12.0 | Apache-2.0 | <https://github.com/material-components/material-components-android> |
 | OkHttp | 4.12.0 | Apache-2.0 | <https://github.com/square/okhttp> |
 | SnakeYAML | 2.4 | Apache-2.0 | <https://bitbucket.org/snakeyaml/snakeyaml> |
+| HiddenApiBypass | 4.3 (host) / bundled by embedded library | Apache-2.0 | <https://github.com/LSPosed/AndroidHiddenApiBypass> |
 | Android Gradle Plugin, Gradle Wrapper | 8.12.2 / 8.14.3 | Apache-2.0 / Apache-2.0 | <https://developer.android.com/build>, <https://gradle.org> |
 | JUnit | 4.13.2 | Eclipse Public License 1.0 | <https://junit.org/junit4/> |
 

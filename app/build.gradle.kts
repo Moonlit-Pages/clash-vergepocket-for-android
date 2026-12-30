@@ -16,14 +16,16 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "io.github.moonlitpages.vergepocket"
-    compileSdk = 35
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+    ndkVersion = "29.0.13113456"
 
     defaultConfig {
         applicationId = "io.github.moonlitpages.vergepocket"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         resourceConfigurations += listOf("zh", "en")
     }
 
@@ -40,7 +42,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
@@ -53,11 +54,11 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     kotlinOptions {
-        jvmTarget = "17"
+        jvmTarget = "21"
     }
     buildFeatures {
         compose = true
@@ -65,10 +66,17 @@ android {
     }
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            // The embedded Shizuku starter must run as a real executable, so
+            // native libraries are extracted at install time.
+            useLegacyPackaging = true
         }
         resources {
-            excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "/META-INF/LICENSE*")
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/DEPENDENCIES",
+                "/META-INF/LICENSE*",
+                "META-INF/versions/**/OSGI-INF/MANIFEST.MF",
+            )
         }
     }
     testOptions {
@@ -78,6 +86,10 @@ android {
 
 dependencies {
     implementation(files("libs/libmihomo-android-v0.3.23.aar"))
+    // Embedded Shizuku backend/pairing. Resolved from the vendored included build.
+    implementation("dev.shizuku.embed:embedded:1.0")
+    compileOnly("dev.rikka.hidden:stub:4.4.0")
+    implementation(libs.hiddenapibypass)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -86,7 +98,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.google.material)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -101,4 +112,11 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+configurations.configureEach {
+    // The embedded Shizuku UI ships Rikka's AppCompat implementation; keeping
+    // the official androidx.appcompat artifact would duplicate classes.
+    exclude(group = "androidx.appcompat", module = "appcompat")
+    exclude(group = "androidx.profileinstaller", module = "profileinstaller")
 }

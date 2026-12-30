@@ -18,4 +18,15 @@ class AppContainer(context: Context) {
 
 class VergePocketApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // The carrier-config feature uses platform telephony internals that
+        // Android 9+ hides from normal apps. The actual privileged access is
+        // still performed by the embedded shell-identity backend; this only
+        // exempts this process from the client-side hidden-API linkage check.
+        runCatching {
+            org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("L", "I")
+        }
+    }
 }

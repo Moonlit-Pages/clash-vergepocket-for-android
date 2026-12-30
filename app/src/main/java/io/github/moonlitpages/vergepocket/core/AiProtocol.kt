@@ -19,7 +19,7 @@ object AiProtocol {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun systemPrompt(currentYaml: String): String = buildString {
-        appendLine("你是 VergePocket 的 Mihomo（Clash.Meta）配置助手。")
+        appendLine("你是 Clash Vergepocket for Android 的 Mihomo（Clash.Meta）配置助手。")
         appendLine("你必须只返回一个 JSON 对象，不要输出 Markdown 代码围栏、前后说明或额外文本。")
         appendLine("""格式：{"reply":"给用户的简洁中文说明","yaml":"完整可独立解析的 Mihomo YAML 配置字符串，或 null"}""")
         appendLine("硬性规则：")

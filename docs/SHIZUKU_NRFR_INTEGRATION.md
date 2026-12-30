@@ -1,13 +1,13 @@
 # Shizuku 与 Nrfr 能力集成说明
 
-本文回答四个问题：两个参考仓库各自提供什么、哪些能力可以真正内嵌、哪些仍必须由 Android 系统/用户授权、以及把它们组合起来后“安装 VergePocket 即可通过 VPN 浏览 TikTok”到底能走到哪一步。代码实现与验证状态见文末。
+本文回答四个问题：两个参考仓库各自提供什么、哪些能力可以真正内嵌、哪些仍必须由 Android 系统/用户授权、以及把它们组合起来后“安装 Clash Vergepocket for Android 即可通过 VPN 浏览 TikTok”到底能走到哪一步。代码实现与验证状态见文末。
 
 ## 0. 结论先行
 
-1. **可以不额外安装 Shizuku 或 Nrfr 应用。** VergePocket 内嵌了社区分支 `702fbtngus/shizuku-embed`（基于 RikkaApps/Shizuku，Apache-2.0）的无线调试配对、原生 starter、特权后端和宿主桥接，并移植了 Nrfr 的 CarrierConfig 覆盖/还原逻辑。配对与后端启动都在 VergePocket 内部完成。
-2. **但不能绕过 Android 的授权模型。** 用户必须自己开启“开发者选项 → 无线调试”，并在系统配对弹窗/VergePocket 通知中完成一次六位配对码确认（或对已 root 设备授权 Root 启动）。普通应用无法自己获得 ADB shell UID 2000 权限；这是系统安全边界，不是工程实现缺口。Android 11 以下未 root 设备仍需电脑 ADB，无法完全在手机内完成。
+1. **可以不额外安装 Shizuku 或 Nrfr 应用。** Clash Vergepocket for Android 内嵌了社区分支 `702fbtngus/shizuku-embed`（基于 RikkaApps/Shizuku，Apache-2.0）的无线调试配对、原生 starter、特权后端和宿主桥接，并移植了 Nrfr 的 CarrierConfig 覆盖/还原逻辑。配对与后端启动都在 Clash Vergepocket for Android 内部完成。
+2. **但不能绕过 Android 的授权模型。** 用户必须自己开启“开发者选项 → 无线调试”，并在系统配对弹窗/Clash Vergepocket for Android 通知中完成一次六位配对码确认（或对已 root 设备授权 Root 启动）。普通应用无法自己获得 ADB shell UID 2000 权限；这是系统安全边界，不是工程实现缺口。Android 11 以下未 root 设备仍需电脑 ADB，无法完全在手机内完成。
 3. **TikTok 可用性不是代码能保证的。** Nrfr 覆盖的是系统 CarrierConfig 中的 SIM 国家码/运营商显示字段，不修改实体 SIM；TikTok 还会检查网络出口 IP、账号/内容区域、语言/时区/定位、设备指纹与服务端风控。VPN 提供海外出口、CarrierConfig 改变 SIM 区域识别，两者结合只覆盖其中一部分条件。本环境没有真实设备、SIM、TikTok 或可用代理节点，**端到端 TikTok 浏览未验证**，不能宣称已验证成功。
-4. **TikTok 本身必须存在。** “只安装 VergePocket” 是指不再需要额外安装 Shizuku、Nrfr 这类辅助工具；要“浏览 TikTok”，设备上仍需有 TikTok 客户端（或使用其网页版，未验证）。VergePocket 不打包、不下载、不分发 TikTok，也不规避其区域内容合规要求。
+4. **TikTok 本身必须存在。** “只安装 Clash Vergepocket for Android” 是指不再需要额外安装 Shizuku、Nrfr 这类辅助工具；要“浏览 TikTok”，设备上仍需有 TikTok 客户端（或使用其网页版，未验证）。Clash Vergepocket for Android 不打包、不下载、不分发 TikTok，也不规避其区域内容合规要求。
 
 ## 1. 参考仓库：Shizuku
 
@@ -36,9 +36,9 @@ Shizuku 不是代理或“免 Root 万能钥匙”，而是一个**特权 Binder
 
 ### 1.3 无法直接照搬 / 无法由应用授予的部分
 
-- **“获得 ADB/root 权限”这个动作本身**：必须由系统设置、用户配对码或 Root 管理器授权。VergePocket 只能把实现和引导放进自己的 APK，不能替用户开启开发者选项，也不能静默配对。
+- **“获得 ADB/root 权限”这个动作本身**：必须由系统设置、用户配对码或 Root 管理器授权。Clash Vergepocket for Android 只能把实现和引导放进自己的 APK，不能替用户开启开发者选项，也不能静默配对。
 - **上游 manager 的完整品牌/商店分发形态**：Apache-2.0 明确禁止把 `Shizuku` 用作应用名、使用官方 applicationId、声明 `moe.shizuku.manager.permission.*` 权限或使用其启动图标（除非展示 Shizuku 本身）。`shizuku-embed` 用宿主自己的 applicationId、权限和图标，满足这些条款；本集成保留其归属文件与许可证。
-- **跨应用权限生态**：VergePocket 不是另一个“通用 Shizuku 平台”，没有向第三方 App 提供授权/调用接口；只有宿主 UID 能访问内嵌管理 Provider。
+- **跨应用权限生态**：Clash Vergepocket for Android 不是另一个“通用 Shizuku 平台”，没有向第三方 App 提供授权/调用接口；只有宿主 UID 能访问内嵌管理 Provider。
 
 ## 2. 参考仓库：Nrfr
 
@@ -64,11 +64,11 @@ Shizuku 不是代理或“免 Root 万能钥匙”，而是一个**特权 Binder
 | 系统前提 | 有效 SIM（subId）；Android 10+ 的 shell 通常可调用 `ICarrierConfigLoader.overrideConfig`，Android 16/17 部分 ROM 进一步限制；OPPO/OnePlus 额外路径未必可用 |
 | 不改的东西 | 不修改 SIM 卡、EF 文件、MCC/MNC 本身；应用被卸载、系统重启、系统重建配置或换卡后覆盖可能丢失；不是通用的“改机工具” |
 
-### 2.3 需要在 VergePocket 中实现的部分
+### 2.3 需要在 Clash Vergepocket for Android 中实现的部分
 
 1. 把 Shizuku 的配对、启动、特权后端和 Binder 桥真正内嵌（否则用户仍需安装 Shizuku）。
 2. 移植 SIM 读取、CarrierConfig 覆盖/恢复、兼容回退和回读校验。
-3. 用 VergePocket 自己的设计语言重做 UI/引导（不复制 Nrfr 的图标与界面），并与 VPN/配置能力衔接。
+3. 用 Clash Vergepocket for Android 自己的设计语言重做 UI/引导（不复制 Nrfr 的图标与界面），并与 VPN/配置能力衔接。
 4. 持久化覆盖结果，在可用的特权后端恢复后尝试回写（Nrfr 的 `ensureClearedAfterReboot` 逻辑随 `getSimCards` 保留）。
 5. 明确不做/无法保证：不改实体 SIM、不伪造账号、不绕过设备指纹/定位/语言检测、不保证所有 ROM 生效。
 
@@ -77,11 +77,11 @@ Shizuku 不是代理或“免 Root 万能钥匙”，而是一个**特权 Binder
 | 能力 | 能否内嵌 | 采用方案 | 代价 / 失败边界 |
 | --- | --- | --- | --- |
 | Shizuku 客户端 API（Binder 包装、权限检查） | **可以**（库） | 使用 `shizuku-embed` 暴露的 `:api` 类，宿主进程注入服务 Binder | 与上游 API 同源；只支持本宿主 UID；AAR 体积与构建复杂度增加 |
-| Shizuku 管理器 / 无线调试配对 / 启动器 / 特权后端 | **可以内嵌，但需要系统配对授权** | 引入 `shizuku-embed` 的 `embedded` 库与原生 starter；用户从 VergePocket 内发起配对/启动 | 首次和重启后通常需用户操作；Android <11 需 root 或电脑 ADB；0-star 社区 fork，需要自行审计和固定提交；JDK 21/NDK 29/AGP 8.11.1 工具链更重 |
+| Shizuku 管理器 / 无线调试配对 / 启动器 / 特权后端 | **可以内嵌，但需要系统配对授权** | 引入 `shizuku-embed` 的 `embedded` 库与原生 starter；用户从 Clash Vergepocket for Android 内发起配对/启动 | 首次和重启后通常需用户操作；Android <11 需 root 或电脑 ADB；0-star 社区 fork，需要自行审计和固定提交；JDK 21/NDK 29/AGP 8.11.1 工具链更重 |
 | 由应用自行获取 shell/root 权限 | **不可以（权限模型禁止）** | 不尝试。只能通过系统无线调试配对、root `su` 或电脑 ADB 启动内嵌后端 | 用户不授权则所有 SIM 覆盖功能不可用；VPN 仍可单独使用 |
 | Nrfr 的 SIM 覆盖/恢复逻辑 | **可以移植** | 已移植其 manager 代码到本应用，目标代码保持 Apache-2.0 归属 | 依赖特权后端及 Android 隐藏 API；部分 ROM 拒绝；不修改物理 SIM；重启后可能需重做；没有真实设备验证 |
 | Nrfr 的 Shizuku 安装/启动引导 | 不应照搬 | 由内嵌管理器完成；不再跳转外部 Shizuku | 用户需要理解“系统无线调试”这一新步骤 |
-| Nrfr 的在线更新/独立 APK 分发 | 不需要 | 不移植；统一走 VergePocket 更新 | 不再有独立 Nrfr 升级节奏 |
+| Nrfr 的在线更新/独立 APK 分发 | 不需要 | 不移植；统一走 Clash Vergepocket for Android 更新 | 不再有独立 Nrfr 升级节奏 |
 | TikTok 网络出口 | 可以联动，但不是 Shizuku/Nrfr 的能力 | 向当前配置添加 TikTok 域名规则并启动现有 VPN（Mihomo） | 需要用户有可用海外节点/订阅；规则只覆盖所列域名；TikTok 可能根据 IP/账号/风控拒绝 |
 | SIM 区域识别之外的因素（账号、语言、时区、定位、设备指纹、Google 服务） | **不能靠这两个仓库解决** | 明确不伪造；只在文档中提示用户使用合法、真实且符合服务条款的账号与环境 | 可能需要切换系统语言/时区、关闭定位或使用海外账号，但那些属于系统设置/用户选择，本集成不暗中修改，也不保证有效 |
 | Android 11 以下非 root 的纯手机流程 | **无法保证** | Root 启动或电脑 ADB；否则不支持该场景 | 需要额外设备/权限，属于无法避免的系统限制 |
@@ -117,7 +117,7 @@ Shizuku 不是代理或“免 Root 万能钥匙”，而是一个**特权 Binder
 ```mermaid
 sequenceDiagram
     actor U as 用户
-    participant UI as VergePocket UI (:main)
+    participant UI as Clash Vergepocket for Android UI (:main)
     participant VM as RegionViewModel
     participant M as EmbeddedShizuku 管理端 (:shizuku)
     participant ADB as Android 无线调试 (adbd)
@@ -127,10 +127,10 @@ sequenceDiagram
     VM->>M: manage("pair_notification")
     M-->>U: 发出配对通知.input，开始本地端口发现
     U->>ADB: 打开 开发者选项 → 无线调试 → 使用配对码配对设备
-    U->>M: 在 VergePocket 通知里输入六位码
+    U->>M: 在 Clash Vergepocket for Android 通知里输入六位码
     M->>ADB: 加密配对、保存 ADB 密钥
     ADB-->>M: 配对成功
-    U->>UI: 回到 VergePocket，点“启动特权服务”
+    U->>UI: 回到 Clash Vergepocket for Android，点“启动特权服务”
     UI->>VM: startService(root=false)
     VM->>M: manage("start", {root:false,...})
     M->>ADB: 经本机无线调试连接并执行 libshizuku.so
@@ -143,7 +143,7 @@ sequenceDiagram
 
 说明：
 
-- “通知配对”需要用户允许通知；配对码由系统无线调试弹窗生成，用户在 VergePocket 的通知输入中填写，**不经过应用日志、页面状态或对话记录**。适配失败时可展开“手动输入端口/配对码”，输入同一个系统弹窗中的端口与六位码。
+- “通知配对”需要用户允许通知；配对码由系统无线调试弹窗生成，用户在 Clash Vergepocket for Android 的通知输入中填写，**不经过应用日志、页面状态或对话记录**。适配失败时可展开“手动输入端口/配对码”，输入同一个系统弹窗中的端口与六位码。
 - `snapshot` 由 `RegionViewModel` 在页面可见时每 2 秒拉取一次，用来显示实际 `running/uid/operation/errorCode/adbAccess`。命令提交成功不等于服务已启动，最终以 `running=true` 为准。
 - 页面只在用户点击时发起操作；没有开机自动配对、自动点同意等行为。
 - 可选路径：`Root 启动` 会让 Root 管理器弹窗确认，以 `su` 启动同一 start/binder 流程；用于已 root 设备或 Android 11 以下无法无线配对的情况，默认不启用。
@@ -199,18 +199,18 @@ sequenceDiagram
 
 ## 5. 端到端用户流程（以及是否依赖额外独立应用）
 
-假设：Android 11+、已安装 TikTok、设备有 SIM 卡、Wi-Fi 可用、用户有可用的海外代理节点/订阅。若 TikTok 未安装，用户必须自行安装 TikTok；VergePocket 不包含它。
+假设：Android 11+、已安装 TikTok、设备有 SIM 卡、Wi-Fi 可用、用户有可用的海外代理节点/订阅。若 TikTok 未安装，用户必须自行安装 TikTok；Clash Vergepocket for Android 不包含它。
 
 | 步骤 | 操作位置 | 需要额外独立应用？ | 说明 |
 | --- | --- | --- | --- |
-| 1 | 安装 VergePocket、现有 VPN 配置（导入 YAML/订阅或手动节点、添加策略组）；可先在“配置/解锁”页补充 TikTok 规则 | 否（代理节点服务由用户已有订阅提供） | 需要至少一个非中国大陆出口的可用节点；本应用不提供节点 |
+| 1 | 安装 Clash Vergepocket for Android、现有 VPN 配置（导入 YAML/订阅或手动节点、添加策略组）；可先在“配置/解锁”页补充 TikTok 规则 | 否（代理节点服务由用户已有订阅提供） | 需要至少一个非中国大陆出口的可用节点；本应用不提供节点 |
 | 2 | 首页授权并启动 VPN，确认通知/状态为“代理已连接” | 否 | 使用现有 Mihomo/VpnService；海外 IP 是 TikTok 可用的前提之一 |
-| 3 | 打开“解锁”标签；允许 VergePocket 通知 | 否 | 通知用于配对码输入；拒绝通知则用手动端口/配对码备用 |
+| 3 | 打开“解锁”标签；允许 Clash Vergepocket for Android 通知 | 否 | 通知用于配对码输入；拒绝通知则用手动端口/配对码备用 |
 | 4 | 点“通知配对（推荐）”；在系统开发者选项打开“无线调试”→“使用配对码配对设备”；保持弹窗，打开通知并输入 6 位配对码 | 否；使用 Android 系统设置和通知 | 必须由用户操作系统配对弹窗；应用不能代填、不能跳过 |
-| 5 | 回到 VergePocket，点“启动特权服务”；等待显示“运行中”及 UID 2000（或 Root 启动时为 0） | 否 | 内嵌后端进程由应用自身 APK 启动；不需要官方 Shizuku 应用 |
+| 5 | 回到 Clash Vergepocket for Android，点“启动特权服务”；等待显示“运行中”及 UID 2000（或 Root 启动时为 0） | 否 | 内嵌后端进程由应用自身 APK 启动；不需要官方 Shizuku 应用 |
 | 6 | 在 SIM 卡片逐一设置国家码/运营商（如 US + T-Mobile USA），点“保存生效”；双卡则分别操作 | 否 | 读取/写入由内嵌后端执行；失败时按错误提示处理 |
 | 7 | 回到“解锁”的步骤 3，若尚未有 TikTok 规则则点“添加 TikTok 代理规则”，再确认 VPN 运行、出口在海外 | 否 | 规则只辅助分流；实际网络出口取决于节点/策略组/模式 |
-| 8 | 强行停止/重新打开 TikTok（必要时清除 TikTok 缓存，而不是 VergePocket 配置），验证可浏览 | 否（TikTok 本身已安装） | 结果受 TikTok 账号、IP、地区、设备/风控影响；不保证 |
+| 8 | 强行停止/重新打开 TikTok（必要时清除 TikTok 缓存，而不是 Clash Vergepocket for Android 配置），验证可浏览 | 否（TikTok 本身已安装） | 结果受 TikTok 账号、IP、地区、设备/风控影响；不保证 |
 | 9 | 还原：SIM 卡片“还原”并停止服务，或 VpnService 停止；重启/卸载也会移除临时覆盖（具体依系统） | 否 | 需要保留恢复机制；不要向他人分享配对码 |
 
 **关于“不额外安装独立应用”的结论：**
@@ -224,10 +224,10 @@ sequenceDiagram
 
 ### 6.1 权限安全与滥用风险
 
-- 引入内嵌特权后端等于在 VergePocket 内携带一个可执行 ADB shell 操作的后端。虽然本应用只暴露宿主 UID 的管理 Provider，并只调用有限的 CarrierConfig 操作，但如果应用被篡改、设备被 root/调试、或攻击者控制了应用进程，其可造成的危害**远大于普通代理客户端**（接近 ADB 调试权限）。
+- 引入内嵌特权后端等于在 Clash Vergepocket for Android 内携带一个可执行 ADB shell 操作的后端。虽然本应用只暴露宿主 UID 的管理 Provider，并只调用有限的 CarrierConfig 操作，但如果应用被篡改、设备被 root/调试、或攻击者控制了应用进程，其可造成的危害**远大于普通代理客户端**（接近 ADB 调试权限）。
 - 配对密钥由内嵌服务在应用私有数据中保存；配对码不得被记录或分享。共享配对码/备份数据可能使他人获得 ADB 授权；本应用未提供导出配对密钥/配置的功能。
 - 内嵌管理器仍打包了 Shizuku 的备用管理 UI/Rish/恢复能力。本应用 UI 默认不启用 TCP、Watchdog、离线启动实验选项；在备用管理页手动开启这些高级功能会增大攻击面与耗电。TCP 模式可能暴露一个经认证的 ADB 监听端口，普通用户不应开启。
-- Rish/外部 `clash://` 等入口未作为 VergePocket 功能开放；Provider 仅接受宿主 UID 调用；Instrumentation 只指向本应用自身，且仅由内嵌特权服务触发。
+- Rish/外部 `clash://` 等入口未作为 Clash Vergepocket for Android 功能开放；Provider 仅接受宿主 UID 调用；Instrumentation 只指向本应用自身，且仅由内嵌特权服务触发。
 - 内嵌的 `Shizuku` 服务不是本团队原创安全代码。我们固定了源码提交并复核关键接口，但未进行独立密码学/安全审计。发行前建议第三方审计；对安全要求高的用户，应等待更长验证周期。
 
 ### 6.2 Android/厂商兼容性
@@ -248,7 +248,7 @@ sequenceDiagram
 
 ### 6.4 合规与分发
 
-- **许可证**：VergePocket 整体 GPL-3.0；内嵌 Shizuku-embed（Apache-2.0，基于 Shizuku）、Nrfr 移植代码（Apache-2.0）保留归属与许可证；详见 `THIRD_PARTY_NOTICES.md` 和 vendored 目录中的 LICENSE/README/MODIFICATIONS。上游 Shizuku 的品牌条款禁止把 `Shizuku` 作为应用名、使用官方 ID、声明其 manager 权限、使用其启动图标（展示 Shizuku 自身除外）——本应用没有这样做，仍请保留归属声明。
+- **许可证**：Clash Vergepocket for Android 整体 GPL-3.0；内嵌 Shizuku-embed（Apache-2.0，基于 Shizuku）、Nrfr 移植代码（Apache-2.0）保留归属与许可证；详见 `THIRD_PARTY_NOTICES.md` 和 vendored 目录中的 LICENSE/README/MODIFICATIONS。上游 Shizuku 的品牌条款禁止把 `Shizuku` 作为应用名、使用官方 ID、声明其 manager 权限、使用其启动图标（展示 Shizuku 自身除外）——本应用没有这样做，仍请保留归属声明。
 - **应用商店**：`specialUse` 前台服务、`WRITE_SECURE_SETTINGS`/`NEARBY_WIFI_DEVICES` 等权限、内嵌 ADB 后端与“区域解锁”功能很可能触发应用商店审核/政策问题（尤其 Google Play）。当前定位是源码/自签名 Release 分发，不保证可上架。
 - **用户告知**：必须在 UI 中显著说明特权风险、配对方式、覆盖不持久、Root 风险、TikTok 可用性不保证；不得默认为用户开启 Root/TCP/开机恢复。
 - **使用边界**：仅限用户自己的设备和合法用途；使用 VPN、修改运营商配置可能违反运营商条款、TikTok 服务条款或当地法律。本项目不鼓励规避地区法律限制，也不对账号封禁、网络异常或设备问题承担责任。
@@ -259,7 +259,7 @@ sequenceDiagram
 
 ### 7.1 内嵌后端安装形态
 
-- **AC-S1** 在目标设备上仅安装 VergePocket APK；`adb shell pm list packages | grep -Ei 'shizuku|nrfr'` 不出现本应用依赖的 Shizuku/Nrfr 包（若用户另有同名应用，需记录并排除）。
+- **AC-S1** 在目标设备上仅安装 Clash Vergepocket for Android APK；`adb shell pm list packages | grep -Ei 'shizuku|nrfr'` 不出现本应用依赖的 Shizuku/Nrfr 包（若用户另有同名应用，需记录并排除）。
 - **AC-S2** 应用清单中存在 `${applicationId}.shizuku` Provider，且它的 `android:permission` 为 `INTERACT_ACROSS_USERS_FULL`、`exported=true`、`multiprocess=false`；管理/获取 Binder 的方法仅接受宿主 UID（内嵌代码中的 UID 检查），其他应用调用应失败。
 - **AC-S3** 启动后没有额外管理器 Activity 被自动拉起；未安装官方 Shizuku 应用时，Unlock 页面仍能进入流程并给出可读状态。
 
@@ -291,13 +291,13 @@ sequenceDiagram
 
 ### 7.5 端到端 TikTok 验证（人工）
 
-- **AC-E1** 按第 5 节完成配对、启动、双卡覆盖、TikTok 规则和 VPN 启动；设备上只有 VergePocket（+ 原有 TikTok）为本次新增工具，没有 Shizuku/Nrfr 应用。
+- **AC-E1** 按第 5 节完成配对、启动、双卡覆盖、TikTok 规则和 VPN 启动；设备上只有 Clash Vergepocket for Android（+ 原有 TikTok）为本次新增工具，没有 Shizuku/Nrfr 应用。
 - **AC-E2** 彻底重启 TikTok 后，记录：是否仍出现“网络错误/区域不支持/加载失败”，首页/搜索/视频播放是否可用；附上截图/日志（不含账号隐私）与节点国家、CarrierConfig 回读结果。
 - **AC-E3** 由于 TikTok 服务端风控与版本变化，失败结果也必须记录为“集成步骤完成、TikTok 端未成功”，不得改写成成功；成功只能以实际视频加载/播放的可重复观察为准。
 
 ### 7.6 回归与安全
 
-- **AC-Q1** 原 VergePocket 的 42+ 单元测试继续通过；新增的 TikTok 规则测试通过；Debug/Release 均可构建并打包内嵌原生 starter/管理组件。
+- **AC-Q1** 原 Clash Vergepocket for Android 的 42+ 单元测试继续通过；新增的 TikTok 规则测试通过；Debug/Release 均可构建并打包内嵌原生 starter/管理组件。
 - **AC-Q2** 合并后的 Manifest 中，`VpnService`、原 `BootReceiver`、内嵌服务、Provider、`PrivilegedCarrierConfigInstrumentation` 均存在；没有把管理 Provider 暴露给非宿主 UID。
 - **AC-Q3** 在配对通知、日志、崩溃栈、应用偏好文件名中不出现明文配对码（仅测试/验证时记录操作结果，不记录码）。
 - **AC-Q4** 检查新增权限并在 README/SECURITY 中如实披露；不得把内嵌后端描述成“无需任何授权”。

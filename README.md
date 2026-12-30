@@ -1,4 +1,4 @@
-# VergePocket
+# Clash Vergepocket for Android
 
 独立实现的 Android 代理配置客户端，参考 [clash-verge-rev](https://github.com/clash-verge-rev/clash-verge-rev) 的能力模型，使用 **Jetpack Compose** 编写界面、以 [libmihomo-android](https://github.com/oviron/libmihomo-android) 内嵌 **Mihomo（Clash.Meta）** 内核，并通过 Android `VpnService` 接管设备流量。0.2 起还内嵌了 Shizuku 风格的无线调试配对/特权后端与 Nrfr 风格的 SIM 运营商覆盖，用于 TikTok 区域解锁场景，无需再安装 Shizuku 或 Nrfr 独立应用。
 
@@ -8,13 +8,15 @@
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-0E7C66)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF)
 
-**发布物：** [GitHub Release v0.2.0](https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.2.0) · [源码仓库](https://github.com/Moonlit-Pages/vergepocket)
+**发布物：** [GitHub Release v0.2.1](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.1) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
+
+> **更名说明**：项目原名 VergePocket，现已更名为 **Clash Vergepocket for Android**，GitHub 仓库同步更名为 [clash-vergepocket-for-android](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)（旧链接由 GitHub 自动重定向）。应用显示名已更新；`applicationId` 与 Kotlin 包名仍保留 `io.github.moonlitpages.vergepocket`（部分内部标识如类名、TUN 设备名也保持不变），因此既有安装可直接覆盖升级。
 
 ## 这个项目是什么
 
-Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力包括配置订阅与增强链、节点/策略组管理、规则、代理模式、系统代理/TUN、托盘与热键等。Android 上无法直接设置“系统 HTTP 代理”，也不能照搬桌面服务和托盘模型。VergePocket 采用以下对应关系：
+Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力包括配置订阅与增强链、节点/策略组管理、规则、代理模式、系统代理/TUN、托盘与热键等。Android 上无法直接设置“系统 HTTP 代理”，也不能照搬桌面服务和托盘模型。Clash Vergepocket for Android 采用以下对应关系：
 
-| 桌面端能力 | VergePocket 的实现 |
+| 桌面端能力 | Clash Vergepocket for Android 的实现 |
 | --- | --- |
 | Mihomo 内核 + 配置模型 | 内嵌 `libmihomo-android v0.3.23`（mihomo v1.19.36）AAR，进程内调用 |
 | 系统代理 / TUN 接管 | `VpnService` + 内核 TUN；不修改 Android 系统代理设置 |
@@ -90,7 +92,7 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 
 ### 5. 区域解锁（内嵌 Shizuku + Nrfr 能力，TikTok）
 
-- **不安装 Shizuku/Nrfr 应用**：VergePocket 内嵌社区分支 `shizuku-embed` 的无线调试配对、ADB 客户端、原生 starter、特权后端和宿主 Binder 桥；端口/配对码与后端控制都在应用内完成。
+- **不安装 Shizuku/Nrfr 应用**：Clash Vergepocket for Android 内嵌社区分支 `shizuku-embed` 的无线调试配对、ADB 客户端、原生 starter、特权后端和宿主 Binder 桥；端口/配对码与后端控制都在应用内完成。
 - **仍需系统授权**：用户必须在 Android“开发者选项 → 无线调试”中手动完成配对（Android 11+ 可在本机完成；低版本非 root 需电脑 ADB，已 root 设备可选“Root 启动”）。应用无法自动获得或绕过 ADB shell/root 权限。
 - **SIM 运营商覆盖**：移植 Nrfr 的 CarrierConfig 覆盖/还原逻辑（SIM1/SIM2 独立、国家码与运营商显示名、覆盖后回读、回退到 shell 身份代理和自指向 instrumentation、兼容 OEM 状态栏同步）。不修改实体 SIM 卡。
 - **TikTok 走 VPN**：“解锁”页可一键向当前配置补充 20 个 TikTok/ByteDance 域名的代理规则（目标优先 `PROXY`，否则首个 `select` 策略组；插入到第一条 `MATCH` 前且不重复），沿用现有 Mihomo/VPN 出口。
@@ -119,8 +121,8 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ### Debug 构建
 
 ```bash
-git clone https://github.com/Moonlit-Pages/vergepocket.git
-cd vergepocket
+git clone https://github.com/Moonlit-Pages/clash-vergepocket-for-android.git
+cd clash-vergepocket-for-android
 
 # 根项目可用 local.properties；但 composite build 需要环境变量
 printf 'sdk.dir=/path/to/Android/Sdk\n' > local.properties
@@ -139,13 +141,13 @@ export ANDROID_HOME=/path/to/Android/Sdk
 仓库**不包含**发布签名密钥。`app/build.gradle.kts` 在项目根目录检测到 `keystore.properties` 时才启用 release 签名；该文件与 `*.jks` 均已加入 `.gitignore`。
 
 ```bash
-keytool -genkeypair -keystore release.jks -alias vergepocket \
+keytool -genkeypair -keystore release.jks -alias clashvergepocket \
   -keyalg RSA -keysize 4096 -validity 10000
 
 cat > keystore.properties <<'EOF'
 storeFile=release.jks
 storePassword=你的密钥库密码
-keyAlias=vergepocket
+keyAlias=clashvergepocket
 keyPassword=你的密钥密码
 EOF
 
@@ -163,7 +165,8 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - 预编译内核：`app/libs/libmihomo-android-v0.3.23.aar`（官方 release 资产），SHA-256 `a143c177c5199f601b59a8c5e2dc11072d2d1d53ec1b625f1c43522865ff6294`，与上游发布页一致。来源与许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 内嵌特权组件：`third_party/shizuku-embed/` 为固定提交 `8f96f3fca576d60e12cdbe63fb65b0da873dd45b` 的 vendored 源码（含嵌套的 Shizuku-API 源码），不联网自动更新；本项目的修改、许可与来源见该目录的 `MODIFICATIONS.md` 与 `LICENSE`。Nrfr 移植代码与归属见 `third_party/nrfr/`。
 - 内嵌库要求 host `jniLibs.useLegacyPackaging = true`（原生 starter 需从 APK 提取后执行）；`libclash.so` 的 AAR 二进制本身未改动。
-- Release APK 约 64.3 MiB（67,443,619 字节），Debug 约 77.6 MiB（81,325,067 字节）。体积主要来自 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三种 ABI 的 Mihomo 原生库；内嵌 Shizuku 额外打包了 `x86` 的 `libshizuku.so`/`libadb.so`/`librish.so`，但**仍无 32 位 x86 的 `libclash.so`**，因此 `x86` 设备不能运行内核。
+- 同时构建 Debug 与 Release 时，vendored `shell` 模块会向同一个 `manager/src/main/assets/rish_shizuku.dex` 写入各自产物；`shell/build.gradle` 已固定 `assembleRelease` 在 `assembleDebug` 之后运行，使 Release APK 使用压缩后的 release dex（见 `third_party/shizuku-embed/MODIFICATIONS.md` 第 5 项）。
+- Release APK 约 64.3 MiB（67,444,147 字节），Debug 约 77.6 MiB（81,325,199 字节）。体积主要来自 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三种 ABI 的 Mihomo 原生库；内嵌 Shizuku 额外打包了 `x86` 的 `libshizuku.so`/`libadb.so`/`librish.so`，但**仍无 32 位 x86 的 `libclash.so`**，因此 `x86` 设备不能运行内核。
 
 ## 运行与配置
 
@@ -206,7 +209,7 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - **订阅和节点**：订阅 URL 可能包含令牌；仅保存在本机私有目录。任何拿到已 root 设备、解锁屏幕或应用私有目录备份的人仍可能读取配置或订阅；Keystore 只能降低离线提取明文密钥的风险，不能抵御已控制设备的攻击者。
 - **导入配置的可信性**：YAML 可声明外部 `proxy-providers`/`rule-providers` 等，内核会按其指示联网。请只导入你信任的配置；运行时剥离 `external-controller*` 并不阻止其他 provider 网络请求。
 - **内嵌特权后端**：0.2 起 APK 内含一个可按 ADB shell（或 root）身份执行有限系统调用的后端、无线调试配对组件和备用管理页。它只允许宿主 UID 访问，但一旦应用进程被攻破或被篡改，危害显著高于普通代理客户端。配对码/ADB 密钥不写入日志；默认不启用 TCP、Watchdog、离线启动或 Root。新增权限（合并自内嵌库）包括 `WRITE_SECURE_SETTINGS`、`CHANGE_WIFI_STATE`、`NEARBY_WIFI_DEVICES` 与 Android 12 及以下的 `ACCESS_FINE_LOCATION`；仅在 Android 11+ 通知配对/离线恢复或备用管理页的高级功能中可能用到。详见 [SECURITY.md](SECURITY.md)。
-- **未安装 Shizuku/Nrfr 的边界**：无线调试配对与后端启动仍必须由用户在系统设置/通知中授权；VergePocket 不能静默获取 ADB 或 root。Android 11 以下非 root 仍需电脑 ADB，或使用已 root 设备的 Root 启动。内嵌管理器来自社区 fork `shizuku-embed`，本环境未进行真机配对、后端启动、CarrierConfig 覆盖或 TikTok 实测。
+- **未安装 Shizuku/Nrfr 的边界**：无线调试配对与后端启动仍必须由用户在系统设置/通知中授权；Clash Vergepocket for Android 不能静默获取 ADB 或 root。Android 11 以下非 root 仍需电脑 ADB，或使用已 root 设备的 Root 启动。内嵌管理器来自社区 fork `shizuku-embed`，本环境未进行真机配对、后端启动、CarrierConfig 覆盖或 TikTok 实测。
 
 更完整的威胁模型与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
 
@@ -217,10 +220,11 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 | 命令 | 结果 |
 | --- | --- |
 | `:app:testDebugUnitTest` | 48 项测试全部通过（校验、编辑、合并、仓库、AI 协议、OpenAI 客户端、URL 策略、错误脱敏，以及 0.2 新增的 6 项 TikTok 规则/标签测试） |
-| `:app:assembleDebug` | 成功，产出 `app-debug.apk`（0.2.0-debug，81,325,067 字节，调试证书签名） |
-| `:app:assembleRelease` | 成功，产出 `app-release.apk`（0.2.0，67,443,619 字节，本地 RSA-4096 密钥签名，密钥不入库） |
-| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2）；版本码 2、versionName 0.2.0；新权限、`libshizuku.so`/`libadb.so`/`librish.so` 与清单已检查；Release 中无 debug 的 `PreviewActivity` |
+| `:app:assembleDebug` | 成功，产出 `app-debug.apk`（0.2.1-debug，81,325,199 字节，调试证书签名） |
+| `:app:assembleRelease` | 成功，产出 `app-release.apk`（0.2.1，67,444,147 字节，本地 RSA-4096 密钥签名，密钥不入库） |
+| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2）；versionCode 3、versionName 0.2.1、application label `Clash Vergepocket for Android`；新权限、原生库与清单已检查；Release 中无 debug 的 `PreviewActivity` |
 | 内嵌库 composite build | `third_party/shizuku-embed` 的原生 starter/ADB/rish 在四种 ABI 上随宿主构建成功；`<instrumentation>` 位置与 `META-INF/versions/9/OSGI-INF/MANIFEST.MF` 冲突已修复 |
+| 内嵌 rish 资源 | Release APK 的 `assets/rish_shizuku.dex` 为 59,720 字节的压缩 release dex；即使 Debug/Release 在同一次 Gradle 调用中构建，顺序也被固定为 Debug → Release |
 
 可复现的验收步骤、测试到功能的映射，以及**尚未在真机/模拟器上验证**的项目，见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。在真机上首次使用前，请重点确认：VPN 授权与 TUN 建立、内核 AAR 加载、AI 服务商实际响应、订阅下载、系统对特殊用途前台服务的限制，以及 0.2 新增的无线调试配对、特权后端启动、SIM 覆盖与 TikTok 实际加载（这些均未在本环境设备验证）。
 
@@ -230,7 +234,7 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 - **不是 Clash Verge Rev 的完整移植**：没有 WebDAV/云备份、订阅增强脚本（JavaScript）、Merge 链、内核自动更新、托盘、全局热键、连接/日志页面、DNS 可视化编辑器、规则集/代理提供商的专门界面、QR 扫描导入、UWP/Tailscale、按应用分流、TUN 栈切换、远程控制面板、多用户/服务模式、PC 端的自动更新和系统代理设置。
 - **Android 无法设置全局 HTTP 代理**：不修改系统设置里的代理；使用 VPN 或手动使用本机 `mixed-port`。用户不授权 VPN 时，其他应用不会被代理。
-- **VPN 为 IPv4 固定实现**：仅添加 IPv4 地址/路由；运行时会关闭 IPv6 并强制启用 DNS；MTU 固定 1500、栈固定 `system`。这与 VergePocket 保存的 YAML 无关，但会改变实际运行行为。
+- **VPN 为 IPv4 固定实现**：仅添加 IPv4 地址/路由；运行时会关闭 IPv6 并强制启用 DNS；MTU 固定 1500、栈固定 `system`。这与 Clash Vergepocket for Android 保存的 YAML 无关，但会改变实际运行行为。
 - **策略组选择的生命周期**：每次重新启动 VPN 使用内核默认选择；切换配置或重启后不会恢复上次手动选择。修改配置触发的热重载会尝试带上当前 `now` 选择，但无法保证全部策略组都保留。
 - **Geodata**：AAR 不内置 GeoIP/GeoSite 文件；首次使用 `GEOIP`/`GEOSITE` 规则需要联网下载并由内核验证。下载源或网络不可用时相关规则可能失败。
 - **校验器不是完整的 Mihomo Schema**：覆盖常见字段、引用、循环与规则格式，但未知类型/新字段会给出警告并交给内核作最终校验；极少数合法的 provider/规则变体可能被提示或保守拒绝（可用 YAML 源码或反馈修正）。
@@ -270,8 +274,9 @@ docs/            架构与验收文档
 
 ## 发布物校验
 
-- Release APK：`vergepocket-0.2.0-release.apk`，67,443,619 字节（0.1.0 的 155,926,871 字节版本仍保留在旧 Release）。
-- SHA-256：`6be2cbffe1ce21b822b6245f1f168d18a343669cd10d788b1d5ed0b87d32da8e`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
-- 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名）。
+- Release APK：`clash-vergepocket-for-android-0.2.1-release.apk`，67,444,147 字节（0.2.0 的 67,443,619 字节与 0.1.0 的 155,926,871 字节版本仍保留在旧 Release）。
+- SHA-256：`096b9a2e2514cafc50022d1b0b38b6edc8b0600a61312ceac86fad2c5a4f29d3`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
+- 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名；证书 DN 仍为 `CN=VergePocket`，未重新签发）。
 - APK 使用 APK Signature Scheme v2；`apksigner verify` 通过。minSdk 26 不要求 v1 签名。
-- 0.2.0 的 Debug APK（非发布附件）：81,325,067 字节，SHA-256 `81e48f5f2a4bbef507ad34aa8803a525ceb92fd026883039154a0e3b2c6e3838`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
+- 0.2.1 的 Debug APK（非发布附件）：81,325,199 字节，SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
+- 0.2.1 是更名与构建修正版本：应用显示名、关于页、VPN 通知/会话名、区域解锁文案与 AI 系统提示更新为新名称；无功能性变更。同时修复了同一 Gradle 调用构建 Debug/Release 时 Release 误含 debug `rish_shizuku.dex` 的构建顺序问题。

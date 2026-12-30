@@ -93,7 +93,7 @@ class VergeVpnService : VpnService() {
                 MihomoEngine.startSession(this@VergeVpnService, runtime.toYaml())?.let { throw VpnStartException(it) }
 
                 val builder = Builder()
-                    .setSession("VergePocket")
+                    .setSession(getString(R.string.app_name))
                     .setMtu(1500)
                     .addAddress("172.19.0.1", 30)
                     .addRoute("0.0.0.0", 0)
@@ -222,7 +222,7 @@ class VergeVpnService : VpnService() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_vpn)
-            .setContentTitle("VergePocket")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(ongoing)

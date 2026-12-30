@@ -63,3 +63,14 @@ dependencies {
     implementation libs.hidden.compat
     compileOnly libs.hidden.stub
 }
+
+// VergePocket modification: both variants copy their classes*.dex into the
+// same shared manager asset. When both are built in one invocation, make the
+// release copy run last so the release APK embeds the minified dex.
+gradle.projectsEvaluated {
+    def debugAssemble = tasks.findByName('assembleDebug')
+    def releaseAssemble = tasks.findByName('assembleRelease')
+    if (debugAssemble != null && releaseAssemble != null) {
+        releaseAssemble.mustRunAfter(debugAssemble)
+    }
+}

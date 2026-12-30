@@ -17,7 +17,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VergePocket"
+rootProject.name = "Clash Vergepocket for Android"
 include(":app")
 
 // Embedded Shizuku privileged backend (pinned, vendored source; see THIRD_PARTY_NOTICES.md).

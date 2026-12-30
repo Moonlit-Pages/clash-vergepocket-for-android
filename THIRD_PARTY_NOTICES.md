@@ -1,6 +1,6 @@
 # Third-party notices
 
-VergePocket is licensed under **GPL-3.0-only** (see `LICENSE`). It embeds and/or depends on the following third-party components. Versions are pinned in `gradle/libs.versions.toml` and `app/libs/`.
+Clash Vergepocket for Android is licensed under **GPL-3.0-only** (see `LICENSE`). It embeds and/or depends on the following third-party components. Versions are pinned in `gradle/libs.versions.toml` and `app/libs/`.
 
 ## Embedded proxy core
 
@@ -8,7 +8,7 @@ VergePocket is licensed under **GPL-3.0-only** (see `LICENSE`). It embeds and/or
 
 - Upstream: <https://github.com/oviron/libmihomo-android> (release `v0.3.23`, published 2026-12-24)
 - Bundled core version: **mihomo v1.19.36**
-- License: **GPL-3.0** (the JNI wrapper and statically linked Mihomo core form a combined work under GPL; VergePocket is therefore distributed under GPL-3.0 as well)
+- License: **GPL-3.0** (the JNI wrapper and statically linked Mihomo core form a combined work under GPL; Clash Vergepocket for Android is therefore distributed under GPL-3.0 as well)
 - Artifact: `v0.3.23/libmihomo-android-v0.3.23.aar`
 - SHA-256: `a143c177c5199f601b59a8c5e2dc11072d2d1d53ec1b625f1c43522865ff6294`
 - Size: 51,787,754 bytes
@@ -32,14 +32,14 @@ VergePocket is licensed under **GPL-3.0-only** (see `LICENSE`). It embeds and/or
 - License: **Apache-2.0**. The vendored source is under `third_party/shizuku-embed/`; the license and upstream notices (including the Shizuku branding restrictions) are preserved there.
 - Included natively compiled starter (`libshizuku.so`) and Android components are built by the host build from the vendored source, not downloaded as a binary.
 - Modifications made by this project are documented in `third_party/shizuku-embed/MODIFICATIONS.md`. The significant change allows the host manager UID to act as an API client of its own embedded backend. This is a community fork and has not been independently security-audited by this project; see `SECURITY.md` and `docs/SHIZUKU_NRFR_INTEGRATION.md`.
-- Upstream Shizuku's branding terms are retained. VergePocket does not use `Shizuku` as its app name, does not use the official application id or launcher icons, and does not declare `moe.shizuku.manager.permission.*`; the embedded build uses VergePocket's own application id and permissions.
+- Upstream Shizuku's branding terms are retained. Clash Vergepocket for Android does not use `Shizuku` as its app name, does not use the official application id or launcher icons, and does not declare `moe.shizuku.manager.permission.*`; the embedded build uses Clash Vergepocket for Android's own application id and permissions.
 
 ### Nrfr-derived carrier configuration code
 
 - Upstream: <https://github.com/lmh-codes/Nrfr> (commit `16f2236b74ce597afcf80c68e7fcaf967c6eb373`, 2026-10-05)
 - Original project: <https://github.com/Ackites/Nrfr>
 - License: **Apache-2.0**. The license is in `third_party/nrfr/LICENSE`.
-- Adapted files and changes are listed in `third_party/nrfr/NOTICE.md`. The Nrfr UI, updater and download/install code are not included; VergePocket provides its own region-unlock screen.
+- Adapted files and changes are listed in `third_party/nrfr/NOTICE.md`. The Nrfr UI, updater and download/install code are not included; Clash Vergepocket for Android provides its own region-unlock screen.
 
 ### Other libraries bundled by shizuku-embed
 

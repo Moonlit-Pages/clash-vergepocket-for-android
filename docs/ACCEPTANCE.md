@@ -1,6 +1,6 @@
 # 验收与验证记录
 
-本文件区分三类结论（0.2.0 的 Shizuku/Nrfr 集成增量验证见第 8 节）：
+本文件区分三类结论（0.2.x 的 Shizuku/Nrfr 集成增量验证见第 8 节）：
 
 1. **已在本环境验证**：通过命令/测试实际执行并有结果。
 2. **已实现但仅通过编译**：代码完整、能打进 APK，但缺少运行时证据。
@@ -49,7 +49,7 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 已确认：
 
-- 0.1.0：`compileSdk=35`、`targetSdk=35`、`minSdk=26`；0.2.0：`compileSdk=36`、`targetSdk=35`、`minSdk=26`；application label `VergePocket`。
+- 0.1.0：`compileSdk=35`、`targetSdk=35`、`minSdk=26`；0.2.0 及以后：`compileSdk=36`、`targetSdk=35`、`minSdk=26`。0.1.0/0.2.0 的 application label 为 `VergePocket`；0.2.1 起为 `Clash Vergepocket for Android`。
 - 0.1.0 权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED`。
 - 0.2.0 合并内嵌库后新增：`CHANGE_WIFI_STATE`、`NEARBY_WIFI_DEVICES`（neverForLocation）、`ACCESS_FINE_LOCATION`（仅 maxSdkVersion=32）、`WRITE_SECURE_SETTINGS`，以及自有的 `<applicationId>.shizuku.permission.MANAGER`（signature）。**不是“无额外权限”**；详见第 8 节与 SECURITY.md。仍没有外部存储、联系人、读取全部包等权限。
 - `VpnService` 声明 `BIND_VPN_SERVICE`、`exported=false`、`foregroundServiceType=specialUse`，带 `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` 说明；`BootReceiver` 只监听 `BOOT_COMPLETED` 与 `MY_PACKAGE_REPLACED`。
@@ -158,11 +158,11 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - Release APK：`vergepocket-0.1.0-release.apk`；大小 155,926,871 字节。
 - Release SHA-256：`35ad743494d9bfcbd544dbd68aae39b16345ad4faedf991428f9605d6693ca4e`。
 - Release 签名校验：`apksigner verify --verbose --print-certs` 返回 `Verifies`；v2 scheme = true（v1/v3 未使用），单签名者。
-- 签名证书 DN：`CN=VergePocket, OU=Android, O=Moonlit-Pages, L=Shanghai, C=CN`；证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`。
+- 签名证书 DN：`CN=VergePocket, OU=Android, O=Moonlit-Pages, L=Shanghai, C=CN`；证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（证书 DN 沿用旧名，未重新签发）。
 - Debug APK（非发布附件）：160,611,053 字节；SHA-256 `f60587e1b3fd64f0444caae83ed23b3b245018f3fe9b360a74a3b69ef8e487e1`。
-- Release 页面：<https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.1.0>。
+- Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.1.0>。
 
-### 7.2 v0.2.0（当前）
+### 7.2 v0.2.0（版本历史）
 
 - Release APK：`vergepocket-0.2.0-release.apk`；大小 67,443,619 字节；versionCode 2、versionName `0.2.0`、applicationId `io.github.moonlitpages.vergepocket`。
 - Release SHA-256：`6be2cbffe1ce21b822b6245f1f168d18a343669cd10d788b1d5ed0b87d32da8e`。
@@ -171,9 +171,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - Release 清单（`aapt2 dump xmltree`）：含 `VergeVpnService`、`BootReceiver`、自指向 `PrivilegedCarrierConfigInstrumentation`、`moe.shizuku.manager.MainActivity`、`ShizukuManagerProvider`、`ShizukuInitProvider`；**不含** debug 才有的 `androidx.compose.ui.tooling.PreviewActivity`。
 - Debug APK（非发布附件）：81,325,067 字节；SHA-256 `81e48f5f2a4bbef507ad34aa8803a525ceb92fd026883039154a0e3b2c6e3838`。
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS)。Release APK 作为 GitHub Release 附件上传，不提交到 Git（避免仓库体积过大）。
-- Release 页面：<https://github.com/Moonlit-Pages/vergepocket/releases/tag/v0.2.0>；仓库：<https://github.com/Moonlit-Pages/vergepocket>。
+- Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.0>。
 
-## 8. 0.2.0：Shizuku / Nrfr 集成增量验收
+### 7.3 v0.2.1（当前；更名版本）
+
+- Release APK：`clash-vergepocket-for-android-0.2.1-release.apk`；大小 67,444,147 字节；versionCode 3、versionName `0.2.1`、applicationId `io.github.moonlitpages.vergepocket`；application label `Clash Vergepocket for Android`。
+- Release SHA-256：`096b9a2e2514cafc50022d1b0b38b6edc8b0600a61312ceac86fad2c5a4f29d3`。
+- `apksigner verify --verbose --print-certs`：`Verifies`；v2 scheme = true，v1/v3/v3.1/v4 = false，单签名者；证书 DN 仍为 `CN=VergePocket, OU=Android, O=Moonlit-Pages, L=Shanghai, C=CN`，证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（未重新签发，以保留升级路径）。
+- `aapt2 dump badging`：`compileSdk=36`、`targetSdk=35`、`minSdk=26`、versionCode 3、versionName `0.2.1`、application label `Clash Vergepocket for Android`；权限与原生库同 7.2。
+- Release 清单（`aapt2 dump xmltree`）：含 `VergeVpnService`、`BootReceiver`、自指向 `PrivilegedCarrierConfigInstrumentation`、`moe.shizuku.manager.MainActivity`、`ShizukuManagerProvider`、`ShizukuInitProvider`；**不含** debug 的 `androidx.compose.ui.tooling.PreviewActivity`。
+- Debug APK（非发布附件）：81,325,199 字节；SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。
+- 构建一致性：Release 与 Debug APK 的 `assets/rish_shizuku.dex` 均为 59,720 字节的 release dex；同一 Gradle 调用同时构建两个变体时已固定先 Debug 后 Release（修复了共享资源被后运行变体覆盖的问题）。测试 48 项通过。
+- 校验文件：[release/SHA256SUMS](../release/SHA256SUMS)。更名说明：应用显示名、关于页、VPN 通知/会话名、区域解锁提示与 AI 系统提示更新为新名称；`applicationId`、Kotlin 包名、内部类名、TUN 设备名与签名证书 DN 保持不变。本版本无功能性变更。
+- Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.1>；仓库：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android>。
+
+## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
 ### 8.1 本环境已实际执行
 
@@ -188,18 +200,19 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
   - `RequestPermissionActivity` 受 `INTERACT_ACROSS_USERS_FULL` 保护；`RecoveryJobService` 受 `BIND_JOB_SERVICE` 保护；
   - `PrivilegedCarrierConfigInstrumentation` 的 `targetPackage` 为应用自身。
 - **Release 0.2.0**：`:app:assembleRelease` 成功；签名校验与指纹见第 7.2 节；Release 清单静态检查确认没有 debug 的 `PreviewActivity`，内嵌管理组件与 instrumentation 均在。
+- **Release 0.2.1（更名版本）**：`:app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` 通过（48 项测试）；label 与用户可见文案已更新；修复 shell 变体覆盖共享 rish 资源的问题，Release 的 rish dex 为 59,720 字节。详见 7.3。
 
 ### 8.2 必须由真机完成（本环境未通过）
 
-- 设备无连接，之前的模拟器尝试在 WHPX 下 QEMU 停滞/ADB offline，因此 0.2.0 和 0.1.0 都没有任何设备运行结果。
-- 以下验收全部未实测：Android 11+ 通知配对或手动端口/配对码配对、后端启动（UID 2000/0）、宿主 Binder 注入、SIM1/SIM2 读取、国家码/运营商覆盖与还原、OEM 回退（代理 shell 身份/instrumentation）、重启后回写、VPN 热重载、TikTok 实际加载/播放，以及“只安装 VergePocket 而无需 Shizuku/Nrfr 应用”的端到端验证。
+- 设备无连接，之前的模拟器尝试在 WHPX 下 QEMU 停滞/ADB offline，因此 0.2.1、0.2.0 和 0.1.0 都没有任何设备运行结果。
+- 以下验收全部未实测：Android 11+ 通知配对或手动端口/配对码配对、后端启动（UID 2000/0）、宿主 Binder 注入、SIM1/SIM2 读取、国家码/运营商覆盖与还原、OEM 回退（代理 shell 身份/instrumentation）、重启后回写、VPN 热重载、TikTok 实际加载/播放，以及“只安装 Clash Vergepocket for Android 而无需 Shizuku/Nrfr 应用”的端到端验证。
 - 验收条件以 `docs/SHIZUKU_NRFR_INTEGRATION.md` 第 7 节（AC-S/P/R/T/E/Q）为准；本文件不将编译/单测通过等同于设备可用。
 - 最小设备验证下一步：准备 Android 11+ 真机、活动 SIM、已安装 TikTok 与可用海外节点；开启开发者选项→无线调试→使用配对码，在“解锁”页启动特权服务（期望 UID 2000），读取并覆盖 SIM 国家码/运营商名，再启动 VPN 并加载 TikTok。逐项记录结果；任何一步失败都按“未验证/失败”处理，不能用静态检查替代。
 
 ### 8.3 明确的已知限制（0.2）
 
-- Android 11 以下、未 root 的设备无法仅靠在手机内运行 VergePocket 完成无线调试配对；需要电脑 ADB 或 Root。Android 11+ 仍必须由用户手动开启无线调试并授权一次配对。
+- Android 11 以下、未 root 的设备无法仅靠在手机内运行 Clash Vergepocket for Android 完成无线调试配对；需要电脑 ADB 或 Root。Android 11+ 仍必须由用户手动开启无线调试并授权一次配对。
 - 内嵌库打包了完整上游管理器 UI 与恢复组件，新增 `WRITE_SECURE_SETTINGS`、Wi-Fi/附近设备/旧版定位权限；本应用 UI 默认不启用 TCP、Watchdog、离线启动实验或 Root 启动，但备用“内嵌管理页”可手动开启（高权限/高耗电，不在本环境验证）。
 - `shizuku-embed` 是较新的社区 fork（单个维护者、星标很少），本次固定提交并源码 vendored；不构成独立安全审计。其 `ShizukuService.attachApplication` 的管理器 UID 自动放行补丁使得宿主的 `transactRemote` 等标准客户端 API 可用；可能影响安全模型，已在 MODIFICATIONS.md 记录。
 - CarrierConfig 覆盖不保证在 Android 16/17 或 OEM ROM 上成功；TikTok 是否可用还取决于 IP/账号/语言/定位/设备指纹与平台风控，不能由本集成保证。
-- 设备上仍需要安装 TikTok 本身、有效的海外节点/订阅和活动 SIM（或符合 TikTok 无 SIM 策略的环境）；VergePocket 不分发 TikTok，也不提供节点。
+- 设备上仍需要安装 TikTok 本身、有效的海外节点/订阅和活动 SIM（或符合 TikTok 无 SIM 策略的环境）；Clash Vergepocket for Android 不分发 TikTok，也不提供节点。

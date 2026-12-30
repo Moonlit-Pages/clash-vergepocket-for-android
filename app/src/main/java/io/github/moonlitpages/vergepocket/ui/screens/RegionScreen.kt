@@ -258,7 +258,7 @@ private fun PrivilegedServiceCard(
         when {
             needsPermission -> notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             snapshot?.pairingNotificationsEnabled == true -> vm.startNotificationPairing { openDeveloperSettings(context) }
-            else -> mainVm.showMessage("通知配对需要关闭勿扰并允许 VergePocket 通知；请先在系统通知设置中允许，再回来重试")
+            else -> mainVm.showMessage("通知配对需要关闭勿扰并允许 Clash Vergepocket for Android 通知；请先在系统通知设置中允许，再回来重试")
         }
     }
 
@@ -281,7 +281,7 @@ private fun PrivilegedServiceCard(
         Text("内嵌特权服务（无需安装 Shizuku）", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "VergePocket 内含无线调试配对与 shell 身份后端（Apache-2.0 的 shizuku-embed，基于 RikkaApps/Shizuku）。它只为本应用的 SIM 运营商覆盖等明确操作提供 ADB 级权限，不向其他应用开放。",
+            "Clash Vergepocket for Android 内含无线调试配对与 shell 身份后端（Apache-2.0 的 shizuku-embed，基于 RikkaApps/Shizuku）。它只为本应用的 SIM 运营商覆盖等明确操作提供 ADB 级权限，不向其他应用开放。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -367,7 +367,7 @@ private fun PrivilegedServiceCard(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "① 点“通知配对（推荐）”→ ② 系统会打开开发者选项，进入“无线调试”（保持 Wi-Fi 连接）→ ③ 点“使用配对码配对设备”，保持该弹窗打开 → ④ 下拉通知栏，在 VergePocket 配对通知里输入六位码（不要输入端口）→ ⑤ 配对成功后返回本应用，点“启动特权服务”。",
+                    "① 点“通知配对（推荐）”→ ② 系统会打开开发者选项，进入“无线调试”（保持 Wi-Fi 连接）→ ③ 点“使用配对码配对设备”，保持该弹窗打开 → ④ 下拉通知栏，在 Clash Vergepocket for Android 配对通知里输入六位码（不要输入端口）→ ⑤ 配对成功后返回本应用，点“启动特权服务”。",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(10.dp))

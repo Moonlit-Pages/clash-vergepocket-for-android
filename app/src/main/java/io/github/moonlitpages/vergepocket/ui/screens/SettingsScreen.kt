@@ -226,7 +226,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
             VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                 SectionLabel("关于")
                 Spacer(Modifier.height(8.dp))
-                Text("VergePocket ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                Text("Clash Vergepocket for Android ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text("内核：${MihomoEngine.CORE_LABEL}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))

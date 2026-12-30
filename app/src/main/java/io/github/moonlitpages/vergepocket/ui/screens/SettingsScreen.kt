@@ -1,0 +1,254 @@
+package io.github.moonlitpages.vergepocket.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import io.github.moonlitpages.vergepocket.BuildConfig
+import io.github.moonlitpages.vergepocket.engine.MihomoEngine
+import io.github.moonlitpages.vergepocket.ui.MainViewModel
+import io.github.moonlitpages.vergepocket.ui.Pill
+import io.github.moonlitpages.vergepocket.ui.ScreenHeader
+import io.github.moonlitpages.vergepocket.ui.SectionLabel
+import io.github.moonlitpages.vergepocket.ui.UiState
+import io.github.moonlitpages.vergepocket.ui.VergeCard
+
+@Composable
+fun SettingsScreen(vm: MainViewModel, state: UiState) {
+    val settings = state.settings
+    var baseUrl by remember(settings.apiBaseUrl) { mutableStateOf(settings.apiBaseUrl) }
+    var model by remember(settings.apiModel) { mutableStateOf(settings.apiModel) }
+    var apiKey by remember { mutableStateOf("") }
+    var baseUrlError by remember { mutableStateOf<String?>(null) }
+    var modelError by remember { mutableStateOf<String?>(null) }
+    val keyStatus = when {
+        state.apiKeyAvailable -> "已通过 Android Keystore 加密保存"
+        state.apiKeyStored -> "检测到记录但无法解密，请重新输入"
+        else -> "尚未保存 API Key"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 30.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            ScreenHeader("设置", "模型接入、密钥保护与后台运行偏好。")
+        }
+        item {
+            VergeCard {
+                SectionLabel("OpenAI 兼容对话接口")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "对话式配置调用 {Base URL}/chat/completions。只填到 /v1 或服务根路径即可；也可以粘贴完整 /chat/completions 地址，应用不会重复追加。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = baseUrl,
+                    onValueChange = { baseUrl = it; baseUrlError = null },
+                    label = { Text("Base URL") },
+                    placeholder = { Text("https://api.openai.com/v1") },
+                    singleLine = true,
+                    isError = baseUrlError != null,
+                    supportingText = baseUrlError?.let { message -> { Text(message) } },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                )
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it; modelError = null },
+                    label = { Text("模型名") },
+                    placeholder = { Text("例如 deepseek-chat / gpt-4o-mini / qwen-plus") },
+                    singleLine = true,
+                    isError = modelError != null,
+                    supportingText = modelError?.let { message -> { Text(message) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                )
+                OutlinedTextField(
+                    value = apiKey,
+                    onValueChange = { apiKey = it },
+                    label = { Text("API Key") },
+                    placeholder = {
+                        Text(
+                            when {
+                                state.apiKeyAvailable -> "已保存，留空则保持不变"
+                                state.apiKeyStored -> "无法解密，请重新输入"
+                                else -> "sk-…（保存后不回显）"
+                            },
+                        )
+                    },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    supportingText = { Text(keyStatus) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                )
+                Spacer(Modifier.height(4.dp))
+                if (state.busy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            var valid = true
+                            if (baseUrl.isBlank()) {
+                                baseUrlError = "请填写 Base URL"
+                                valid = false
+                            }
+                            if (model.isBlank()) {
+                                modelError = "请填写模型名"
+                                valid = false
+                            }
+                            if (!valid) return@Button
+                            val error = vm.saveApiSettings(baseUrl, model, apiKey)
+                            if (error == null) {
+                                apiKey = ""
+                                baseUrlError = null
+                                modelError = null
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    ) { Text("保存设置") }
+                    OutlinedButton(
+                        onClick = { vm.testApiConnection() },
+                        enabled = !state.busy && state.apiKeyAvailable,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    ) { Text("测试连接") }
+                }
+                if (state.apiKeyStored) {
+                    TextButton(
+                        onClick = { vm.clearApiKey() },
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) { Text("清除已保存的 API Key", color = MaterialTheme.colorScheme.error) }
+                }
+                Spacer(Modifier.height(6.dp))
+                NoticeLines(
+                    listOf(
+                        "Base URL 示例：OpenAI https://api.openai.com/v1；DeepSeek https://api.deepseek.com/v1；Ollama http://10.0.2.2:11434/v1（模拟器访问宿主机）。",
+                        "模型名必须与所填服务当前提供的模型一致；例如 deepseek-chat、gpt-4o-mini、qwen-plus 或本地 Ollama 模型 qwen2.5:7b。",
+                        "公网地址必须使用 HTTPS；只有 localhost、局域网 IP、.local 或单段内网主机名可以使用 HTTP。Base URL 不能带查询参数或用户名密码。",
+                        "“测试连接”请求 /models，不消耗对话 token；部分兼容服务没有 /models，测试失败不代表对话一定不可用。",
+                    ),
+                )
+            }
+        }
+        item {
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                SectionLabel("密钥与隐私")
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("密钥状态", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Pill(
+                        when {
+                            state.apiKeyAvailable -> "已加密保存"
+                            state.apiKeyStored -> "需要重新保存"
+                            else -> "未保存"
+                        },
+                        if (state.apiKeyAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        if (state.apiKeyAvailable) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                NoticeLines(
+                    listOf(
+                        "API Key 使用 Android Keystore 中不可导出的 AES-256-GCM 密钥加密；本地只保存随机 IV 与密文，界面不回显，日志不记录请求头、请求体或密钥。",
+                        "应用关闭备份与设备迁移（allowBackup=false），并为界面启用 FLAG_SECURE，减少最近任务截图泄露配置与密钥的机会。",
+                        "只有发送对话消息或点击“测试连接”才会连接你设置的模型服务。对话请求包含当前配置 YAML 和最近对话；节点地址、节点凭据与规则会发送给该服务商。仅编辑、导入、启动 VPN、切换策略组不会调用模型服务。",
+                        "订阅地址可能带访问令牌，只保存在应用私有元数据中用于更新；不写入日志、不显示在路径中、不随仓库或导出内容传播。",
+                    ),
+                )
+            }
+        }
+        item {
+            VergeCard {
+                SectionLabel("后台与启动")
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("开机后自动启动 VPN", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "仅在已授予 VPN 权限时尝试启动；Android 各厂商的后台启动限制可能导致不生效，应用内启动仍是主要方式。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.startOnBoot,
+                        onCheckedChange = { vm.setStartOnBoot(it) },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "VPN 运行时会显示低优先级前台通知，以便系统保留连接并提供“停止”操作。若状态栏没有通知，请到系统设置允许本应用发送通知。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                SectionLabel("关于")
+                Spacer(Modifier.height(8.dp))
+                Text("VergePocket ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text("内核：${MihomoEngine.CORE_LABEL}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "独立实现的 Android 客户端，灵感与配置模型参考 clash-verge-rev；与 Clash Verge Rev、MetaCubeX 没有隶属或背书关系。代码以 GPL-3.0 发布，内核与 AAR 的来源及校验信息见仓库 THIRD_PARTY_NOTICES.md。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Normal,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticeLines(lines: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        lines.forEach { line ->
+            Row(verticalAlignment = Alignment.Top) {
+                Text("•", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.width(14.dp))
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}

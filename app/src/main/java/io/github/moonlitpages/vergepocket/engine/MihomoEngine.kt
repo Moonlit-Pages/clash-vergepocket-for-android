@@ -1,0 +1,241 @@
+package io.github.moonlitpages.vergepocket.engine
+
+import android.content.Context
+import android.os.Build
+import io.github.oviron.libmihomo.Clash
+import io.github.oviron.libmihomo.TunInterface
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.io.File
+import kotlin.coroutines.resume
+
+data class TrafficSample(val up: Long = 0L, val down: Long = 0L)
+
+class EngineException(message: String) : Exception(message)
+
+/**
+ * Process-wide wrapper around the signed libmihomo-android AAR. The core keeps
+ * its own state; callers must serialize config changes through the mutex here.
+ */
+object MihomoEngine {
+    const val CORE_LABEL = "mihomo v1.19.36 · libmihomo-android v0.3.23"
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val mutex = Mutex()
+    private var initialized = false
+    @Volatile
+    private var loadError: String? = null
+    private var actionCounter = 0L
+
+    private fun homeDir(context: Context): File = File(context.filesDir, "mihomo").apply { mkdirs() }
+
+    @Synchronized
+    private fun ensureLoaded(context: Context): String? {
+        if (Clash.isLoaded()) return null
+        loadError?.let { return it }
+        return try {
+            Clash.load(context.applicationInfo.nativeLibraryDir)
+            if (Clash.bridgeABI() != Clash.EXPECTED_BRIDGE_ABI) {
+                "内核桥接版本不匹配".also { loadError = it }
+            } else {
+                null
+            }
+        } catch (t: Throwable) {
+            "无法加载 Mihomo 内核（当前设备可能是不受支持的 CPU 架构）：${t.message?.take(120) ?: t.javaClass.simpleName}"
+                .also { loadError = it }
+        }
+    }
+
+    fun isInitialized(): Boolean = initialized
+
+    private fun writeRuntimeConfig(context: Context, yaml: String) {
+        val file = File(homeDir(context), "config.yaml")
+        val temp = File(homeDir(context), "config.yaml.tmp")
+        temp.writeText(yaml, Charsets.UTF_8)
+        if (!temp.renameTo(file)) {
+            file.writeText(yaml, Charsets.UTF_8)
+            temp.delete()
+        }
+    }
+
+    suspend fun startSession(context: Context, runtimeYaml: String): String? = mutex.withLock {
+        withContextIo {
+            ensureLoaded(context)?.let { return@withContextIo it }
+            writeRuntimeConfig(context, runtimeYaml)
+            val initJson = buildJsonObject {
+                put("home-dir", homeDir(context).absolutePath)
+                put("version", Build.VERSION.SDK_INT)
+                put("memory-limit-mb", 0)
+            }.toString()
+            val setupJson = buildJsonObject {
+                put("selected-map", buildJsonObject { })
+            }.toString()
+            val error = suspendCancellableCoroutine<String?> { continuation ->
+                try {
+                    Clash.quickSetup(initJson, setupJson) { result ->
+                        if (continuation.isActive) continuation.resume(result?.takeIf { it.isNotBlank() })
+                    }
+                } catch (t: Throwable) {
+                    if (continuation.isActive) continuation.resume("内核调用失败：${t.message?.take(160) ?: t.javaClass.simpleName}")
+                }
+            }
+            if (error == null) initialized = true
+            error
+        }
+    }
+
+    /** Re-applies an edited profile without restarting the existing TUN. */
+    suspend fun reloadSession(context: Context, runtimeYaml: String, selectedMap: Map<String, String> = emptyMap()): String? =
+        mutex.withLock {
+            withContextIo {
+                if (!initialized || !Clash.isLoaded()) return@withContextIo "内核尚未初始化"
+                ensureLoaded(context)?.let { return@withContextIo it }
+                writeRuntimeConfig(context, runtimeYaml)
+                val setup = buildJsonObject {
+                    put("selected-map", buildJsonObject { selectedMap.forEach { (k, v) -> put(k, v) } })
+                }.toString()
+                runCatching { action("setupConfig", setup) }.fold(
+                    onSuccess = { null },
+                    onFailure = { "配置未应用：${it.message?.take(200) ?: "内核拒绝"}" },
+                )
+            }
+        }
+
+    suspend fun updateMode(mode: String): String? = withContextIo {
+        if (!initialized || !Clash.isLoaded()) return@withContextIo "内核未运行"
+        runCatching {
+            action("updateConfig", buildJsonObject { put("mode", mode) }.toString())
+        }.fold(onSuccess = { null }, onFailure = { it.message?.take(200) ?: "模式切换失败" })
+    }
+
+    suspend fun changeProxy(group: String, proxy: String): String? = withContextIo {
+        if (!initialized || !Clash.isLoaded()) return@withContextIo "内核未运行"
+        val payload = buildJsonObject {
+            put("group-name", group)
+            put("proxy-name", proxy)
+        }.toString()
+        runCatching { action("changeProxy", payload) }.fold(
+            onSuccess = { null },
+            onFailure = { it.message?.take(200) ?: "策略组切换失败" },
+        )
+    }
+
+    /** Returns the core's view of proxies and groups, keyed by name. */
+    fun queryProxies(): Map<String, JsonObject> {
+        if (!initialized || !Clash.isLoaded()) return emptyMap()
+        return try {
+            val data = actionBlocking("getProxies", null)
+            val obj = when (data) {
+                is JsonPrimitive -> json.parseToJsonElement(data.content).jsonObject
+                is JsonObject -> data
+                else -> return emptyMap()
+            }
+            val proxies = obj["proxies"] as? JsonObject ?: return emptyMap()
+            proxies.mapNotNull { (name, value) -> (value as? JsonObject)?.let { name to it } }.toMap()
+        } catch (t: Throwable) {
+            emptyMap()
+        }
+    }
+
+    fun traffic(): TrafficSample {
+        if (!Clash.isLoaded()) return TrafficSample()
+        return try {
+            val obj = json.parseToJsonElement(Clash.getTraffic()).jsonObject
+            TrafficSample(
+                up = (obj["up"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0L,
+                down = (obj["down"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0L,
+            )
+        } catch (t: Throwable) {
+            TrafficSample()
+        }
+    }
+
+    fun startTun(fd: Int, callback: TunInterface): String? {
+        return try {
+            Clash.startTUN(
+                fd = fd,
+                cb = callback,
+                device = "VergePocket",
+                stack = "system",
+                address = "172.19.0.1/30",
+                dns = "1.1.1.1,1.0.0.1",
+                mtu = 1500,
+            )
+        } catch (t: Throwable) {
+            "TUN 启动失败：${t.message?.take(160) ?: t.javaClass.simpleName}"
+        }
+    }
+
+    fun stopTun() {
+        runCatching { if (Clash.isLoaded()) Clash.stopTun() }
+    }
+
+    private suspend fun action(method: String, dataString: String?): JsonElement {
+        val request = buildAction(method, dataString)
+        val response = suspendCancellableCoroutine<String?> { continuation ->
+            try {
+                Clash.invokeAction(request) { result ->
+                    if (continuation.isActive) continuation.resume(result)
+                }
+            } catch (t: Throwable) {
+                if (continuation.isActive) continuation.resume("{\"code\":-1,\"data\":\"${escape(t.message ?: "invoke failed")}\"}")
+            }
+        } ?: throw EngineException("内核无响应")
+        return parseActionResult(response)
+    }
+
+    private fun actionBlocking(method: String, dataString: String?): JsonElement {
+        val request = buildAction(method, dataString)
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var response: String? = null
+        Clash.invokeAction(request) {
+            response = it
+            latch.countDown()
+        }
+        if (!latch.await(8, java.util.concurrent.TimeUnit.SECONDS)) throw EngineException("内核查询超时")
+        return parseActionResult(response ?: throw EngineException("内核无响应"))
+    }
+
+    private fun buildAction(method: String, dataString: String?): String {
+        val id = synchronized(this) { "vp-${++actionCounter}" }
+        return buildJsonObject {
+            put("id", id)
+            put("method", method)
+            if (dataString != null) put("data", dataString)
+        }.toString()
+    }
+
+    private fun parseActionResult(response: String): JsonElement {
+        val obj = try {
+            json.parseToJsonElement(response).jsonObject
+        } catch (t: Throwable) {
+            throw EngineException(response.take(200))
+        }
+        val code = (obj["code"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+        val data = obj["data"] ?: JsonNull
+        if (code != 0) {
+            val message = when (data) {
+                is JsonPrimitive -> data.content
+                else -> data.toString()
+            }.take(300)
+            throw EngineException(message.ifBlank { "内核返回错误" })
+        }
+        return data
+    }
+
+    private fun escape(value: String): String =
+        value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+
+    private suspend fun <T> withContextIo(block: suspend () -> T): T =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { block() }
+}

@@ -1,0 +1,24 @@
+# Build output
+.gradle/
+.gradle-home/
+.gradle-native/
+build/
+**/build/
+*.iml
+.idea/
+.kotlin/
+
+# Local toolchain and signing material (never commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+keystore/
+dist/
+
+# Environment, editor and OS files
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

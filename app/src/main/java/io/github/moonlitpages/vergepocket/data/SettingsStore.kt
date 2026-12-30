@@ -1,0 +1,60 @@
+package io.github.moonlitpages.vergepocket.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "vergepocket_settings")
+
+data class AppSettings(
+    val activeProfileId: String = "",
+    val mode: String = "rule",
+    val apiBaseUrl: String = "https://api.openai.com/v1",
+    val apiModel: String = "",
+    val startOnBoot: Boolean = false,
+)
+
+class SettingsStore(context: Context) {
+    private val appContext = context.applicationContext
+
+    val settings: Flow<AppSettings> = appContext.dataStore.data.map { prefs ->
+        AppSettings(
+            activeProfileId = prefs[ACTIVE_PROFILE] ?: "",
+            mode = prefs[MODE] ?: "rule",
+            apiBaseUrl = prefs[API_BASE_URL] ?: "https://api.openai.com/v1",
+            apiModel = prefs[API_MODEL] ?: "",
+            startOnBoot = prefs[START_ON_BOOT] ?: false,
+        )
+    }
+
+    suspend fun setActiveProfile(id: String) {
+        appContext.dataStore.edit { it[ACTIVE_PROFILE] = id }
+    }
+
+    suspend fun setMode(mode: String) {
+        appContext.dataStore.edit { it[MODE] = mode }
+    }
+
+    suspend fun setApiConfig(baseUrl: String, model: String) {
+        appContext.dataStore.edit {
+            it[API_BASE_URL] = baseUrl.trim()
+            it[API_MODEL] = model.trim()
+        }
+    }
+
+    suspend fun setStartOnBoot(enabled: Boolean) {
+        appContext.dataStore.edit { it[START_ON_BOOT] = enabled }
+    }
+
+    companion object {
+        private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
+        private val MODE = stringPreferencesKey("mode")
+        private val API_BASE_URL = stringPreferencesKey("api_base_url")
+        private val API_MODEL = stringPreferencesKey("api_model")
+        private val START_ON_BOOT = booleanPreferencesKey("start_on_boot")
+    }
+}

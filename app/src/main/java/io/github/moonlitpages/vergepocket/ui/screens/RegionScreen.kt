@@ -55,12 +55,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.moonlitpages.vergepocket.core.ClashConfig
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.region.PrivilegedSnapshot
 import io.github.moonlitpages.vergepocket.region.RegionUiState
 import io.github.moonlitpages.vergepocket.region.RegionViewModel
 import io.github.moonlitpages.vergepocket.region.TikTokRules
 import io.github.moonlitpages.vergepocket.region.adbAccessLabel
+import io.github.moonlitpages.vergepocket.region.data.CountryNodeMatcher
 import io.github.moonlitpages.vergepocket.region.data.CountryPresets
 import io.github.moonlitpages.vergepocket.region.data.PresetCarriers
 import io.github.moonlitpages.vergepocket.region.model.SimCardInfo
@@ -145,6 +147,15 @@ fun RegionScreen(
             )
         }
         item {
+            TargetCountryCard(
+                vm = vm,
+                region = region,
+                state = state,
+                activeConfig = activeConfig,
+                onApplyToVpn = { code -> mainVm.applyTargetCountryExit(code) },
+            )
+        }
+        item {
             PrivilegedServiceCard(
                 vm = vm,
                 region = region,
@@ -157,6 +168,7 @@ fun RegionScreen(
                 vm = vm,
                 region = region,
                 serviceRunning = running,
+                targetCountry = region.targetCountry,
             )
         }
         item {
@@ -195,6 +207,238 @@ fun RegionScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TargetCountryCard(
+    vm: RegionViewModel,
+    region: RegionUiState,
+    state: UiState,
+    activeConfig: ClashConfig?,
+    onApplyToVpn: (String) -> Unit,
+) {
+    val profile = region.targetProfile
+    val consistency = region.consistency
+    val apps = consistency.tiktokApps
+    val options = CountryPresets.countries.map { "${it.code} · ${it.name}" }
+    val selectedText = profile?.let { "${it.code} · ${it.name}" }.orEmpty()
+    val groupName = activeConfig?.let { TikTokRules.targetGroup(it) }
+    val exitNode = state.groups.firstOrNull { it.name == groupName }?.selected
+    val exitMatches = profile != null && exitNode != null && CountryNodeMatcher.matches(exitNode, profile.code)
+
+    VergeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("目标国家")
+            Spacer(Modifier.weight(1f))
+            if (region.syncingTarget) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("TikTok 定位一致性", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "选定目标国家后点“应用目标国家”：应用会尽量把 SIM 运营商覆盖、系统时区、TikTok 应用语言、TikTok 定位权限、模拟 GPS 与该国的 VPN 出口节点对齐。需要先启动特权服务；VPN 需处于已连接状态才能自动切换出口。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        LabeledDropdown(
+            label = "目标国家（ISO 3166-1 alpha-2）",
+            value = selectedText,
+            options = options,
+            enabled = !region.syncingTarget,
+            onSelected = { selected -> vm.selectTargetCountry(selected.substringBefore(" · ")) },
+        )
+        if (profile == null) {
+            Spacer(Modifier.height(8.dp))
+            NoticeCard("尚未选择目标国家。选择并“应用”后，本页会逐项显示当前值与目标值。")
+        } else {
+            Spacer(Modifier.height(8.dp))
+            Text("目标：${profile.code} · ${profile.name}", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "时区 ${profile.timezone} · TikTok 应用语言 ${profile.locale} · 参考坐标 ${profile.city}（${profile.latitude}, ${profile.longitude}） · SIM 运营商 ${profile.defaultCarrier ?: "仅覆盖国家码"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            SectionLabel("当前值 → 目标值")
+            Spacer(Modifier.height(4.dp))
+
+            val timezoneOk = consistency.systemTimezone == profile.timezone
+            ConsistencyLine(
+                label = "时区",
+                current = "${consistency.systemTimezone.ifBlank { "未知" }}（自动时区${if (consistency.autoTimezone) "开" else "关"}）",
+                target = profile.timezone,
+                status = if (timezoneOk) "已对齐" else "待同步",
+                ok = timezoneOk,
+            )
+
+            val appLocaleText = if (apps.isEmpty()) {
+                "未检测到 TikTok"
+            } else {
+                apps.map { it.appLocale.ifBlank { "跟随系统" } }.distinct().joinToString(" / ")
+            }
+            val languageOk = apps.isNotEmpty() && apps.all {
+                it.appLocale.ifBlank { consistency.systemLocale }.equals(profile.locale, ignoreCase = true)
+            }
+            ConsistencyLine(
+                label = "TikTok 语言",
+                current = "$appLocaleText（系统语言 ${consistency.systemLocale.ifBlank { "未知" }}）",
+                target = profile.locale,
+                status = if (languageOk) "已对齐（应用级）" else "待同步（应用级）",
+                ok = languageOk,
+            )
+
+            val permissionOk = apps.isNotEmpty() && apps.all { it.fineLocationGranted && it.coarseLocationGranted }
+            val permissionText = when {
+                apps.isEmpty() -> "未检测到 TikTok"
+                permissionOk -> "已授予精确 + 大致位置"
+                else -> apps.joinToString(" / ") {
+                    val fine = if (it.fineLocationGranted) "精确" else "无精确"
+                    val coarse = if (it.coarseLocationGranted) "大致" else "无大致"
+                    "${it.packageName}（$fine、$coarse）"
+                }
+            }
+            ConsistencyLine(
+                label = "定位权限",
+                current = permissionText,
+                target = "精确 + 大致位置均授予",
+                status = if (permissionOk) "已授予" else if (apps.isEmpty()) "无 TikTok" else "待授予",
+                ok = permissionOk,
+            )
+
+            val gpsOk = consistency.locationEnabled && consistency.mockGpsActive == true
+            val mockText = when (consistency.mockGpsActive) {
+                true -> "模拟 GPS 已启用"
+                false -> "模拟 GPS 未启用"
+                null -> "模拟 GPS 未启用或状态未知"
+            }
+            ConsistencyLine(
+                label = "GPS 定位",
+                current = "定位总开关${if (consistency.locationEnabled) "开" else "关"} · $mockText",
+                target = "${profile.city} ${profile.latitude}, ${profile.longitude}（gps + network 测试提供者）",
+                status = if (gpsOk) "模拟已启用" else "待同步",
+                ok = gpsOk,
+            )
+
+            val simsOk = region.sims.isNotEmpty() && region.sims.all {
+                it.currentConfig["国家码"]?.trim()?.equals(profile.code, ignoreCase = true) == true
+            }
+            val simsCurrent = if (region.sims.isEmpty()) {
+                "未读取到活动 SIM"
+            } else {
+                region.sims.joinToString(" / ") { sim ->
+                    val code = sim.currentConfig["国家码"]?.trim()?.uppercase().orEmpty()
+                    val carrier = sim.currentConfig["运营商名称"]?.trim().orEmpty()
+                    "SIM${sim.slot} ${if (code.isBlank() && carrier.isBlank()) "未覆盖" else "$code${if (carrier.isNotBlank()) " · $carrier" else ""}"}"
+                }
+            }
+            ConsistencyLine(
+                label = "SIM 卡",
+                current = simsCurrent,
+                target = "${profile.code}${profile.defaultCarrier?.let { " · $it" } ?: ""}",
+                status = if (simsOk) "已覆盖" else "待覆盖",
+                ok = simsOk,
+            )
+
+            ConsistencyLine(
+                label = "VPN 出口",
+                current = if (exitNode != null && groupName != null) "$groupName → $exitNode" else "未连接 / 未选择",
+                target = "${profile.name} 节点（按名称/旗帜匹配，需确认实际出口）",
+                status = when {
+                    exitNode == null -> "VPN 未连接"
+                    exitMatches -> "节点名匹配（仍需验证）"
+                    else -> "名称不匹配，可重试或手动选"
+                },
+                ok = exitMatches,
+            )
+
+            ConsistencyLine(
+                label = "设备指纹",
+                current = "${consistency.deviceModel} · Build ${consistency.deviceFingerprint.take(26)}…",
+                target = "保持真机 Build 指纹；对齐语言 / 时区 / SIM / 出口",
+                status = "硬件不可配置层修改",
+                ok = false,
+            )
+
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = {
+                    vm.applyTargetCountry()
+                    onApplyToVpn(profile.code)
+                },
+                enabled = !region.syncingTarget,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Text(if (region.syncingTarget) "正在同步设备…" else "应用目标国家（同步设备与 VPN 出口）")
+            }
+            if (consistency.mockGpsActive == true) {
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { vm.removeMockGps() },
+                    enabled = !region.syncingTarget,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("移除模拟 GPS（恢复真实 / 网络定位）") }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "模拟 GPS 使用系统测试提供者（gps + network），重启设备后会失效，需要再次应用。默认参考城市见上方；若目标国家有多个时区，可手动在系统设置改时区。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        region.syncReport?.let { report ->
+            Spacer(Modifier.height(10.dp))
+            SectionLabel("同步结果")
+            Spacer(Modifier.height(4.dp))
+            NoticeCard(
+                report,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "手动项（配置层无法可靠代替）：系统语言/地区在“设置 → 系统 → 语言和输入法”；硬件设备指纹（型号、Build 指纹）保持真机原值，应用不伪造；TikTok 登录、账号地区与服务端风控无法由本应用改变。时区、定位权限与模拟 GPS 依赖特权服务，失败时会在“同步结果”里给出原因与手动值。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ConsistencyLine(label: String, current: String, target: String, status: String, ok: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(86.dp),
+            )
+            Text(
+                status,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        Text(
+            "当前：$current",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 86.dp),
+        )
+        Text(
+            "目标：$target",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 86.dp),
+        )
     }
 }
 
@@ -554,7 +798,12 @@ private fun notificationPairingLabel(state: String): String = when (state) {
 }
 
 @Composable
-private fun SimOverrideCard(vm: RegionViewModel, region: RegionUiState, serviceRunning: Boolean) {
+private fun SimOverrideCard(
+    vm: RegionViewModel,
+    region: RegionUiState,
+    serviceRunning: Boolean,
+    targetCountry: String,
+) {
     VergeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel("步骤 2")
@@ -601,6 +850,7 @@ private fun SimOverrideCard(vm: RegionViewModel, region: RegionUiState, serviceR
                 sim = sim,
                 applying = region.applyingSlot == sim.slot,
                 anyApplying = region.applyingSlot != null,
+                targetCountry = targetCountry,
                 onApply = { country, carrier -> vm.applyOverride(sim.slot, country, carrier) },
                 onRestore = { vm.restoreOverride(sim.slot) },
             )
@@ -613,17 +863,20 @@ private fun SimEditor(
     sim: SimCardInfo,
     applying: Boolean,
     anyApplying: Boolean,
+    targetCountry: String,
     onApply: (country: String, carrier: String) -> Unit,
     onRestore: () -> Unit,
 ) {
     val countryCodes = CountryPresets.countries.map { it.code }
     val currentCode = sim.currentConfig["国家码"]?.trim()?.uppercase().orEmpty()
     val currentCarrier = sim.currentConfig["运营商名称"]?.trim().orEmpty()
-    val initialCode = currentCode.takeIf { it.length == 2 } ?: "US"
+    val initialCode = currentCode.takeIf { it.length == 2 }
+        ?: targetCountry.takeIf { it.length == 2 }
+        ?: "US"
     val initialCustom = initialCode !in countryCodes
-    var customMode by remember(sim.slot, sim.currentConfig) { mutableStateOf(initialCustom) }
-    var countryCode by remember(sim.slot, sim.currentConfig) { mutableStateOf(initialCode) }
-    var carrierName by remember(sim.slot, sim.currentConfig) {
+    var customMode by remember(sim.slot, sim.currentConfig, targetCountry) { mutableStateOf(initialCustom) }
+    var countryCode by remember(sim.slot, sim.currentConfig, targetCountry) { mutableStateOf(initialCode) }
+    var carrierName by remember(sim.slot, sim.currentConfig, targetCountry) {
         mutableStateOf(currentCarrier.ifBlank { presetCarriersFor(initialCode).firstOrNull()?.displayName.orEmpty() })
     }
     val overrideText = when {

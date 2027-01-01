@@ -1,5 +1,7 @@
 package io.github.moonlitpages.vergepocket.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -38,10 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import io.github.moonlitpages.vergepocket.core.ProfileMeta
 import io.github.moonlitpages.vergepocket.core.ProfileSource
+import io.github.moonlitpages.vergepocket.core.SubscriptionQr
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
 import io.github.moonlitpages.vergepocket.ui.Pill
 import io.github.moonlitpages.vergepocket.ui.ScreenHeader
@@ -62,6 +69,40 @@ fun ProfilesScreen(
     var showUrlImport by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<ProfileMeta?>(null) }
     var deleteTarget by remember { mutableStateOf<ProfileMeta?>(null) }
+    val context = LocalContext.current
+    val scanOptions = remember {
+        ScanOptions()
+            .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            .setPrompt("扫描订阅二维码")
+            .setBeepEnabled(false)
+            .setOrientationLocked(false)
+            .setBarcodeImageEnabled(false)
+    }
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val contents = result.contents?.trim().orEmpty()
+        if (contents.isNotEmpty()) {
+            val parsed = SubscriptionQr.parse(contents)
+            if (parsed == null) {
+                vm.showMessage("二维码内容不是有效的订阅地址（需 http(s):// 或 clash://install-config?url=…）")
+            } else {
+                vm.importFromUrl(parsed.name.orEmpty(), parsed.url) { id -> onOpenProfile(id) }
+            }
+        }
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            scanLauncher.launch(scanOptions)
+        } else {
+            vm.showMessage("未授予相机权限，无法扫描二维码；可在系统设置 → 应用 → 本应用 → 权限中允许相机后重试")
+        }
+    }
+    val startQrScan: () -> Unit = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            scanLauncher.launch(scanOptions)
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
     val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             vm.importFromUri(uri) { id -> onOpenProfile(id) }
@@ -105,6 +146,19 @@ fun ProfilesScreen(
                         shape = RoundedCornerShape(14.dp),
                     ) { Text("订阅 URL 导入") }
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = startQrScan,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("扫码导入订阅（二维码）") }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "可直接扫描订阅链接二维码，或 clash://install-config?url=… 链接；扫描后自动下载、校验并导入（校验通过才会保存），首次使用时需要授予相机权限。订阅地址不会写入日志或发布文件。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (state.busy) {
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

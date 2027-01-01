@@ -7,14 +7,20 @@ import androidx.lifecycle.viewModelScope
 import io.github.moonlitpages.vergepocket.VergePocketApp
 import io.github.moonlitpages.vergepocket.region.carrier.CarrierConfigManager
 import io.github.moonlitpages.vergepocket.region.carrier.OperationState
+import io.github.moonlitpages.vergepocket.region.carrier.PrivilegedShell
 import io.github.moonlitpages.vergepocket.region.carrier.ShizukuHelper
 import io.github.moonlitpages.vergepocket.region.carrier.toSimCardsUserMessage
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.region.model.SimCardInfo
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -31,6 +37,11 @@ data class RegionUiState(
     val applyingSlot: Int? = null,
     val pairingRequested: Boolean = false,
     val message: String? = null,
+    val targetCountry: String = "",
+    val targetProfile: TargetCountryProfile? = null,
+    val consistency: LocationConsistencySnapshot = LocationConsistencySnapshot(),
+    val syncingTarget: Boolean = false,
+    val syncReport: String? = null,
 )
 
 /**
@@ -45,10 +56,33 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     private var pollJob: Job? = null
     private var screenActive = false
     private var simsLoadAttempted = false
+    private var lastSnapshotRunning: Boolean? = null
+
+    init {
+        viewModelScope.launch {
+            app.container.settingsStore.settings
+                .map { it.targetCountry }
+                .distinctUntilChanged()
+                .collect { code ->
+                    _ui.update {
+                        it.copy(
+                            targetCountry = code,
+                            targetProfile = TargetCountryProfiles.forCode(code),
+                        )
+                    }
+                    refreshConsistency()
+                }
+        }
+    }
 
     fun setScreenActive(active: Boolean) {
         screenActive = active
-        if (active) startPolling() else stopPolling()
+        if (active) {
+            startPolling()
+            refreshConsistency()
+        } else {
+            stopPolling()
+        }
     }
 
     private fun startPolling() {
@@ -87,8 +121,11 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun applySnapshot(snapshot: PrivilegedSnapshot) {
+        val wasRunning = lastSnapshotRunning == true
+        lastSnapshotRunning = snapshot.running
         _ui.update { it.copy(snapshot = snapshot, initialLoading = false) }
         if (snapshot.running) {
+            if (!wasRunning) refreshConsistency()
             val bridgeError = withContext(Dispatchers.IO) { ensureBridge() }
             if (bridgeError != null) {
                 _ui.update { it.copy(message = bridgeError) }
@@ -101,6 +138,199 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             if (_ui.value.sims.isNotEmpty() || _ui.value.simsError != null) {
                 _ui.update { it.copy(sims = emptyList(), simsError = null, simsLoading = false) }
             }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Target-country location consistency
+    // ---------------------------------------------------------------------
+
+    fun selectTargetCountry(code: String) {
+        val profile = TargetCountryProfiles.forCode(code) ?: return
+        viewModelScope.launch {
+            app.container.settingsStore.setTargetCountry(profile.code)
+            _ui.update {
+                it.copy(
+                    targetCountry = profile.code,
+                    targetProfile = profile,
+                    syncReport = null,
+                )
+            }
+            refreshConsistency()
+        }
+    }
+
+    /** Re-reads timezone, locale, TikTok permissions and (when available) mock GPS state. */
+    fun refreshConsistency() {
+        viewModelScope.launch {
+            val device = withContext(Dispatchers.IO) { LocationConsistencyReader.read(app) }
+            val mock = withContext(Dispatchers.IO) { detectMockGps() }
+            _ui.update { it.copy(consistency = device.copy(mockGpsActive = mock)) }
+        }
+    }
+
+    private fun detectMockGps(): Boolean? {
+        if (_ui.value.snapshot?.running != true) return null
+        if (ensureBridge() != null) return null
+        // grep exits 1 when the mock provider is absent: treat that as false.
+        return PrivilegedShell.runBestEffort("dumpsys location 2>/dev/null | grep -m1 'gps provider \\[mock\\]'")
+    }
+
+    /**
+     * Applies the selected target profile to all device-side signals the shell
+     * backend can change. Failures are reported per step and never stop the
+     * remaining steps. The VPN exit node is switched separately by MainViewModel.
+     */
+    fun applyTargetCountry() {
+        val profile = _ui.value.targetProfile ?: run {
+            post("请先选择目标国家")
+            return
+        }
+        if (_ui.value.syncingTarget) return
+        viewModelScope.launch {
+            _ui.update { it.copy(syncingTarget = true, syncReport = null) }
+            val report = withContext(Dispatchers.IO) { runTargetSync(profile) }
+            _ui.update { it.copy(syncingTarget = false, syncReport = report) }
+            refreshConsistency()
+        }
+    }
+
+    private suspend fun runTargetSync(profile: TargetCountryProfile): String {
+        val lines = mutableListOf<String>()
+        lines += "目标：${profile.code} · ${profile.name}（${profile.timezone} · ${profile.locale}）"
+        val snapshot = _ui.value.snapshot
+        if (snapshot?.running != true) {
+            lines += "特权服务未运行：请先完成步骤 1 启动服务，再点“应用目标国家”以同步 SIM / 时区 / TikTok 语言 / 定位权限 / 模拟 GPS。"
+            return lines.joinToString("\n")
+        }
+        val bridgeError = ensureBridge()
+        if (bridgeError != null) {
+            lines += "特权服务 Binder 不可用：$bridgeError；请启动/重启特权服务后重试。"
+            return lines.joinToString("\n")
+        }
+        if (!OperationState.begin()) {
+            lines += "另一个区域配置操作正在进行，请稍候重试。"
+            return lines.joinToString("\n")
+        }
+        try {
+            lines += syncSims(profile)
+            lines += syncTimezone(profile)
+            val apps = withContext(Dispatchers.IO) { LocationConsistencyReader.read(app).tiktokApps }
+            lines += syncTiktokApps(profile, apps)
+            lines += syncLocationAndGps(profile, snapshot)
+            lines += "设备指纹：硬件/ROM Build 指纹保持真机原值（配置层不可改）；已尝试对齐 TikTok 应用语言、时区、SIM 与 VPN 出口，系统语言可手动设为 ${profile.locale}。"
+        } finally {
+            OperationState.end()
+        }
+        return lines.joinToString("\n")
+    }
+
+    private suspend fun syncSims(profile: TargetCountryProfile): String {
+        return try {
+            val sims = CarrierConfigManager.getSimCards(app)
+            if (sims.isEmpty()) return "SIM：未检测到活动 SIM，未写入运营商覆盖（需先插入/启用 SIM）。"
+            for (sim in sims) {
+                CarrierConfigManager.setCarrierConfig(app, sim.subId, profile.code, profile.defaultCarrier)
+            }
+            delay(300)
+            val refreshed = CarrierConfigManager.getSimCards(app)
+            _ui.update { it.copy(sims = refreshed, simsError = null) }
+            val carrierNote = profile.defaultCarrier?.let { " · $it" } ?: "（该国家无预设运营商名，仅覆盖国家码）"
+            "SIM ${sims.joinToString("/") { "SIM${it.slot}" }} → ${profile.code}$carrierNote"
+        } catch (e: Exception) {
+            "SIM 覆盖失败：${e.toRegionMessage()}；可在步骤 2 手动保存目标国家码与运营商名。"
+        }
+    }
+
+    private fun syncTimezone(profile: TargetCountryProfile): String {
+        return try {
+            PrivilegedShell.run("settings put global auto_time_zone 0")
+            PrivilegedShell.run("cmd alarm set-timezone ${profile.timezone}")
+            "时区 → ${profile.timezone}（已关闭自动时区，避免网络时间再次改回）"
+        } catch (e: Exception) {
+            "时区同步失败：${e.message?.take(140)}；可在系统设置 → 日期和时间手动设为 ${profile.timezone}"
+        }
+    }
+
+    private fun syncTiktokApps(profile: TargetCountryProfile, apps: List<TiktokAppInfo>): String {
+        if (apps.isEmpty()) {
+            return "未检测到受支持的 TikTok 应用：安装并登录正版 TikTok 后再同步应用语言与定位权限（本应用不内置 TikTok）。"
+        }
+        val lines = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            for (appInfo in apps) {
+                runCatching {
+                    PrivilegedShell.run("cmd locale set-app-locales ${appInfo.packageName} --locales ${profile.locale}")
+                }.onSuccess {
+                    lines += "${appInfo.packageName} 应用语言 → ${profile.locale}"
+                }.onFailure {
+                    lines += "设置 ${appInfo.packageName} 应用语言失败：${it.message?.take(100)}；可在系统设置中手动切换语言"
+                }
+            }
+        } else {
+            lines += "Android 13 以下无法单独设置 TikTok 应用语言；请手动把系统语言设为 ${profile.locale} 附近的目标语言。"
+        }
+        for (appInfo in apps) {
+            val granted = runCatching {
+                PrivilegedShell.run("pm grant ${appInfo.packageName} android.permission.ACCESS_FINE_LOCATION")
+                PrivilegedShell.run("pm grant ${appInfo.packageName} android.permission.ACCESS_COARSE_LOCATION")
+            }.isSuccess
+            PrivilegedShell.runBestEffort("appops set ${appInfo.packageName} android:fine_location allow")
+            PrivilegedShell.runBestEffort("appops set ${appInfo.packageName} android:coarse_location allow")
+            if (granted) {
+                lines += "${appInfo.packageName} 定位权限 → 已授予（精确 + 大致位置）"
+            } else {
+                lines += "授予 ${appInfo.packageName} 定位权限失败；请到 系统设置 → 应用 → TikTok → 权限 → 位置 手动允许。"
+            }
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun syncLocationAndGps(profile: TargetCountryProfile, snapshot: PrivilegedSnapshot): String {
+        val lines = mutableListOf<String>()
+        if (PrivilegedShell.runBestEffort("cmd location set-location-enabled true")) {
+            lines += "系统定位总开关 → 开"
+        } else {
+            lines += "无法自动打开系统定位总开关；请在快捷设置/系统设置中手动打开“位置信息”。"
+        }
+        return try {
+            val uid = snapshot.uid.coerceAtLeast(0)
+            PrivilegedShell.runBestEffort("appops set $uid android:mock_location allow")
+            PrivilegedShell.runBestEffort("cmd location providers remove-test-provider gps")
+            PrivilegedShell.runBestEffort("cmd location providers remove-test-provider network")
+            PrivilegedShell.run("cmd location providers add-test-provider gps --requiresSatellite --supportsAltitude --supportsSpeed --supportsBearing")
+            PrivilegedShell.run("cmd location providers set-test-provider-enabled gps true")
+            PrivilegedShell.run("cmd location providers set-test-provider-location gps --location ${profile.latitude},${profile.longitude} --accuracy 30")
+            PrivilegedShell.run("cmd location providers add-test-provider network --requiresNetwork")
+            PrivilegedShell.run("cmd location providers set-test-provider-enabled network true")
+            PrivilegedShell.run("cmd location providers set-test-provider-location network --location ${profile.latitude},${profile.longitude} --accuracy 50")
+            lines += "模拟 GPS → ${profile.latitude}, ${profile.longitude}（${profile.city}；gps + network 测试提供者；重启设备后需重新应用）"
+            lines.joinToString("\n")
+        } catch (e: Exception) {
+            lines += "模拟 GPS 失败：${e.message?.take(140)}；可在开发者选项选择模拟位置应用，或手动设为 ${profile.latitude},${profile.longitude}。"
+            lines.joinToString("\n")
+        }
+    }
+
+    fun removeMockGps() {
+        viewModelScope.launch {
+            if (_ui.value.snapshot?.running != true) {
+                post("请先启动内嵌特权服务，再移除模拟 GPS")
+                return@launch
+            }
+            val removed = withContext(Dispatchers.IO) {
+                if (ensureBridge() != null) return@withContext false
+                runCatching {
+                    PrivilegedShell.runBestEffort("cmd location providers remove-test-provider gps")
+                    PrivilegedShell.runBestEffort("cmd location providers remove-test-provider network")
+                }.isSuccess
+            }
+            if (!removed) {
+                post("移除模拟 GPS 失败；请确认特权服务仍在运行后重试")
+                return@launch
+            }
+            _ui.update { it.copy(syncReport = "已移除模拟 GPS 测试提供者，系统恢复真实/网络定位。") }
+            refreshConsistency()
         }
     }
 

@@ -16,6 +16,8 @@ data class AppSettings(
     val apiBaseUrl: String = "https://api.openai.com/v1",
     val apiModel: String = "",
     val startOnBoot: Boolean = false,
+    /** ISO 3166-1 alpha-2 target country for the TikTok location assistant; blank means unset. */
+    val targetCountry: String = "",
 )
 
 class SettingsStore(context: Context) {
@@ -28,6 +30,7 @@ class SettingsStore(context: Context) {
             apiBaseUrl = prefs[API_BASE_URL] ?: "https://api.openai.com/v1",
             apiModel = prefs[API_MODEL] ?: "",
             startOnBoot = prefs[START_ON_BOOT] ?: false,
+            targetCountry = prefs[TARGET_COUNTRY] ?: "",
         )
     }
 
@@ -50,11 +53,16 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[START_ON_BOOT] = enabled }
     }
 
+    suspend fun setTargetCountry(code: String) {
+        appContext.dataStore.edit { it[TARGET_COUNTRY] = code.trim().uppercase() }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
         private val API_BASE_URL = stringPreferencesKey("api_base_url")
         private val API_MODEL = stringPreferencesKey("api_model")
         private val START_ON_BOOT = booleanPreferencesKey("start_on_boot")
+        private val TARGET_COUNTRY = stringPreferencesKey("target_country")
     }
 }

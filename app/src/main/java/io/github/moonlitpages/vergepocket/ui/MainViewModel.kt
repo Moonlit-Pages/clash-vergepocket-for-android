@@ -27,6 +27,9 @@ import io.github.moonlitpages.vergepocket.data.AppSettings
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
 import io.github.moonlitpages.vergepocket.engine.TrafficSample
 import io.github.moonlitpages.vergepocket.region.TikTokRules
+import io.github.moonlitpages.vergepocket.region.data.CountryExitPlanner
+import io.github.moonlitpages.vergepocket.region.data.ExitGroup
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.vpn.VergeVpnService
 import io.github.moonlitpages.vergepocket.vpn.VpnPhase
 import io.github.moonlitpages.vergepocket.vpn.VpnRuntime
@@ -1013,6 +1016,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 delay(150)
                 refreshGroups()
             }
+        }
+    }
+
+    /**
+     * Best-effort switch of the TikTok egress group to a node whose name/flag
+     * matches the target country. A matching name never proves the real exit;
+     * the user can still pick another node on the Strategy screen.
+     */
+    fun applyTargetCountryExit(countryCode: String) {
+        val profile = TargetCountryProfiles.forCode(countryCode) ?: return
+        viewModelScope.launch {
+            if (VpnRuntime.phase.value !is VpnPhase.Running) {
+                post("已保存目标国家 ${profile.code} · ${profile.name}；启动 VPN 后再点“应用目标国家”即可自动切换匹配节点。")
+                return@launch
+            }
+            val config = ConfigValidator.validateText(_ui.value.activeYaml).config
+            if (config == null) {
+                post("当前配置无法解析，无法切换出口；请到“策略”页手动选择 ${profile.name} 节点")
+                return@launch
+            }
+            val targetGroup = TikTokRules.targetGroup(config)
+            if (targetGroup == null) {
+                post("当前配置没有 TikTok 可用的策略组；请先补充 TikTok 规则并在“策略”页手动选择出口。")
+                return@launch
+            }
+            val core = withContext(Dispatchers.IO) { MihomoEngine.queryProxies() }
+            val groups = buildMap {
+                for ((name, value) in core) {
+                    val type = (value["type"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val members = (value["all"] as? JsonArray)
+                        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+                    val selected = (value["now"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                    put(name, ExitGroup(name, type, members, selected))
+                }
+            }
+            val plan = CountryExitPlanner.plan(targetGroup, groups, profile.code)
+            if (plan == null) {
+                val current = groups[targetGroup]?.selected ?: "未知"
+                post(
+                    "未在策略组 $targetGroup 找到名称匹配 ${profile.code}（${profile.name}）的可切换节点；" +
+                        "请到“策略”页手动选择实际位于 ${profile.name} 的节点。当前出口：$current"
+                )
+                return@launch
+            }
+            var failure: String? = null
+            for (switch in plan.switches) {
+                val error = withContext(Dispatchers.IO) { MihomoEngine.changeProxy(switch.group, switch.member) }
+                if (error != null) {
+                    failure = error
+                    break
+                }
+            }
+            if (failure != null) {
+                post("切换目标出口失败：$failure；请到“策略”页手动选择")
+                return@launch
+            }
+            delay(150)
+            refreshGroups()
+            post("已将 TikTok 策略组 $targetGroup 切换到「${plan.selectedNode}」（按名称匹配 ${profile.name}；请确认其实际出口位于目标国家）")
         }
     }
 

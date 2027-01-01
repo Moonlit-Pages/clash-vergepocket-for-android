@@ -74,6 +74,8 @@ The embedded-UI artifact also includes or depends on RikkaX AppCompat/Compatibil
 | Material Components for Android | 1.12.0 | Apache-2.0 | <https://github.com/material-components/material-components-android> |
 | OkHttp | 4.12.0 | Apache-2.0 | <https://github.com/square/okhttp> |
 | SnakeYAML | 2.4 | Apache-2.0 | <https://bitbucket.org/snakeyaml/snakeyaml> |
+| ZXing Android Embedded | 4.3.0 | Apache-2.0 | <https://github.com/journeyapps/zxing-android-embedded> |
+| ZXing Core (transitive of ZXing Android Embedded) | 3.4.1 | Apache-2.0 | <https://github.com/zxing/zxing> |
 | HiddenApiBypass | 4.3 (host) / bundled by embedded library | Apache-2.0 | <https://github.com/LSPosed/AndroidHiddenApiBypass> |
 | Android Gradle Plugin, Gradle Wrapper | 8.12.2 / 8.14.3 | Apache-2.0 / Apache-2.0 | <https://developer.android.com/build>, <https://gradle.org> |
 | JUnit | 4.13.2 | Eclipse Public License 1.0 | <https://junit.org/junit4/> |

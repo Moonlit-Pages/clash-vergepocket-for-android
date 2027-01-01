@@ -187,7 +187,7 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS)。更名说明：应用显示名、关于页、VPN 通知/会话名、区域解锁提示与 AI 系统提示更新为新名称；`applicationId`、Kotlin 包名、内部类名、TUN 设备名与签名证书 DN 保持不变。本版本无功能性变更。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.1>；仓库：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android>。
 
-### 7.4 v0.3.0（当前；开箱即用升级）
+### 7.4 v0.3.0（版本历史；开箱即用升级）
 
 - Release APK：`clash-vergepocket-for-android-0.3.0-release.apk`；大小 76,380,377 字节（约 72.8 MiB）；versionCode 4、versionName `0.3.0`、applicationId `io.github.moonlitpages.vergepocket`；application label `Clash Vergepocket for Android`。
 - Release SHA-256：`68743b919d9753487c8cb4255ee049a4898cadaa00b3d9603bf1e187a9f75d42`（与 `release/SHA256SUMS` 一致）。
@@ -197,6 +197,16 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 与 0.2.1 的差异：Release 体积增加约 8.9 MB（内置 GPL-3.0 的 geodata）。
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.3.0；发布说明见 [release/RELEASE_NOTES_v0.3.0.md](../release/RELEASE_NOTES_v0.3.0.md)。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.3.0>。
+
+### 7.5 v0.4.0（当前；目标国家定位一致性 + 二维码订阅导入）
+
+- Release APK：`clash-vergepocket-for-android-0.4.0-release.apk`；大小 **76,669,777 字节**（约 73.1 MiB）；versionCode **5**、versionName **0.4.0**、applicationId `io.github.moonlitpages.vergepocket`；application label `Clash Vergepocket for Android`。
+- Release SHA-256：`2ffc2bf5bb22416c960283d4c8d65d1851cb54e25e6d001e756844808538d27b`（与 `release/SHA256SUMS` 一致）。
+- `apksigner verify --print-certs`：`Verifies`；证书 DN 仍为 `CN=VergePocket, OU=Android, O=Moonlit-Pages, L=Shanghai, C=CN`，证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（与 v0.2.1/v0.3.0 相同，可覆盖升级）。
+- `aapt2 dump badging`：`compileSdk=36`、`targetSdk=35`、`minSdk=26`、versionCode 5、versionName `0.4.0`、application label `Clash Vergepocket for Android`；新增 `android.permission.CAMERA`，`uses-feature-not-required` 含 camera/autofocus/flash/front。
+- 内置 geodata 未变：APK 内 `country.mmdb` 7,671,268、`geoip.dat` 16,876,236、`geosite.dat` 4,410,457 字节，SHA-256 与 MetaCubeX `meta-rules-dat`（`latest`，published 2027-01-01T03:01:44Z）一致（Python `zipfile` 校验通过）。
+- 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.4.0；发布说明见 [release/RELEASE_NOTES_v0.4.0.md](../release/RELEASE_NOTES_v0.4.0.md)；目标国家逐维度改动清单 [TARGET_COUNTRY.md](TARGET_COUNTRY.md)；后续计划 [ROADMAP.md](ROADMAP.md)。
+- Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -399,3 +409,96 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - Release 流程见 7.4：APK 与 `SHA256SUMS`、`RELEASE_NOTES_v0.3.0.md` 随 GitHub Release v0.3.0 发布。
 - 设备与应用：验证结束后强停 VergePocket（并核对无 VPN、无 `7890` 监听），清理本轮产生的 UI 快照与临时目录；Gradle daemon、`D:\dsh-gradle-home` 与 `V:` 映射在发布收尾时清理。若手机上的外部自动化仍在运行，可能再次启动应用/VPN 或改写 SIM 覆盖，应以设备当时状态为准。
+
+## 13. 2027-01-01 v0.4.0：目标国家定位一致性、二维码订阅导入与日本一致性测试
+
+### 13.1 本轮实现（按维度）
+
+- **目标国家档案**（`region/data/TargetCountryProfiles.kt`）：覆盖 `CountryPresets` 全部 28 国；每国含时区、代表城市与经纬度、TikTok 应用语言/地区标签、默认运营商（来自 `PresetCarriers`；PT/NZ/AR/ZA 无预设仅覆盖国家码）、节点别名；`CountryNodeMatcher` 用国旗 emoji（由代码计算）与中英文国家/城市别名匹配节点名，ASCII 别名要求字母边界（`US` 不匹配 `Russia`，但匹配 `US01`/`US-01`）；`CountryExitPlanner` 仅在 `Selector` 组中选叶节点，允许一层嵌套 `Selector` 子组，不能强制 `url-test`/`fallback`。
+- **定位一致性读取**（`region/LocationConsistency.kt`）：`TIKTOK_PACKAGES` 为 `com.zhiliaoapp.musically`、`com.ss.android.ugc.trill`、`com.zhiliaoapp.musically.go`（不含抖音）；读取系统时区/自动时区、系统 locale、TikTok 应用 locale（Android 13+ `LocaleManager.getApplicationLocales`）、TikTok 精确/大致位置权限、系统定位开关、Build 型号/指纹。
+- **设置存储**（`data/SettingsStore.kt`）：`AppSettings.targetCountry`（DataStore key `target_country`），仅本地保存。
+- **解锁页目标国家卡片**（`ui/screens/RegionScreen.kt` + `region/RegionViewModel.kt`）：28 国下拉；显示目标档案与每个维度“当前值→目标值”与状态；`应用目标国家（同步设备与 VPN 出口）` 依次执行：
+  1. `syncSims`：对所有活动 SIM 调 `CarrierConfigManager.setCarrierConfig(subId, country, defaultCarrier)` 并回读；
+  2. `syncTimezone`：`settings put global auto_time_zone 0` + `cmd alarm set-timezone <IANA>`；
+  3. `syncTiktokApps`：Android 13+ `cmd locale set-app-locales <pkg> --locales <locale>`；`pm grant` 精确/大致位置 + appops `fine_location`/`coarse_location` allow；
+  4. `syncLocationAndGps`：`cmd location set-location-enabled true`；`appops set <uid> android:mock_location allow`；注册 `gps` + `network` 测试提供者并 `set-test-provider-location` 到档案坐标（gps 精度 30、network 精度 50）；
+  5. `MainViewModel.applyTargetCountryExit`：查询内核 `queryProxies()`，以 `TikTokRules.targetGroup(config)` 为根组，由 `CountryExitPlanner` 选出匹配节点，逐条 `MihomoEngine.changeProxy` 并刷新策略状态。
+- **模拟 GPS 管理**：`detectMockGps` 通过特权 shell `dumpsys location` 检查 `gps provider [mock]`；卡片可“移除模拟 GPS（恢复真实 / 网络定位）”；重启后测试提供者失效需重新应用（界面有提示）。
+- **目标国家出口匹配**：VPN 未连接时提示先启动后再应用；没有匹配的可选节点或目标组非 `select` 时提示手动选择；节点名匹配只作启发式，**应用不查询出口 IP 国家**。
+- **扫码导入订阅**（`core/SubscriptionQr.kt`、`ui/screens/ProfilesScreen.kt`、`gradle/libs.versions.toml`、`app/build.gradle.kts`、`AndroidManifest.xml`）：配置页“添加配置”新增“扫码导入订阅（二维码）”，使用 `com.journeyapps:zxing-android-embedded:4.3.0`（传递依赖 `com.google.zxing:core:3.4.1`，Apache-2.0）；相机权限按需请求。`SubscriptionQr.parse` 支持纯 `http(s)` URL（可带周围文字）、`clash://` / `clashmeta://` / `mihomo://install-config?url=…`（可选 `name`，支持百分号编码），拒绝非订阅内容；结果交给现有 `importFromUrl`（HTTPS/本地地址校验、下载上限、校验、TikTok 自动规则、保存）。CAMERA 权限加入 Manifest，`android.hardware.camera` 等声明 `required=false`。
+- **包可见性**：Manifest 新增仅针对 3 个 TikTok 包的 `<queries>`（Android 11+ 必需；不申请 `QUERY_ALL_PACKAGES`）。
+- **Shell 执行修复**（`region/carrier/PrivilegedShell.kt`）：不调用 `Process.exitValue()`；用 `ShizukuRemoteProcess.waitForTimeout`（远端自行捕获）等待完成，shell 内 `__PRIV_SHELL_EXIT__:` 标记退出码，规避 Shizuku 远程 `waitFor(timeout)` 误抛 `process hasn't exited`；外层 `jp/sh` 转入 `syncTarget` 的每步错误提示。
+- **版本**：versionCode 4→5，versionName 0.3.0→0.4.0。
+- **文档/声明**：`docs/TARGET_COUNTRY.md`（逐维度改动清单 + 28 国档案 + 切换说明 + 手动项）、`docs/ROADMAP.md`（后续迭代路线图）、README、本文件、`release/RELEASE_NOTES_v0.4.0.md`、`release/SHA256SUMS`、`THIRD_PARTY_NOTICES.md`（新增 ZXing 条目）。
+
+### 13.2 自动化测试与构建
+
+- `:app:testDebugUnitTest :app:assembleRelease` 成功（含 zxing 依赖首次解析，**3 分 24 秒**）。
+- 10 个套件 **76 项，0 失败、0 错误、0 跳过**：`AiProtocolTest` 9、`ConfigEditingTest` 5、`ConfigMergerTest` 6、`ConfigPatchTest` 5、`ConfigRepositoryTest` 6、`ConfigValidatorTest` 12、`OpenAiClientTest` 8、`SubscriptionQrTest` 6、`TargetCountryProfilesTest` 10、`TikTokRulesTest` 9。
+- `TargetCountryProfilesTest` 覆盖：28 国档案合法（IANA 时区、locale、经纬度）；US/HK/JP 关键值；无运营商预设（NZ）；国旗/名称/城市匹配；ASCII 别名边界（Russia/Belarus 不匹配 US）；候选节点过滤；`CountryExitPlanner` 直接叶节点、嵌套 `Selector`、优先当前子组、非 `select`/无匹配返回 null。
+- `SubscriptionQrTest` 覆盖：纯 HTTPS URL、空白/引号、`clash://install-config` 解码与 `name`、`clashmeta://` 本地 HTTP、含 URL 的文字、拒绝空/非 URL/FTP/无 `url` 参数。
+- 最终 APK：`app/build/outputs/apk/release/app-release.apk` → 76,669,777 字节，SHA-256 `2ffc2bf5bb22416c960283d4c8d65d1851cb54e25e6d001e756844808538d27b`；`dist/` 副本同名；versionCode 5 / versionName 0.4.0；`apksigner` 验签通过（证书 SHA-256 不变）；`aapt2` 确认 `CAMERA` 权限与 `uses-feature-not-required`；geodata 三文件 SHA-256 与 v0.3.0 相同。构建顺序上：先在无 QR 依赖下构建/验证目标国家（中间 APK 哈希不再发布），并入 `zxing` 后最终重建，以上为最终值。
+
+### 13.3 真机验证（Xiaomi 13 Ultra，Android 16 / HyperOS 3.0）
+
+设备状态与外部干扰：测试全程设备已解锁；外部自动化曾并发启动/切换 TikTok、把系统时区改为 Asia/Taipei、把 SIM 覆盖写成 JP/NTT docomo 或 US/AT&T、把目标国家选为 TW。下列为 2027-01-01 本轮实际执行并读取到的值（主要为 18:25–18:36 Asia/Shanghai，切换时区后设备本地时钟相应变化）。
+
+**（1）一键同步：HK（约 18:25）**
+
+- 操作：解锁页目标下拉选择 `HK · 中国香港` → 点“应用目标国家（同步设备与 VPN 出口）”。
+- 同步结果（界面“同步结果”）：`目标：HK · 中国香港（Asia/Hong_Kong · zh-HK）`；`SIM SIM1 → HK · CMHK`；`时区 → Asia/Hong_Kong（已关闭自动时区…）`；`com.zhiliaoapp.musically 应用语言 → zh-HK`；`…定位权限 → 已授予（精确 + 大致位置）`；`系统定位总开关 → 开`；`模拟 GPS → 22.3193, 114.1694（香港；gps + network 测试提供者…）`；证书指纹保持真机。命令回读：
+  - `persist.sys.timezone=Asia/Hong_Kong`、`auto_time_zone=0`、`time_zone=null`；`cmd locale get-app-locales com.zhiliaoapp.musically` → `[zh-HK]`；
+  - `cmd location is-location-enabled=true`；`dumpsys location` 中 `provider [mock]` 计数 2；`gps provider [mock]` last location `22.319300,114.169400 mock`（hAcc 30.0），`network provider [mock]` 同坐标（hAcc 50.0）；
+  - SIM1 `subId=8` 的 override：`sim_country_iso_override_string=hk, carrier_name_string=CMHK`；
+  - 卡片状态：时区“已对齐”、定位权限“已授予”、GPS“模拟已启用”、SIM“已覆盖”、VPN 出口“节点名匹配（仍需验证）”，`Proxy → 🇭🇰香港01 官网:conyss.uk`（VPN 已连接）。
+- 备注：该轮曾先触发“模拟 GPS 需特权服务”的陈旧显示，修复为快照变运行中时自动重查后，最终显示“模拟 GPS 已启用”。
+
+**（2）目标国家切换：MO（约 18:26）**
+
+- 操作：下拉由 HK 改为 `MO · 中国澳门`（同一 ENTER/DPAD 选择流程）→ 点应用。
+- 结果：界面显示 `已对齐`（时区）、`已授予`、`模拟已启用`、`已覆盖`、`名称不匹配，可重试或手动选`（当时 `Proxy` 无可匹配澳门节点；符合预期）；命令回读：
+  - `persist.sys.timezone=Asia/Macau`、`auto_time_zone=0`；`cmd locale get-app-locales …` → `[zh-MO]`；
+  - `provider [mock]` 计数 2；SIM1 override `sim_country_iso_override_string=mo, carrier_name_string=CTM`；`当前：SIM1 MO · CTM`。
+- 说明：该轮未单独打印 MO 的 last-location（先前 grep 坐标格式为 6 位小数导致无输出，不代表失败）；“模拟已启用”来自 mock provider 检测。MO 仅用于验证切换，之后切回 JP 复测。
+
+**（3）日本一致性测试（约 18:35，最终发布候选包）**
+
+- 操作：打开“解锁”页 → “目标国家”下拉（键盘 DPAD_DOWN ×16 + ENTER 选择索引 15 的 `JP · 日本`）→ 滚动点击“应用目标国家（同步设备与 VPN 出口）”。VPN 已连接（外部自动化曾改台湾节点；应用自动切到匹配节点）。
+- 界面目标档案：`JP · 日本`；`时区 Asia/Tokyo · TikTok 应用语言 ja-JP · 参考坐标 东京（35.6762, 139.6503） · SIM 运营商 NTT docomo`。
+- 同步报告（完整）：`目标：JP · 日本（Asia/Tokyo · ja-JP）`；`SIM SIM1 → JP · NTT docomo`；`时区 → Asia/Tokyo（已关闭自动时区，避免网络时间再次改回）`；`com.zhiliaoapp.musically 应用语言 → ja-JP`；`com.zhiliaoapp.musically 定位权限 → 已授予（精确 + 大致位置）`；`系统定位总开关 → 开`；`模拟 GPS → 35.6762, 139.6503（东京；gps + network 测试提供者；重启设备后需重新应用）`；设备指纹为真机 Build（unchanged）、系统语言可手动设为 ja-JP。
+- 命令回读：
+  - `persist.sys.timezone=Asia/Tokyo`、`auto_time_zone=0`、`cmd locale get-app-locales …` → `[ja-JP]`；
+  - `cmd location is-location-enabled=true`、`provider [mock]` 计数 2；`gps provider [mock]` last location `35.676200,139.650300 mock`（hAcc 30.0）；`network provider [mock]` `35.676200,139.650300 mock`（hAcc 50.0）；
+  - SIM1 override：`sim_country_iso_override_string=jp, carrier_name_string=NTT docomo`；界面 `当前：SIM1 JP · NTT docomo`；
+  - 卡片：时区“已对齐”、定位权限“已授予”、GPS“模拟已启用”、SIM“已覆盖”、VPN 出口“节点名匹配（仍需验证）”，`当前：Proxy → 🇯🇵日本01-Netflix丨OpenAI`（从 TW 台湾节点切到日本节点）。
+- **结论**：JP 目标国家各可自动同步维度（SIM、时区、TikTok 语言、定位权限、系统定位开关、gps+network 模拟坐标、VPN 出口节点名匹配）均成功；`Build` 硬件指纹未改、系统语言未自动改（手动项）。**实际出口 IP 是否为日本、TikTok 是否展示日本/附近视频仍未由本应用验证**（应用不探测出口 IP；TikTok 播放仍未端到端验证）。
+
+**（4）二维码订阅导入（配置页）**
+
+- 安装最终 APK 后进入“配置”页，`添加配置` 卡片显示：`新建空白配置`、`导入 YAML 文件`、`订阅 URL 导入`、**`扫码导入订阅（二维码）`**（bounds [340,797][740,850]）及说明文案。
+- 点击按钮后前台变为 `io.github.moonlitpages.vergepocket/com.journeyapps.barcodescanner.CaptureActivity`，`dumpsys package` 中 `android.permission.CAMERA: granted=true`，界面可见扫码提示 `扫描订阅二维码`，相机预览已启动（logcat 有 Camera-JNI 输出；截图约 1.19 MB 未提交，避免包含现场画面）。
+- **未完成项**：真实摄像头对准一张订阅二维码并解码（需要现场呈现真实二维码；未使用真实订阅做展示）。相册图片识别也未实现（路线图 P0）。解析逻辑由 6 项单测覆盖（纯 URL、clash:// 等）。扫码内容不写日志、不进入发布文件。
+
+**（5）本轮发现并修复的问题（最终包均已复测）**
+
+1. **TikTok 检测为空**：首次目标卡片显示“未检测到 TikTok”，实际已安装 `com.zhiliaoapp.musically`；根因是 Android 11+ 包可见性未声明。添加 `<queries>` 后检测到“跟随系统”并可授权/设语言（JP 测试验证 ja-JP 成功）。
+2. **Shizuku shell 误报失败**：首轮应用 HK 时 SIM 已改但时区/语言/权限/GPS 报 `process hasn't exited`；根因 `ShizukuRemoteProcess.waitFor(timeout)` 内部探测 `exitValue()` 跨 Binder 异常类型不匹配，及 overridden `exitValue()`。先改为 shell 标记退出码，仍因 `waitFor(timeout)` 误报，最终改用 `waitForTimeout` 后全部步骤成功（HK 18:25 与 JP 18:35 复测）。最终报告不再包含该错误。
+3. **模拟 GPS 状态未刷新**：快照由未运行转运行后卡片仍显示“需特权服务”；修复为 `applySnapshot` 在 running 转换时触发 `refreshConsistency`，并让 `detectMockGps` 用 `runBestEffort` 把 grep 无匹配当成 false。
+4. **MO 节点无匹配**：软件正确提示“名称不匹配，可重试或手动选”，未擅自切换；JP 测试中从 TW 节点成功切到 JP 节点。
+
+### 13.4 未验证 / 已知限制
+
+- **TikTok 实际视频播放、“附近”推荐**：仍未端到端验证（登录账号、风控、IP 归属、TikTok 版本等不可控）；参见 ROADMAP P0。
+- **出口 IP 真实国家**：节点名匹配 ≠ 实际出口；应用不查询出口 IP；JP 节点从 UI 显示已选中，但真实出口国家需用户自查（路线图 P0 计划可选探测）。
+- **扫码**：真实相机解码订阅二维码、相册导入未在真机完成；仅解析器单测 + 扫码入口/权限/相机预览验证。
+- **系统语言/地区与硬件指纹**：不自动改系统语言、不伪造 Build；需手动（见 TARGET_COUNTRY.md 第 5 节）。
+- **模拟 GPS**：重启后失效；部分 ROM 可能不支持 `cmd location providers`（会显示失败原因并给手动坐标）。
+- **停止代理 7890 残留**：未在本轮修复；与 v0.3.0 相同。
+- **多时区国家**：每国仅一个默认时区/城市；无自定义坐标输入（路线图 P1）。
+- **发布体积**：v0.4.0 76,669,777 字节（zxing 及相机资源约 +0.3 MB）；APK 仍只支持 arm64-v8a/armeabi-v7a/x86_64 的 libclash.so，x86 32 位不可用内核。
+- 设备上的外部自动化可能改写 SIM/时区/目标国家或启动应用；发布验收以本文件记录的观察时刻为准。
+
+### 13.5 收尾
+
+- 发布：`main` 提交、tag `v0.4.0`、GitHub Release（APK + `SHA256SUMS` + `RELEASE_NOTES_v0.4.0.md`）；发布前检查 diff/敏感模式，确认仓库与 APK 不含真实订阅 URL、API Key、签名密钥。
+- 验证后处理：强停 VergePocket/并检查 VPN 与 `7890`；尽量移除本次模拟 GPS、恢复自动时区/原系统时区、清空 TikTok 应用语言覆盖（若外部自动化不再改写）；清理本轮 UI 快照/临时目录；停 Gradle daemon、移除 `V:` 映射；保留 `dist/` 发布 APK 与 `D:\dsh-gradle-home` 缓存以便复现。设备最终状态以发布收尾时再次核对为准。

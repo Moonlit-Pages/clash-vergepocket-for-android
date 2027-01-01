@@ -24,6 +24,8 @@ data class AppSettings(
      * not want mock GPS (or removed it explicitly).
      */
     val mockGpsCountry: String = "",
+    /** Whether the user dismissed the first-run setup guide. */
+    val onboardingDone: Boolean = false,
 )
 
 class SettingsStore(context: Context) {
@@ -38,6 +40,7 @@ class SettingsStore(context: Context) {
             startOnBoot = prefs[START_ON_BOOT] ?: false,
             targetCountry = prefs[TARGET_COUNTRY] ?: "",
             mockGpsCountry = prefs[MOCK_GPS_COUNTRY] ?: "",
+            onboardingDone = prefs[ONBOARDING_DONE] ?: false,
         )
     }
 
@@ -68,6 +71,10 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[MOCK_GPS_COUNTRY] = code.trim().uppercase() }
     }
 
+    suspend fun setOnboardingDone(done: Boolean) {
+        appContext.dataStore.edit { it[ONBOARDING_DONE] = done }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -76,5 +83,6 @@ class SettingsStore(context: Context) {
         private val START_ON_BOOT = booleanPreferencesKey("start_on_boot")
         private val TARGET_COUNTRY = stringPreferencesKey("target_country")
         private val MOCK_GPS_COUNTRY = stringPreferencesKey("mock_gps_country")
+        private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 }

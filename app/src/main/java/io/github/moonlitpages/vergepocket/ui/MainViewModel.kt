@@ -152,6 +152,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(importFailure = null) }
     }
 
+    fun dismissOnboarding() {
+        _ui.update { it.copy(settings = it.settings.copy(onboardingDone = true)) }
+        viewModelScope.launch { settingsStore.setOnboardingDone(true) }
+    }
+
     // ---------------------------------------------------------------------
     // Profiles
     // ---------------------------------------------------------------------

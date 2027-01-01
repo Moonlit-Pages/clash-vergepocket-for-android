@@ -208,7 +208,7 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.4.0；发布说明见 [release/RELEASE_NOTES_v0.4.0.md](../release/RELEASE_NOTES_v0.4.0.md)；目标国家逐维度改动清单 [TARGET_COUNTRY.md](TARGET_COUNTRY.md)；后续计划 [ROADMAP.md](ROADMAP.md)。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.0>。
 
-### 7.6 v0.4.1（当前；P0 稳定性与验证）
+### 7.6 v0.4.1（版本历史；P0 稳定性与验证）
 
 - Release APK：`clash-vergepocket-for-android-0.4.1-release.apk`；大小 **76,685,265 字节**（约 73.1 MiB）；versionCode **6**、versionName **0.4.1**、applicationId `io.github.moonlitpages.vergepocket`。
 - Release SHA-256：`e85cdadb0c17e19f9098ff48770eff53237b35abe58842582e1fe36704f8284c`（与 `release/SHA256SUMS` 一致）。
@@ -216,6 +216,14 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - `aapt2 dump badging`：`compileSdk=36`、`targetSdk=35`、`minSdk=26`、versionCode 6、versionName `0.4.1`；沿用 `CAMERA` 权限、`uses-feature camera required=false` 与 TikTok `<queries>`；本版无新增运行时权限。
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.4.1；发布说明见 [release/RELEASE_NOTES_v0.4.1.md](../release/RELEASE_NOTES_v0.4.1.md)；验收见第 14 节。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.1>。
+
+### 7.7 v0.5.0（当前；P1 首批：自检汇总、首次引导、手动入口）
+
+- Release APK：`clash-vergepocket-for-android-0.5.0-release.apk`；大小 **76,691,753 字节**（约 73.1 MiB）；versionCode **7**、versionName **0.5.0**。
+- Release SHA-256：`f1d09bc490b5967e5b1c92f1bd400dd6c9a49771f2f8272aaa52226421550376`（与 `release/SHA256SUMS` 一致）。
+- `apksigner`：签名有效，证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2`：versionCode 7 / versionName 0.5.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 83 项通过（未新增测试，沿用 v0.4.1）；构建 `:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 1 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.5.0.md](../release/RELEASE_NOTES_v0.5.0.md)；验收见第 15 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.5.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -589,3 +597,35 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布后：强停应用/VPN 并核对无 7890；移除测试模拟 GPS、恢复系统时区/自动时区、停止 TikTok；清理 `adb reverse`/推送的二维码图片与本地临时 HTTP 服务；清理 `.tmp` 快照；停 Gradle daemon、移除 `V:` 映射；保留 `dist/` 发布 APK 与 `D:\dsh-gradle-home` 缓存。测试配置“来自 127.0.0.1”是否保留以设备为准（未影响发布物）。
 - 后续：P1（v0.5.x）自检面板/Onboarding/自定义档案/系统语言与重启/多语言；P2（v0.6+）诊断/订阅增强/可选设备指纹实验/OEM 矩阵，见 `docs/ROADMAP.md`。
+
+## 15. 2027-01-01 v0.5.0：P1 首批（自检汇总、首次引导、手动入口）
+
+### 15.1 变更
+
+- **一致性自检汇总与重新检查**（`RegionScreen.kt`）：目标国家卡片现有 7 个布尔对齐项（时区、TikTok 应用语言、定位权限、模拟 GPS、SIM 覆盖、VPN 出口节点名匹配、真实出口 IP 国家）汇总为“自检：X / 7 项已对齐”（7/7 用 primary 色、否则 tertiary 色），旁边“重新检查”按钮调用 `vm.refreshConsistency()` + `mainVm.refreshGroups()`，只读刷新不改设置。卡片新增 `onRecheck` 参数。
+- **首次设置引导**（`SettingsStore.kt`、`MainViewModel.kt`、`HomeScreen.kt`）：`onboardingDone`（DataStore key `onboarding_done`）默认 false；首页在未关闭时显示“首次设置向导”卡片：4 步说明、按钮“导入订阅”（→ profiles）、“打开解锁”（→ region）、“不再显示”（`MainViewModel.dismissOnboarding()` 写 DataStore）。重启应用后仍隐藏。
+- **手动项快捷入口**（`RegionScreen.kt`）：目标国家卡片底部新增“系统语言设置”（`Settings.ACTION_LOCALE_SETTINGS`，失败回退 `ACTION_SETTINGS`）与“TikTok 应用信息”（`ACTION_APPLICATION_DETAILS_SETTINGS` + `package:` URI，取 `consistency.tiktokApps.first()`），并提示可强停/授予定位/清除缓存（清数据会丢本地草稿/登录态）；`openAppDetails` 包裹 `runCatching`。
+- **版本**：versionCode 6→7、versionName 0.4.1→0.5.0；无新增权限/依赖；README、ACC 7.7/15、`release/RELEASE_NOTES_v0.5.0.md`、`release/SHA256SUMS` 更新。
+
+### 15.2 自动化测试与构建
+
+- 单测 12 套件 **83 项，0 失败/错误/跳过**（沿用 v0.4.1 的 83 项；本批无新纯逻辑测试）。
+- 构建 `:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 1 秒）；APK 76,691,753 字节，SHA-256 `f1d09bc490b5967e5b1c92f1bd400dd6c9a49771f2f8272aaa52226421550376`；`apksigner` 证书仍为 `1BF32F0E…`；`aapt2` versionCode 7 / versionName 0.5.0。最终 APK 在 `dist/clash-vergepocket-for-android-0.5.0-release.apk`。
+
+### 15.3 真机验证（Xiaomi 13 Ultra，Android 16 / HyperOS 3.0；最终包 versionCode 7）
+
+- **首次引导**：首页可见“首次设置向导”“按 4 步完成最小配置…”“导入订阅”“打开解锁”“不再显示”；点“导入订阅”后前台出现配置页 header（配置/添加配置）；回首页点“不再显示”后卡片消失；`am force-stop io.github.moonlitpages.vergepocket` 再启动，卡片仍不显示（持久化生效）。
+- **自检汇总**：解锁页目标国家卡片显示 `自检：2 / 7 项已对齐` 与“重新检查”按钮；当时外部自动化未授予 `com.ss.android.ugc.trill` 位置权限（卡片显示“无精确、无大致”）、模拟 GPS 未启用/服务未运行等，计数与逐项状态一致（没有虚报全部对齐）。
+- **手动入口**：点“系统语言设置”后 `mCurrentFocus` 为 `com.android.settings/.Settings$LocalePickerActivity`；返回后点“TikTok 应用信息”，`mCurrentFocus` 为 `com.android.settings/.SubSettings`（应用详情页）。
+- 说明：本轮仅验证首次引导显示/跳转/持久隐藏、自检计数/按钮、两个手动入口；未验证“7/7 全对齐”呈现（受外部自动化与服务状态影响）。`重新检查` 按钮存在并已绑定刷新逻辑，未单独取证其点击结果。
+- 外部自动化仍持续改动测试机（目标国家、SIM、时区/语言、TikTok 包与权限、服务/VPN 状态）；本批结论取自上列实测时刻。
+
+### 15.4 未完成 / 后续
+
+- P1 其余项：自定义目标国家档案（多时区/城市/运营商/别名）、系统语言/地区自动化与重启后系统覆盖恢复、TikTok 缓存清理引导（现仅打开应用信息页 + 提示）、远程 provider/订阅健壮性、中英日多语言；P2（诊断、订阅增强、可选设备指纹实验、OEM 矩阵等）待后续版本，见 `docs/ROADMAP.md`。
+- 实物相机二维码解码、TikTok “附近”推荐（无 Nearby 标签）、GitHub Actions CI 完整构建结果（正在运行；release workflow dispatch 已成功验证无 secrets 路径）仍按前文边界处理。
+
+### 15.5 收尾
+
+- 发布 v0.5.0 后：强停应用/VPN、移除模拟 GPS（若活动）、恢复系统时区/自动时区与语言（若为本轮测试改动）、清理 adb reverse/推送二维码图/本地 HTTP 服务、清理 `.tmp` 快照；停 Gradle daemon、移除 `V:`，保留 `D:\dsh-gradle-home` 缓存；测试机上“来自 127.0.0.1”的合成配置按设备现状保留/删除。
+- 发布与校验：提交、tag `v0.5.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.5.0.md`）；发布前扫描无真实订阅/密钥信息。

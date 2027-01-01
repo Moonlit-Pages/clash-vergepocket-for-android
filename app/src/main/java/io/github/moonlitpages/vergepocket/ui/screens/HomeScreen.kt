@@ -106,6 +106,46 @@ fun HomeScreen(
             }
         }
 
+        if (!state.settings.onboardingDone) {
+            item {
+                VergeCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionLabel("首次设置向导")
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { vm.dismissOnboarding() }) { Text("不再显示") }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "按 4 步完成最小配置；完成后点“不再显示”可关闭本卡片。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "1. 导入订阅：配置页可扫码、从相册选二维码或粘贴订阅 URL；无 TikTok 规则时会自动补齐。\n" +
+                            "2. 在下方状态卡点“启动代理”，首次会弹出系统 VPN 授权，请允许。\n" +
+                            "3. 打开“解锁”：步骤 1 完成无线调试配对并启动特权服务 → 顶部“目标国家”选择国家 → 应用目标国家。\n" +
+                            "4. 自行安装并登录正版 TikTok；系统语言/地区在系统设置手动调整，应用不伪造设备 Build 指纹。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenProfiles,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                        ) { Text("导入订阅") }
+                        OutlinedButton(
+                            onClick = onOpenRegion,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                        ) { Text("打开解锁") }
+                    }
+                }
+            }
+        }
+
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),

@@ -3,6 +3,7 @@ package io.github.moonlitpages.vergepocket.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -154,6 +155,10 @@ fun RegionScreen(
                 activeConfig = activeConfig,
                 onApplyToVpn = { code -> mainVm.applyTargetCountryExit(code) },
                 onProbeExit = { mainVm.probeExitCountry() },
+                onRecheck = {
+                    vm.refreshConsistency()
+                    mainVm.refreshGroups()
+                },
             )
         }
         item {
@@ -219,7 +224,9 @@ private fun TargetCountryCard(
     activeConfig: ClashConfig?,
     onApplyToVpn: (String) -> Unit,
     onProbeExit: () -> Unit,
+    onRecheck: () -> Unit,
 ) {
+    val context = LocalContext.current
     val profile = region.targetProfile
     val consistency = region.consistency
     val apps = consistency.tiktokApps
@@ -390,6 +397,20 @@ private fun TargetCountryCard(
                 ok = false,
             )
 
+            val alignedCount = listOf(
+                timezoneOk, languageOk, permissionOk, gpsOk, simsOk, exitMatches, exitCountryOk,
+            ).count { it }
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "自检：$alignedCount / 7 项已对齐",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (alignedCount == 7) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onRecheck, enabled = !region.syncingTarget) { Text("重新检查") }
+            }
+
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = {
@@ -446,6 +467,27 @@ private fun TargetCountryCard(
         Spacer(Modifier.height(8.dp))
         Text(
             "手动项（配置层无法可靠代替）：系统语言/地区在“设置 → 系统 → 语言和输入法”；硬件设备指纹（型号、Build 指纹）保持真机原值，应用不伪造；TikTok 登录、账号地区与服务端风控无法由本应用改变。时区、定位权限与模拟 GPS 依赖特权服务，失败时会在“同步结果”里给出原因与手动值。出口验证仅在点击按钮时访问 Cloudflare/ipinfo 的公开 IP 查询接口（经当前代理），不上传订阅信息。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { openLocaleSettings(context) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+            ) { Text("系统语言设置") }
+            if (apps.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { openAppDetails(context, apps.first().packageName) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("TikTok 应用信息") }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "手动设置提示：系统语言在系统设置中修改；TikTok 应用信息页可强停、授予定位权限或清除缓存（清除数据会丢失本地草稿/登录态，请谨慎）。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1096,6 +1138,27 @@ private fun TikTokVpnCard(
             "如果 TikTok 仍提示网络错误或区域不支持：先确认 VPN 全局/规则出口不在中国，且 TikTok 规则命中了海外出口；再检查双卡是否都已覆盖；仍失败通常是 TikTok 的账号/IP/设备指纹风控，本工具无法也不应绕过所有检测。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun openLocaleSettings(context: Context) {
+    runCatching {
+        context.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+}
+
+private fun openAppDetails(context: Context, packageName: String) {
+    runCatching {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
 }

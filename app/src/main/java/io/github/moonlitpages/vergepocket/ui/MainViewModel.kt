@@ -21,6 +21,8 @@ import io.github.moonlitpages.vergepocket.core.Issue
 import io.github.moonlitpages.vergepocket.core.OpenAiClient
 import io.github.moonlitpages.vergepocket.core.ProfileMeta
 import io.github.moonlitpages.vergepocket.core.ProfileSource
+import io.github.moonlitpages.vergepocket.core.SubscriptionInfoFormat
+import io.github.moonlitpages.vergepocket.core.SubscriptionUserInfo
 import io.github.moonlitpages.vergepocket.core.Severity
 import io.github.moonlitpages.vergepocket.core.ValidationReport
 import io.github.moonlitpages.vergepocket.core.sha256Hex
@@ -57,6 +59,8 @@ import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
+    private data class SubscriptionDownload(val yaml: String, val info: SubscriptionUserInfo?)
+
     private val app: VergePocketApp get() = getApplication()
     private val container = app.container
     private val repo = container.configRepository
@@ -471,8 +475,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(busy = true) }
             try {
-                val text = withContext(Dispatchers.IO) { downloadSubscription(url) }
-                importTextInternal(name, text, ProfileSource.SUBSCRIPTION, url, onCreated)
+                val download = withContext(Dispatchers.IO) { downloadSubscription(url) }
+                importTextInternal(name, download.yaml, ProfileSource.SUBSCRIPTION, url, onCreated, subscription = download.info)
             } catch (e: Exception) {
                 _ui.update { it.copy(busy = false) }
                 post(e.message?.take(200) ?: "订阅导入失败")
@@ -490,7 +494,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(busy = true) }
             try {
-                val downloaded = withContext(Dispatchers.IO) { downloadSubscription(url) }
+                val download = withContext(Dispatchers.IO) { downloadSubscription(url) }
+                val downloaded = download.yaml
                 val originalReport = ConfigValidator.validateText(downloaded).report
                 if (!originalReport.ok) {
                     _ui.update { it.copy(busy = false) }
@@ -506,7 +511,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 val updated = withContext(Dispatchers.IO) {
-                    repo.writeYaml(profileId, text, source = ProfileSource.SUBSCRIPTION, sourceUrl = url)
+                    repo.writeYaml(
+                        profileId,
+                        text,
+                        source = ProfileSource.SUBSCRIPTION,
+                        sourceUrl = url,
+                        subscription = download.info,
+                    )
                 }
                 _ui.update { state ->
                     val active = if (state.active?.id == profileId) updated else state.active
@@ -536,6 +547,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         source: ProfileSource,
         sourceUrl: String?,
         onCreated: (String) -> Unit,
+        subscription: SubscriptionUserInfo? = null,
     ) {
         val originalReport = ConfigValidator.validateText(text).report
         if (!originalReport.ok) {
@@ -552,7 +564,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             try {
-                val meta = withContext(Dispatchers.IO) { repo.create(name, prepared, source, sourceUrl) }
+                val meta = withContext(Dispatchers.IO) { repo.create(name, prepared, source, sourceUrl, subscription) }
                 _ui.update {
                     it.copy(
                         busy = false,
@@ -592,27 +604,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun downloadSubscription(url: String): String {
+    private fun downloadSubscription(url: String): SubscriptionDownload {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", "clash-verge/2.6.1")
             .header("Accept", "application/yaml, text/yaml, text/plain, */*")
             .get()
             .build()
-        try {
-            downloadClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IllegalStateException("订阅下载失败（HTTP ${response.code}）")
-                val length = response.body?.contentLength() ?: -1
-                if (length > MAX_DOWNLOAD_BYTES) throw IllegalStateException("订阅内容超过大小上限（约 1 MB）")
-                val stream = response.body?.byteStream() ?: throw IllegalStateException("订阅响应为空")
-                return stripBom(readTextLimited(stream))
+        var lastRetryable: String? = null
+        for (attempt in 0..1) {
+            try {
+                downloadClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val retryable = response.code == 429 || response.code in 500..599
+                        if (retryable && attempt == 0) {
+                            lastRetryable = "HTTP ${response.code}"
+                            return@use
+                        }
+                        val suffix = when (response.code) {
+                            429 -> "，请求过多，请稍后再试"
+                            in 500..599 -> "，服务暂时不可用，请稍后重试"
+                            else -> ""
+                        }
+                        throw IllegalStateException("订阅下载失败（HTTP ${response.code}$suffix）")
+                    }
+                    val length = response.body?.contentLength() ?: -1
+                    if (length > MAX_DOWNLOAD_BYTES) throw IllegalStateException("订阅内容超过大小上限（约 1 MB）")
+                    val stream = response.body?.byteStream() ?: throw IllegalStateException("订阅响应为空")
+                    val info = SubscriptionInfoFormat.parse(response.header("subscription-userinfo"))
+                    return SubscriptionDownload(stripBom(readTextLimited(stream)), info)
+                }
+            } catch (e: IllegalStateException) {
+                throw e
+            } catch (e: Exception) {
+                // Do not include the request URL (subscription tokens live there) in user-visible errors.
+                lastRetryable = "网络错误"
+                if (attempt == 1) {
+                    throw IllegalStateException("订阅下载失败，请检查网络、地址，或稍后重试")
+                }
             }
-        } catch (e: IllegalStateException) {
-            throw e
-        } catch (e: Exception) {
-            // Do not include the request URL (subscription tokens live there) in user-visible errors.
-            throw IllegalStateException("订阅下载失败，请检查网络、地址，或稍后重试")
         }
+        throw IllegalStateException("订阅下载失败（${lastRetryable ?: "未知原因"}），请稍后重试")
     }
 
     private fun readTextLimited(input: InputStream): String {

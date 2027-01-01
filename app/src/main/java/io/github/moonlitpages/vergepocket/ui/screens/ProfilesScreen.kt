@@ -55,6 +55,7 @@ import io.github.moonlitpages.vergepocket.core.ProfileSource
 import io.github.moonlitpages.vergepocket.core.QrImageDecoder
 import io.github.moonlitpages.vergepocket.core.SubscriptionQr
 import io.github.moonlitpages.vergepocket.core.SubscriptionQrResult
+import io.github.moonlitpages.vergepocket.core.SubscriptionInfoFormat
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
 import io.github.moonlitpages.vergepocket.ui.Pill
 import io.github.moonlitpages.vergepocket.ui.ScreenHeader
@@ -363,6 +364,15 @@ private fun ProfileCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    val subSummary = meta.subscription?.let { SubscriptionInfoFormat.summary(it) }.orEmpty()
+                    if (subSummary.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            subSummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
                 Box {
                     IconButton(onClick = { menu = true }) {

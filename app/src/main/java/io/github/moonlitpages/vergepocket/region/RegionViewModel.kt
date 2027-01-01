@@ -59,6 +59,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     private var simsLoadAttempted = false
     private var lastSnapshotRunning: Boolean? = null
     private var mockRestoreChecked = false
+    private var mockRestoreInFlight = false
 
     init {
         viewModelScope.launch {
@@ -134,16 +135,22 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         lastSnapshotRunning = snapshot.running
         _ui.update { it.copy(snapshot = snapshot, initialLoading = false) }
         if (snapshot.running) {
-            if (!wasRunning) {
-                refreshConsistency()
-                viewModelScope.launch { maybeRestoreMockGps() }
-            }
+            if (!wasRunning) refreshConsistency()
             val bridgeError = withContext(Dispatchers.IO) { ensureBridge() }
             if (bridgeError != null) {
                 _ui.update { it.copy(message = bridgeError) }
-            } else if (!simsLoadAttempted && _ui.value.sims.isEmpty() && !_ui.value.simsLoading) {
-                simsLoadAttempted = true
-                loadSimsInternal()
+            } else {
+                if (!simsLoadAttempted && _ui.value.sims.isEmpty() && !_ui.value.simsLoading) {
+                    simsLoadAttempted = true
+                    loadSimsInternal()
+                }
+                // Retry after a previous bridge failure instead of waiting
+                // for another running/not-running transition that may never
+                // arrive (the service snapshot can already report running
+                // before its Binder/authorization is ready).
+                if (!mockRestoreChecked) {
+                    viewModelScope.launch { maybeRestoreMockGps() }
+                }
             }
         } else {
             simsLoadAttempted = false
@@ -403,47 +410,68 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
 
     /**
      * The shell test providers disappear on reboot. Remember the country the
-     * user intended and, once the privileged service is available again, only
-     * restore mock GPS (not timezone, SIM, locale or other settings).
+     * user intended and, once the privileged service is available again,
+     * re-apply the full device-side target sync (SIM, timezone, TikTok app
+     * locale/permissions and mock GPS).
      */
     private suspend fun maybeRestoreMockGps() {
-        if (mockRestoreChecked) return
+        if (mockRestoreChecked || mockRestoreInFlight) return
         if (_ui.value.snapshot?.running != true) return
-        mockRestoreChecked = true
-        val settings = withContext(Dispatchers.IO) {
-            runCatching { app.container.settingsStore.settings.first() }.getOrNull()
-        } ?: return
-        val desired = settings.mockGpsCountry
-        if (desired.isBlank()) return
-        val profile = if (desired == TargetCountryProfiles.CUSTOM_KEY) {
-            TargetCountryProfiles.decodeCustom(settings.customTargetProfile)
-        } else {
-            TargetCountryProfiles.forCode(desired)
-        } ?: return
-        if (ensureBridge() != null) {
-            mockRestoreChecked = false
-            return
-        }
-        if (detectMockGps() == true) return
-        if (!OperationState.begin()) {
-            mockRestoreChecked = false
-            return
-        }
+        mockRestoreInFlight = true
         try {
-            val snapshot = _ui.value.snapshot ?: return
-            val result = withContext(Dispatchers.IO) { syncLocationAndGps(profile, snapshot) }
-            val restored = detectMockGps() == true
-            _ui.update {
-                val prefix = if (restored) "已自动恢复模拟 GPS（目标 ${profile.code} · ${profile.city}）\n" else "自动恢复模拟 GPS 失败\n"
-                it.copy(syncReport = ((it.syncReport?.takeIf { report -> report.isNotBlank() }?.plus("\n")) ?: "") + prefix + result)
+            val settings = withContext(Dispatchers.IO) {
+                runCatching { app.container.settingsStore.settings.first() }.getOrNull()
+            } ?: return
+            val desired = settings.mockGpsCountry
+            if (desired.isBlank()) {
+                mockRestoreChecked = true
+                return
             }
-        } catch (e: Exception) {
-            _ui.update {
-                it.copy(syncReport = "自动恢复模拟 GPS 失败：${e.toRegionMessage()}")
+            val profile = if (desired == TargetCountryProfiles.CUSTOM_KEY) {
+                TargetCountryProfiles.decodeCustom(settings.customTargetProfile)
+            } else {
+                TargetCountryProfiles.forCode(desired)
+            }
+            if (profile == null) {
+                mockRestoreChecked = true
+                return
+            }
+            // Stay unchecked while the bridge is unavailable so applySnapshot
+            // retries on a later poll once the Binder/authorization is ready.
+            if (ensureBridge() != null) return
+            mockRestoreChecked = true
+            if (detectMockGps() == true) return
+            try {
+                // Re-apply all device-side target settings (SIM override, timezone,
+                // TikTok app locale/permissions, mock GPS), not only GPS: the same
+                // marker is used to detect that test providers disappeared after a
+                // reboot, when the other overrides may need restoration too.
+                // runTargetSync() owns OperationState.begin()/end() itself;
+                // holding it here would make the sync reject itself as busy.
+                val result = withContext(Dispatchers.IO) { runTargetSync(profile) }
+                val restored = detectMockGps() == true
+                if (!result.contains("另一个区域配置操作正在进行")) {
+                    mockRestoreChecked = true
+                } else {
+                    mockRestoreChecked = false
+                }
+                _ui.update {
+                    val prefix = if (restored) {
+                        "已自动恢复目标国家系统同步（目标 ${profile.code} · ${profile.name}）\n"
+                    } else {
+                        "自动恢复目标国家系统同步失败\n"
+                    }
+                    it.copy(syncReport = ((it.syncReport?.takeIf { report -> report.isNotBlank() }?.plus("\n")) ?: "") + prefix + result)
+                }
+            } catch (e: Exception) {
+                _ui.update {
+                    it.copy(syncReport = "自动恢复目标国家系统同步失败：${e.toRegionMessage()}")
+                }
+            } finally {
+                refreshConsistency()
             }
         } finally {
-            OperationState.end()
-            refreshConsistency()
+            mockRestoreInFlight = false
         }
     }
 

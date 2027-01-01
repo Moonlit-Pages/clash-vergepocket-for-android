@@ -225,13 +225,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 83 项通过（未新增测试，沿用 v0.4.1）；构建 `:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 1 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.5.0.md](../release/RELEASE_NOTES_v0.5.0.md)；验收见第 15 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.5.0>。
 
-### 7.8 v0.5.1（当前；P1 自定义目标国家档案）
+### 7.8 v0.5.1（版本历史；P1 自定义目标国家档案）
 
 - Release APK：`clash-vergepocket-for-android-0.5.1-release.apk`；大小 **76,708,277 字节**（约 73.2 MiB）；versionCode **8**、versionName **0.5.1**。
 - Release SHA-256：`347158bae95f93beed9e3aa50f82dd5d6023c092eef49918aacc92ab4d317b6c`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 8 / versionName 0.5.1 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 **86 项（12 套件）**全部通过（新增 3 项自定义档案测试）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 26 秒；后续增量 1 分 15–23 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.5.1.md](../release/RELEASE_NOTES_v0.5.1.md)；验收见第 16 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.5.1>。
+
+### 7.9 v0.6.0（当前；P1/P2 增量：订阅重试、重启完整恢复、订阅流量/到期、只读诊断）
+
+- Release APK：`clash-vergepocket-for-android-0.6.0-release.apk`；大小 **76,713,561 字节**（约 73.2 MiB）；versionCode **9**、versionName **0.6.0**。
+- Release SHA-256：`359a024a931f4676f9daab17be4e4bae4d4010c8824cf66bdb790365f61193a1`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 9 / versionName 0.6.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 **90 项（13 套件）**全部通过（新增 `SubscriptionInfoTest` 3 项与 `ConfigRepositoryTest` 1 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 1 分 17–21 秒；首次 2 分 17 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.6.0.md](../release/RELEASE_NOTES_v0.6.0.md)；验收见第 17 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.6.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -675,3 +683,51 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.5.1：提交、tag `v0.5.1`、GitHub Release（APK+SHA256SUMS+notes）；CI 触发（Android CI 与 release workflow）。
 - 验证后：强停应用/VPN、移除模拟 GPS 提供者、恢复系统时区/自动时区、清理临时快照/adb reverse/本地测试文件；停 Gradle daemon、移除 `V:`；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK。
+
+## 17. 2027-01-01 v0.6.0：P1 订阅重试/重启完整恢复与 P2 订阅摘要/只读诊断
+
+### 17.1 变更
+
+- `RegionViewModel.maybeRestoreMockGps()`：检测到 `mockGpsCountry` 已保存、特权服务运行且 `gps`/`network` 测试提供者丢失时，改为调用 `runTargetSync(profile)` 重新应用完整目标国家系统同步（SIM 覆盖、时区、TikTok 应用语言、定位权限与模拟 GPS）；结果前缀为“已自动恢复目标国家系统同步（目标 CODE · 名称）”。修复两处缺陷：① 外层与 `runTargetSync()` 各自调用 `OperationState.begin()` 导致自冲突（现已移除外层占用）；② `ensureBridge()` 失败时仅重置标记却不再触发，现在 `applySnapshot()` 在服务运行且桥接就绪时（`ensureBridge()==null`）对未检查状态发起恢复，失败在后续轮询重试。`mockRestoreInFlight` 防并发；`runTargetSync()` 报告忙碌时保持未检查以重试。移除模拟 GPS 后（`mockGpsCountry=""`）不恢复；服务未运行需用户先启动。
+- `MainViewModel.downloadSubscription()`：对 HTTP 429、5xx 与 IOException 重试一次；4xx（除 429）立即失败；错误仅带状态码/固定中文提示，不包含 URL/token；超过约 1 MB 上限仍立即失败。`SubscriptionDownload(yaml, info)` 返回订阅头解析结果。
+- `core/SubscriptionInfo.kt`：`@Serializable SubscriptionUserInfo(upload, download, total, expire, updatedAt)` 与 `SubscriptionInfoFormat.parse/summary/bytes`；解析 `subscription-userinfo`（`upload/download/total/expire`，bytes/epoch 秒），`total/expire` 为 0 或无效时归一化为 null，全无有效字段返回 null。
+- `ProfileMeta.subscription` 加入模型；`ConfigRepository.create(..., subscription)`、`writeYaml(..., subscription)` 保存/刷新流量与到期数字（未传时保留旧值）；`MainViewModel` 在订阅导入与“更新订阅内容”时传入响应头解析值；`ProfilesScreen.ProfileCard` 在非空时显示已用/总量/剩余/到期摘要。仅保存数字，不含 URL/token；无定时刷新。
+- `SettingsScreen` 新增“诊断信息（只读）”卡与“复制诊断信息”（`LocalClipboardManager`）：版本、内核、Android/Build、目标国家、模拟 GPS 期望、首次设置向导状态、当前配置名称/来源、订阅流量/到期；不含订阅 URL、API Key、节点地址与登录信息。
+- `RegionScreen` 模拟 GPS 说明更新为重启后重新应用完整目标国家系统同步。
+- 版本 versionCode 8→9、versionName 0.5.1→0.6.0；README、ACC 7.8/7.9/17、ROADMAP、`release/RELEASE_NOTES_v0.6.0.md`、`release/SHA256SUMS` 更新。
+
+### 17.2 自动化测试与构建
+
+- 单测 **13 套件 90 项，0 失败/错误/跳过**；新增：
+  - `SubscriptionInfoTest` 3 项：有效头的数值解析与摘要格式、空/全无效/零值返回 null、无字段对象摘要回退“未提供或未更新”；
+  - `ConfigRepositoryTest.subscriptionUsageIsPersistedAndKeptOnLaterWrites`：带订阅信息创建 → 重新加载一致 → 普通 `writeYaml` 保留旧值 → 订阅刷新写入新值。
+- 最终 `:app:testDebugUnitTest :app:assembleRelease` **BUILD SUCCESSFUL**（最终增量 1 分 17 秒；早期失败过一次 `SubscriptionInfoTest` 的零值归一化，修复后通过）。最终 APK **76,713,561 字节**、SHA-256 `359a024a931f4676f9daab17be4e4bae4d4010c8824cf66bdb790365f61193a1`；`apksigner` 证书不变；`aapt2` versionCode 9 / versionName 0.6.0。中间候选哈希（b213…/ae5a…）不发布；最终为 359a…。
+- 未新增 OkHttp MockWebServer 重试测试（仓库测试依赖未增）；下载重试由代码路径与编译保证，未做在线故障注入。
+
+### 17.3 真机验证（Xiaomi 13 Ultra / Android 16 / HyperOS 3.0）
+
+- 安装最终 versionCode 9 成功。**诊断信息卡**：设置页文本显示 `Clash Vergepocket for Android 0.6.0`、内核 `mihomo v1.19.36 · libmihomo-android v0.3.23`、Android 16（SDK 36）· Xiaomi 2304FPN6DC、Build `Xiaomi/ishtar/ishtar:16/BP2A.250605.031.A3/OS3.0.308.0.WMACNXM:user/release-keys`、目标国家 `自定义`、模拟 GPS 期望 `US`、首次设置向导已关闭 `true`、当前配置 `导入的配置（对话）`、订阅流量/到期 `未提供或未更新`；有“复制诊断信息”按钮与“不含订阅 URL、API Key、节点地址与登录信息”说明。外部自动化曾改变目标国家/服务状态，上述取自实测时刻。
+- **重启后完整恢复**：adb 移除 `gps`/`network` 测试提供者（计数 0）；设 `Asia/Shanghai`、`auto_time_zone=1`；`cmd locale set-app-locales com.ss.android.ugc.trill --locales ''`（[]）。覆盖安装 v0.6.0 并启动、进入解锁页；内嵌特权服务起初“未运行”，点“启动特权服务（使用无线调试）”后显示运行中、UID 2000 · adb。随后同步结果显示：
+  - **已自动恢复目标国家系统同步（目标 US · 美国）**
+  - `目标：US · 美国（America/New_York · en-US）`
+  - `SIM SIM1 → US · AT&T`
+  - `时区 → America/New_York（已关闭自动时区，避免网络时间再次改回）`
+  - `com.ss.android.ugc.trill 应用语言 → en-US`
+  - `com.ss.android.ugc.trill 定位权限 → 已授予（精确 + 大致位置）`
+  - `系统定位总开关 → 开`
+  - `模拟 GPS → 40.7128, -74.006（纽约；gps + network 测试提供者；重启后在特权服务可用时打开解锁页会自动恢复）`
+- **ADB 复核**：`persist.sys.timezone=America/New_York`、`settings get global auto_time_zone=0`、`cmd locale get-app-locales com.ss.android.ugc.trill` 为 `Locales … for user 0 are [en-US]`、`dumpsys location` 含 `gps provider [mock]` 与 `network provider [mock]`（此前计数 0）。解锁页自检显示 5/7 项已对齐；TikTok 语言行在恢复完成后短时仍显示“待同步（应用级）”，但系统实际 locale 已为 en-US，属界面刷新/读取时点差异。
+- 真机调试中先看到同步结果“自动恢复目标国家系统同步失败 … 另一个区域配置操作正在进行，请稍候重试”，定位为 `maybeRestoreMockGps()` 外层与 `runTargetSync()` 重复 `OperationState.begin()`；移除外层占用并重建后复测成功。另修复了桥接失败后不重试的缺陷（服务“未运行”时不会恢复，需用户启动服务）。
+- 本轮未在真机导入带 `subscription-userinfo` 的在线订阅，流量/到期卡片的真实显示未实机复测；订阅重试未做真机断网/429 注入。
+
+### 17.4 未验证 / 已知限制
+
+- 自动恢复以 `mockGpsCountry` 非空且测试提供者丢失为触发条件，需要用户打开解锁页并让特权服务运行；不会开机自动启动服务。系统语言/地区自动化、重启后系统语言恢复未做；现有系统语言入口仍手动。
+- 订阅流量/到期仅来自响应头且只存数字；无定时刷新、无到期提醒、无二维码分享/导出提示；真实订阅头存在格式差异（本项目按常见 `upload=…; download=…; total=…; expire=…` 解析，未知键忽略）。
+- 诊断卡为只读快照，不含 TikTok 命中规则、当前策略组/节点延迟、连接历史，也无开关/上传；默认不伪造硬件指纹。
+- 中英日多语言、可选设备指纹实验、多 OEM 矩阵、`RegionViewModel` 拆分仍待做；TikTok“附近”推荐、实体相机二维码解码、自定义非内置值逐项真机同步等既有边界仍保留。
+
+### 17.5 收尾
+
+- 发布 v0.6.0：提交、tag `v0.6.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.6.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 验证后：强停应用/VPN、移除模拟 GPS 提供者、恢复系统时区 `Asia/Shanghai`/自动时区开、清空 TikTok 应用 locale；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK。

@@ -19,6 +19,8 @@ data class ProfileMeta(
     val sourceUrl: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Optional subscription traffic/expiry numbers from subscription-userinfo. */
+    val subscription: SubscriptionUserInfo? = null,
 )
 
 enum class Severity { ERROR, WARNING }

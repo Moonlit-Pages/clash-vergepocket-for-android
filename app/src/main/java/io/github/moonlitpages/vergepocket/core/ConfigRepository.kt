@@ -51,7 +51,13 @@ class ConfigRepository(dataDir: File) {
     }
 
     @Synchronized
-    fun create(name: String, yaml: String, source: ProfileSource, sourceUrl: String? = null): ProfileMeta {
+    fun create(
+        name: String,
+        yaml: String,
+        source: ProfileSource,
+        sourceUrl: String? = null,
+        subscription: SubscriptionUserInfo? = null,
+    ): ProfileMeta {
         require(name.isNotBlank()) { "配置名称不能为空" }
         require(name.length <= 60) { "配置名称不能超过 60 个字符" }
         require(yaml.isNotBlank() && yaml.length <= YamlCodec.MAX_CHARS) { "配置文件为空或过大" }
@@ -64,6 +70,7 @@ class ConfigRepository(dataDir: File) {
             sourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() },
             createdAt = now,
             updatedAt = now,
+            subscription = subscription,
         )
         writeConfig(meta.id, yaml)
         existing += meta
@@ -85,6 +92,7 @@ class ConfigRepository(dataDir: File) {
         source: ProfileSource? = null,
         sourceUrl: String? = null,
         keepHistory: Boolean = true,
+        subscription: SubscriptionUserInfo? = null,
     ): ProfileMeta {
         require(yaml.isNotBlank() && yaml.length <= YamlCodec.MAX_CHARS) { "配置文件为空或过大" }
         val all = loadProfiles().toMutableList()
@@ -97,6 +105,7 @@ class ConfigRepository(dataDir: File) {
             updatedAt = System.currentTimeMillis(),
             source = source ?: all[index].source,
             sourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() } ?: all[index].sourceUrl,
+            subscription = subscription ?: all[index].subscription,
         )
         all[index] = updated
         saveProfiles(all)

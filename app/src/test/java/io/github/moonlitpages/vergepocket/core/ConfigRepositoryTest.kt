@@ -118,4 +118,33 @@ class ConfigRepositoryTest {
             assertTrue(e.message!!.contains("过大") || e.message!!.contains("为空"))
         }
     }
+
+    @Test
+    fun subscriptionUsageIsPersistedAndKeptOnLaterWrites() {
+        val info = SubscriptionInfoFormat.parse("upload=100; download=200; total=1000; expire=1798761600")!!
+        val meta = repo.create(
+            "Sub Usage",
+            TestFixtures.SAMPLE_YAML,
+            ProfileSource.SUBSCRIPTION,
+            "https://subscriptions.example.com/sub",
+            info,
+        )
+        val loaded = repo.loadProfiles().first { it.id == meta.id }.subscription!!
+        assertEquals(100L, loaded.upload)
+        assertEquals(200L, loaded.download)
+        assertEquals(1000L, loaded.total)
+        assertEquals(1_798_761_600L, loaded.expire)
+
+        val updated = repo.writeYaml(meta.id, TestFixtures.SAMPLE_YAML, source = ProfileSource.CHAT)
+        assertNotNull(updated.subscription)
+        assertEquals(1000L, updated.subscription!!.total)
+        val newer = SubscriptionInfoFormat.parse("upload=300; download=400; total=1000; expire=1798761600")!!
+        val refreshed = repo.writeYaml(
+            meta.id,
+            TestFixtures.SAMPLE_YAML + "\n",
+            source = ProfileSource.SUBSCRIPTION,
+            subscription = newer,
+        )
+        assertEquals(700L, (refreshed.subscription!!.upload ?: 0L) + (refreshed.subscription!!.download ?: 0L))
+    }
 }

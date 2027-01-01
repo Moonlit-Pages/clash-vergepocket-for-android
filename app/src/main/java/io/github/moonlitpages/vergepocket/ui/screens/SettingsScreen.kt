@@ -1,5 +1,6 @@
 package io.github.moonlitpages.vergepocket.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,12 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.moonlitpages.vergepocket.BuildConfig
+import io.github.moonlitpages.vergepocket.core.SubscriptionInfoFormat
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
 import io.github.moonlitpages.vergepocket.ui.Pill
 import io.github.moonlitpages.vergepocket.ui.ScreenHeader
@@ -43,6 +48,7 @@ import io.github.moonlitpages.vergepocket.ui.VergeCard
 @Composable
 fun SettingsScreen(vm: MainViewModel, state: UiState) {
     val settings = state.settings
+    val clipboard = LocalClipboardManager.current
     var baseUrl by remember(settings.apiBaseUrl) { mutableStateOf(settings.apiBaseUrl) }
     var model by remember(settings.apiModel) { mutableStateOf(settings.apiModel) }
     var apiKey by remember { mutableStateOf("") }
@@ -52,6 +58,27 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
         state.apiKeyAvailable -> "已通过 Android Keystore 加密保存"
         state.apiKeyStored -> "检测到记录但无法解密，请重新输入"
         else -> "尚未保存 API Key"
+    }
+    val diagnostics = remember(settings, state.active) {
+        buildString {
+            appendLine("Clash Vergepocket for Android ${BuildConfig.VERSION_NAME}")
+            appendLine("内核：${MihomoEngine.CORE_LABEL}")
+            appendLine("Android ${Build.VERSION.RELEASE}（SDK ${Build.VERSION.SDK_INT}）· ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("Build：${Build.FINGERPRINT}")
+            appendLine(
+                "目标国家：" + when {
+                    settings.targetCountry.isBlank() -> "未设置"
+                    settings.targetCountry == TargetCountryProfiles.CUSTOM_KEY -> "自定义"
+                    else -> settings.targetCountry
+                },
+            )
+            appendLine("模拟 GPS 期望：" + settings.mockGpsCountry.ifBlank { "无" })
+            appendLine("首次设置向导已关闭：${settings.onboardingDone}")
+            appendLine("当前配置：${state.active?.name.orEmpty()}（${state.active?.source?.label.orEmpty()}）")
+            val sub = state.active?.subscription?.let { SubscriptionInfoFormat.summary(it) }.orEmpty()
+            appendLine("订阅流量/到期：${sub.ifBlank { "未提供或未更新" }}")
+            append("不含订阅 URL、API Key、节点地址与登录信息")
+        }
     }
 
     LazyColumn(
@@ -217,6 +244,32 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "VPN 运行时会显示低优先级前台通知，以便系统保留连接并提供“停止”操作。若状态栏没有通知，请到系统设置允许本应用发送通知。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                SectionLabel("诊断信息（只读）")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    diagnostics,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(diagnostics))
+                        vm.showMessage("已复制诊断信息（不含订阅 URL、API Key 或节点地址）")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("复制诊断信息") }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "仅包含版本、内核、设备 Build、目标国家与订阅流量数字；可复制给维护者排查问题。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

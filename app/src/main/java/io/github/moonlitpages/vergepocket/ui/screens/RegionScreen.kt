@@ -478,7 +478,7 @@ private fun TargetCountryCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "模拟 GPS 使用系统测试提供者（gps + network）。重启后测试提供者会失效；在特权服务可用时打开本页会自动恢复上次应用的模拟 GPS（需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。",
+                "模拟 GPS 使用系统测试提供者（gps + network）。重启后系统测试提供者会失效；在特权服务可用时打开本页，会自动重新应用上次的目标国家系统同步（SIM 覆盖、时区、TikTok 应用语言、定位权限与模拟 GPS；需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

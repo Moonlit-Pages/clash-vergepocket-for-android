@@ -30,6 +30,7 @@ import io.github.moonlitpages.vergepocket.engine.TrafficSample
 import io.github.moonlitpages.vergepocket.region.TikTokRules
 import io.github.moonlitpages.vergepocket.region.data.CountryExitPlanner
 import io.github.moonlitpages.vergepocket.region.data.ExitGroup
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.vpn.VergeVpnService
 import io.github.moonlitpages.vergepocket.vpn.VpnPhase
@@ -1034,8 +1035,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * matches the target country. A matching name never proves the real exit;
      * the user can still pick another node on the Strategy screen.
      */
-    fun applyTargetCountryExit(countryCode: String) {
-        val profile = TargetCountryProfiles.forCode(countryCode) ?: return
+    fun applyTargetCountryExit(profile: TargetCountryProfile) {
         viewModelScope.launch {
             if (VpnRuntime.phase.value !is VpnPhase.Running) {
                 post("已保存目标国家 ${profile.code} · ${profile.name}；启动 VPN 后再点“应用目标国家”即可自动切换匹配节点。")
@@ -1061,7 +1061,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put(name, ExitGroup(name, type, members, selected))
                 }
             }
-            val plan = CountryExitPlanner.plan(targetGroup, groups, profile.code)
+            val plan = CountryExitPlanner.plan(targetGroup, groups, profile)
             if (plan == null) {
                 val current = groups[targetGroup]?.selected ?: "未知"
                 post(

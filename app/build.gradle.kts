@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.moonlitpages.vergepocket"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.0"
+        versionCode = 8
+        versionName = "0.5.1"
         resourceConfigurations += listOf("zh", "en")
     }
 

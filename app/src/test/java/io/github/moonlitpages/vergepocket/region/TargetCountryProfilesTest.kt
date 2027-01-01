@@ -5,6 +5,7 @@ import io.github.moonlitpages.vergepocket.region.data.CountryExitPlanner
 import io.github.moonlitpages.vergepocket.region.data.CountryPresets
 import io.github.moonlitpages.vergepocket.region.data.ExitGroup
 import io.github.moonlitpages.vergepocket.region.data.ExitSwitch
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,5 +133,68 @@ class TargetCountryProfilesTest {
         assertNull(CountryExitPlanner.plan("PROXY", auto, "US"))
         assertNull(CountryExitPlanner.plan("PROXY", auto, "JP"))
         assertNull(CountryExitPlanner.plan("MISSING", auto, "US"))
+    }
+
+    @Test
+    fun customProfileValidationNormalizesAndAddsAliases() {
+        val raw = TargetCountryProfile(
+            code = " xk ",
+            name = " 我的目标 ",
+            timezone = " Asia/Tokyo ",
+            city = " 东京 ",
+            locale = " ja-JP ",
+            latitude = 35.6762,
+            longitude = 139.6503,
+            defaultCarrier = " ",
+            nodeAliases = listOf("特价节点", " Custom-Node "),
+        )
+        val profile = TargetCountryProfiles.validateCustom(raw)!!
+        assertEquals("XK", profile.code)
+        assertEquals("我的目标", profile.name)
+        assertEquals("Asia/Tokyo", profile.timezone)
+        assertEquals("东京", profile.city)
+        assertEquals("ja-JP", profile.locale)
+        assertNull(profile.defaultCarrier)
+        assertTrue(profile.nodeAliases.contains("特价节点"))
+        assertTrue(profile.nodeAliases.contains("Custom-Node"))
+        assertTrue(profile.nodeAliases.contains("XK"))
+        assertTrue(profile.nodeAliases.contains("我的目标"))
+    }
+
+    @Test
+    fun customProfileRejectsInvalidValues() {
+        val base = TargetCountryProfile(
+            code = "XK", name = "自定义", timezone = "Asia/Tokyo", city = "东京", locale = "ja-JP",
+            latitude = 35.6762, longitude = 139.6503, defaultCarrier = null, nodeAliases = emptyList(),
+        )
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(code = "X")))
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(code = "X1")))
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(timezone = "Not/AZone")))
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(locale = "not a locale")))
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(latitude = 91.0)))
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(longitude = -181.0)))
+        assertNull(TargetCountryProfiles.validateCustom(base.copy(latitude = Double.NaN)))
+    }
+
+    @Test
+    fun customProfileRoundTripsThroughJsonAndMatchesNodes() {
+        val profile = TargetCountryProfiles.validateCustom(
+            TargetCountryProfile(
+                code = "XK", name = "科索沃", timezone = "Europe/Belgrade", city = "普里什蒂纳",
+                locale = "sq-XK", latitude = 42.6629, longitude = 21.1655,
+                defaultCarrier = "IPKO", nodeAliases = listOf("科索沃节点"),
+            ),
+        )!!
+        val decoded = TargetCountryProfiles.decodeCustom(TargetCountryProfiles.encode(profile))!!
+        assertEquals(profile, decoded)
+        assertNull(TargetCountryProfiles.decodeCustom("not json"))
+        assertTrue(CountryNodeMatcher.matches("🇽🇰科索沃节点 01", decoded))
+        assertTrue(CountryNodeMatcher.matches("XK01", decoded))
+        val groups = mapOf(
+            "PROXY" to ExitGroup("PROXY", "Selector", listOf("🇽🇰科索沃节点 01"), null),
+            "🇽🇰科索沃节点 01" to ExitGroup("🇽🇰科索沃节点 01", "Vmess", emptyList(), null),
+        )
+        val plan = CountryExitPlanner.plan("PROXY", groups, decoded)!!
+        assertEquals("🇽🇰科索沃节点 01", plan.selectedNode)
     }
 }

@@ -217,13 +217,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.4.1；发布说明见 [release/RELEASE_NOTES_v0.4.1.md](../release/RELEASE_NOTES_v0.4.1.md)；验收见第 14 节。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.1>。
 
-### 7.7 v0.5.0（当前；P1 首批：自检汇总、首次引导、手动入口）
+### 7.7 v0.5.0（版本历史；P1 首批：自检汇总、首次引导、手动入口）
 
 - Release APK：`clash-vergepocket-for-android-0.5.0-release.apk`；大小 **76,691,753 字节**（约 73.1 MiB）；versionCode **7**、versionName **0.5.0**。
 - Release SHA-256：`f1d09bc490b5967e5b1c92f1bd400dd6c9a49771f2f8272aaa52226421550376`（与 `release/SHA256SUMS` 一致）。
 - `apksigner`：签名有效，证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2`：versionCode 7 / versionName 0.5.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 83 项通过（未新增测试，沿用 v0.4.1）；构建 `:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 1 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.5.0.md](../release/RELEASE_NOTES_v0.5.0.md)；验收见第 15 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.5.0>。
+
+### 7.8 v0.5.1（当前；P1 自定义目标国家档案）
+
+- Release APK：`clash-vergepocket-for-android-0.5.1-release.apk`；大小 **76,708,277 字节**（约 73.2 MiB）；versionCode **8**、versionName **0.5.1**。
+- Release SHA-256：`347158bae95f93beed9e3aa50f82dd5d6023c092eef49918aacc92ab4d317b6c`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 8 / versionName 0.5.1 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 **86 项（12 套件）**全部通过（新增 3 项自定义档案测试）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 26 秒；后续增量 1 分 15–23 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.5.1.md](../release/RELEASE_NOTES_v0.5.1.md)；验收见第 16 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.5.1>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -629,3 +637,41 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.5.0 后：强停应用/VPN、移除模拟 GPS（若活动）、恢复系统时区/自动时区与语言（若为本轮测试改动）、清理 adb reverse/推送二维码图/本地 HTTP 服务、清理 `.tmp` 快照；停 Gradle daemon、移除 `V:`，保留 `D:\dsh-gradle-home` 缓存；测试机上“来自 127.0.0.1”的合成配置按设备现状保留/删除。
 - 发布与校验：提交、tag `v0.5.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.5.0.md`）；发布前扫描无真实订阅/密钥信息。
+
+## 16. 2027-01-01 v0.5.1：P1 自定义目标国家档案
+
+### 16.1 变更
+
+- `TargetCountryProfile` 加 `@Serializable`；`TargetCountryProfiles` 新增 `CUSTOM_KEY="CUSTOM"`、`encode/decodeCustom/validateCustom`：规范化两位大写国家码、`ZoneId` 验证时区、BCP-47 风格语言标签验证、有限经纬度范围校验；空白名称/城市回退国家码；空运营商回退 null；把显示名与国家码加入 `nodeAliases` 并去重。新增 `CountryNodeMatcher.matches(node, profile)`（自定义档案按自身别名/国旗匹配）；`CountryExitPlanner.plan(..., profile)` 重载；原 countryCode 版本保留。
+- `SettingsStore`：新增 `customTargetProfile`（DataStore key `custom_target_profile`，存 JSON）与 `setCustomTargetProfile()`。
+- `RegionViewModel`：设置收集改为 `(targetCountry, customTargetProfile)` 映射，`CUSTOM` 时解码 JSON 为当前目标档案；`selectTargetCountry("CUSTOM")`、`saveCustomProfile(raw)`（校验失败 post 提示；成功保存 JSON 并设目标 `CUSTOM`）；应用目标后 `mockGpsCountry` 在自定义目标时存 `CUSTOM`（自动恢复时解码当前自定义档案）；`maybeRestoreMockGps` 支持自定义。
+- `MainViewModel.applyTargetCountryExit(profile: TargetCountryProfile)` 改用档案做节点匹配/出口规划（自定义国家码不再因 `forCode` 缺失而失败）；`RegionScreen` 对应回调改为传档案。
+- `RegionScreen.CustomTargetDialog`：`AlertDialog` + `verticalScroll` 字段（国家码、名称、时区、城市、语言、纬度、经度、运营商、别名）+ `heightIn(max=230.dp)`；打开时 `LaunchedEffect` 延迟 `clearFocus` 并尝试 `InputMethodManager.hideSoftInputFromWindow`；输入数字校验、`validateCustom` 校验，失败在对话框内提示，成功 `saveCustomProfile` 并关闭。
+- `RegionScreen` 下拉末尾新增 `CUSTOM · 自定义目标国家`；选择自定义打开对话框；当前为自定义时下拉显示 `自定义 · 名称（CODE）`；`exitMatches` 使用自定义档案 matcher。
+- 版本 versionCode 7→8、versionName 0.5.0→0.5.1；README、ACC 7.8/16、ROADMAP、`release/RELEASE_NOTES_v0.5.1.md`、`release/SHA256SUMS` 更新。
+
+### 16.2 自动化测试与构建
+
+- 单测 12 套件 **86 项，0 失败/错误/跳过**；`TargetCountryProfilesTest` 新增 3 项：
+  - `customProfileValidationNormalizesAndAddsAliases`：代码/名称/时区/城市/语言 trim、大写、空运营商为 null、别名包含自定义别名+显示名+国家码；
+  - `customProfileRejectsInvalidValues`：代码 1 位或含数字、无效时区、非法 locale、纬度 91、经度 -181、NaN 均返回 null；
+  - `customProfileRoundTripsThroughJsonAndMatchesNodes`：`encode`→`decodeCustom` 相等、非法 JSON 为 null、国旗/`XK01` 匹配、自定义档案驱动 `CountryExitPlanner` 出口计划。
+- 构建最终成功；APK **76,708,277 字节**、SHA-256 `347158bae95f93beed9e3aa50f82dd5d6023c092eef49918aacc92ab4d317b6c`；`apksigner` 证书与旧版一致；`aapt2` versionCode 8 / versionName 0.5.1。中间候选哈希（d97e…/ef49…/4619…）不发布；最终为 347158…。
+- 构建说明：首次 v0.5.1 构建 2 分 26 秒成功；随后为修复对话框键盘遮挡多次增量重建（1 分 15–23 秒）。
+
+### 16.3 真机验证（Xiaomi 13 Ultra / Android 16 / HyperOS 3.0）
+
+- 安装最终 versionCode 8 成功；应用数据保留自定义档案（之前保存的 US 自定义）。进入解锁页顶部，打开目标国家下拉（键盘导航 29 次+ENTER 选择 `CUSTOM`），弹出“自定义目标国家档案”，字段预填 US 档案（US / 美国 / America/New_York / 纽约 / en-US / 40.7128 / -74.006 / 别名列表）。
+- **键盘遮挡问题**：初始 430dp 高度时，AlertDialog 自动聚焦首字段弹出 IME，按钮 y≈1526–1579 被键盘覆盖；`input tap` 落在键盘上，甚至将代码字段误改为“多U”触发校验失败（错误文本在滚动区底部不可见）。尝试 `clearFocus`/`InputMethodManager.hide` 后 `mInputShown` 仍为 true；最终将滚动区 `heightIn(max=230.dp)`，对话框变短，按钮位于 y≈1164–1217（键盘上方）。在 `mInputShown=true` 时点击保存成功：对话框关闭，目标行显示 `自定义 · 美国（US）`；`am force-stop` 重启后仍显示 `自定义 · 美国（US）`（JSON 持久化）。
+- **未在本轮逐项实测**：自定义国家码/经纬度/时区等非内置值点击“应用目标国家”后的系统同步（SIM CarrierConfig、时区、TikTok 语言、模拟 GPS 坐标、出口节点匹配）——逻辑由 `validateCustom`/matcher/planner 单测与共用同步代码覆盖，但真机仅验证了自定义档案的创建/保存/持久化与预填 US 档案。实体相机扫码与“附近”推荐边界同前。
+- 测试机外部自动化仍活跃：本轮曾重置目标为 US 等；结果取自上述实测时刻。
+
+### 16.4 未验证 / 已知限制
+
+- 自定义国家码不验证真实 ISO 归属；SIM CarrierConfig/OEM 支持差异仍存；自定义节点别名仍只是名称匹配，不证明真实出口；自定义档案不会自动修改系统，需再点“应用目标国家”；系统语言仍手动；i18n/系统语言自动化/provider 健壮性与 P2 待做。
+- 对话框自动弹出 IME 仍存在（`mInputShown` 在打开后为 true），但按钮已移到键盘上方可点；用户滚动字段列表填写其余字段即可。
+
+### 16.5 收尾
+
+- 发布 v0.5.1：提交、tag `v0.5.1`、GitHub Release（APK+SHA256SUMS+notes）；CI 触发（Android CI 与 release workflow）。
+- 验证后：强停应用/VPN、移除模拟 GPS 提供者、恢复系统时区/自动时区、清理临时快照/adb reverse/本地测试文件；停 Gradle daemon、移除 `V:`；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK。

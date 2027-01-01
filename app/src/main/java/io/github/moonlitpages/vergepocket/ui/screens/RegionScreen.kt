@@ -7,6 +7,7 @@ import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -17,13 +18,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -66,6 +73,8 @@ import io.github.moonlitpages.vergepocket.region.adbAccessLabel
 import io.github.moonlitpages.vergepocket.region.data.CountryNodeMatcher
 import io.github.moonlitpages.vergepocket.region.data.CountryPresets
 import io.github.moonlitpages.vergepocket.region.data.PresetCarriers
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.region.model.SimCardInfo
 import io.github.moonlitpages.vergepocket.region.operationLabel
 import io.github.moonlitpages.vergepocket.region.privilegedErrorLabel
@@ -153,7 +162,7 @@ fun RegionScreen(
                 region = region,
                 state = state,
                 activeConfig = activeConfig,
-                onApplyToVpn = { code -> mainVm.applyTargetCountryExit(code) },
+                onApplyToVpn = { profile -> mainVm.applyTargetCountryExit(profile) },
                 onProbeExit = { mainVm.probeExitCountry() },
                 onRecheck = {
                     vm.refreshConsistency()
@@ -222,7 +231,7 @@ private fun TargetCountryCard(
     region: RegionUiState,
     state: UiState,
     activeConfig: ClashConfig?,
-    onApplyToVpn: (String) -> Unit,
+    onApplyToVpn: (TargetCountryProfile) -> Unit,
     onProbeExit: () -> Unit,
     onRecheck: () -> Unit,
 ) {
@@ -230,11 +239,18 @@ private fun TargetCountryCard(
     val profile = region.targetProfile
     val consistency = region.consistency
     val apps = consistency.tiktokApps
-    val options = CountryPresets.countries.map { "${it.code} · ${it.name}" }
-    val selectedText = profile?.let { "${it.code} · ${it.name}" }.orEmpty()
+    val options = CountryPresets.countries.map { "${it.code} · ${it.name}" } +
+        "${TargetCountryProfiles.CUSTOM_KEY} · 自定义目标国家"
+    val customSelected = region.targetCountry == TargetCountryProfiles.CUSTOM_KEY
+    val selectedText = if (customSelected && profile != null) {
+        "自定义 · ${profile.name}（${profile.code}）"
+    } else {
+        profile?.let { "${it.code} · ${it.name}" }.orEmpty()
+    }
+    var showCustomDialog by remember { mutableStateOf(false) }
     val groupName = activeConfig?.let { TikTokRules.targetGroup(it) }
     val exitNode = state.groups.firstOrNull { it.name == groupName }?.selected
-    val exitMatches = profile != null && exitNode != null && CountryNodeMatcher.matches(exitNode, profile.code)
+    val exitMatches = profile != null && exitNode != null && CountryNodeMatcher.matches(exitNode, profile)
 
     VergeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,8 +274,21 @@ private fun TargetCountryCard(
             value = selectedText,
             options = options,
             enabled = !region.syncingTarget,
-            onSelected = { selected -> vm.selectTargetCountry(selected.substringBefore(" · ")) },
+            onSelected = { selected ->
+                val code = selected.substringBefore(" · ")
+                if (code == TargetCountryProfiles.CUSTOM_KEY) showCustomDialog = true else vm.selectTargetCountry(code)
+            },
         )
+        if (showCustomDialog) {
+            CustomTargetDialog(
+                initialProfile = profile,
+                onDismiss = { showCustomDialog = false },
+                onSave = { custom ->
+                    vm.saveCustomProfile(custom)
+                    showCustomDialog = false
+                },
+            )
+        }
         if (profile == null) {
             Spacer(Modifier.height(8.dp))
             NoticeCard("尚未选择目标国家。选择并“应用”后，本页会逐项显示当前值与目标值。")
@@ -415,7 +444,7 @@ private fun TargetCountryCard(
             Button(
                 onClick = {
                     vm.applyTargetCountry()
-                    onApplyToVpn(profile.code)
+                    onApplyToVpn(profile)
                 },
                 enabled = !region.syncingTarget,
                 modifier = Modifier.fillMaxWidth(),
@@ -492,6 +521,150 @@ private fun TargetCountryCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun CustomTargetDialog(
+    initialProfile: TargetCountryProfile?,
+    onDismiss: () -> Unit,
+    onSave: (TargetCountryProfile) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val view = LocalView.current
+    val imm = remember(view) {
+        view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+    }
+    LaunchedEffect(Unit) {
+        // AlertDialog auto-focuses the first text field, which opens the IME
+        // and hides the confirm/cancel row. Clear focus shortly after layout.
+        kotlinx.coroutines.delay(300)
+        focusManager.clearFocus(force = true)
+        imm.hideSoftInputFromWindow(view.windowToken, 0)
+    }
+    var code by remember { mutableStateOf(initialProfile?.code ?: "US") }
+    var name by remember { mutableStateOf(initialProfile?.name ?: "自定义目标") }
+    var timezone by remember { mutableStateOf(initialProfile?.timezone ?: "Asia/Tokyo") }
+    var city by remember { mutableStateOf(initialProfile?.city ?: "东京") }
+    var locale by remember { mutableStateOf(initialProfile?.locale ?: "ja-JP") }
+    var latitude by remember { mutableStateOf(initialProfile?.latitude?.toString() ?: "35.6762") }
+    var longitude by remember { mutableStateOf(initialProfile?.longitude?.toString() ?: "139.6503") }
+    var carrier by remember { mutableStateOf(initialProfile?.defaultCarrier ?: "") }
+    var aliases by remember { mutableStateOf(initialProfile?.nodeAliases?.joinToString(", ") ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("自定义目标国家档案") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(max = 230.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { value -> code = value.filter { it.isLetter() }.uppercase().take(2); error = null },
+                    label = { Text("国家码（ISO 3166-1 alpha-2）") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { value -> name = value.take(40); error = null },
+                    label = { Text("显示名") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = timezone,
+                    onValueChange = { value -> timezone = value.take(64); error = null },
+                    label = { Text("时区（IANA，如 Asia/Tokyo）") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { value -> city = value.take(40); error = null },
+                    label = { Text("参考城市") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = locale,
+                    onValueChange = { value -> locale = value.take(24); error = null },
+                    label = { Text("TikTok 应用语言/地区（如 ja-JP）") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = latitude,
+                    onValueChange = { value -> latitude = value.take(20); error = null },
+                    label = { Text("纬度（-90 .. 90）") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = longitude,
+                    onValueChange = { value -> longitude = value.take(20); error = null },
+                    label = { Text("经度（-180 .. 180）") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = carrier,
+                    onValueChange = { value -> carrier = value.take(48); error = null },
+                    label = { Text("默认运营商名（可空；仅写国家码）") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                OutlinedTextField(
+                    value = aliases,
+                    onValueChange = { value -> aliases = value.take(300); error = null },
+                    label = { Text("节点名别名（逗号分隔，可空）") },
+                    singleLine = false,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                Text(
+                    "国家码/名称/别名用于 SIM 覆盖与节点名匹配；不包含任何订阅凭据。保存后会切换为自定义目标，仍需点“应用目标国家”才会修改系统。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                error?.let { message ->
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val lat = latitude.trim().toDoubleOrNull()
+                val lon = longitude.trim().toDoubleOrNull()
+                if (lat == null || lon == null) {
+                    error = "纬度/经度必须是数字"
+                } else {
+                    val candidate = TargetCountryProfile(
+                        code = code.trim().uppercase(),
+                        name = name.trim(),
+                        timezone = timezone.trim(),
+                        city = city.trim(),
+                        locale = locale.trim(),
+                        latitude = lat,
+                        longitude = lon,
+                        defaultCarrier = carrier.trim().takeIf { it.isNotEmpty() },
+                        nodeAliases = aliases.split(',', '，').map { it.trim() }.filter { it.isNotBlank() },
+                    )
+                    val normalized = TargetCountryProfiles.validateCustom(candidate)
+                    if (normalized == null) {
+                        error = "请检查：国家码 2 个字母、有效 IANA 时区、语言标签（如 ja-JP）、纬度 -90..90、经度 -180..180"
+                    } else {
+                        onSave(normalized)
+                    }
+                }
+            }) { Text("保存并设为目标") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
 }
 
 @Composable

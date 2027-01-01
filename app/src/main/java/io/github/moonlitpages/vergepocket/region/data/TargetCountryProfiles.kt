@@ -1,5 +1,11 @@
 package io.github.moonlitpages.vergepocket.region.data
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.ZoneId
+import java.util.Locale
+
 /**
  * One deterministic "target country" profile used by the location-consistency
  * assistant. Values are intentionally static and public: timezone, TikTok app
@@ -7,6 +13,7 @@ package io.github.moonlitpages.vergepocket.region.data
  * present in [PresetCarriers]. They are hints for consistent signals, not a
  * claim that TikTok will accept the device or recommend local videos.
  */
+@Serializable
 data class TargetCountryProfile(
     val code: String,
     val name: String,
@@ -21,6 +28,11 @@ data class TargetCountryProfile(
 
 /** Profiles cover exactly the countries offered by the SIM override UI. */
 object TargetCountryProfiles {
+    const val CUSTOM_KEY = "CUSTOM"
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val codePattern = Regex("^[A-Z]{2}$")
+    private val localePattern = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+
     private data class Raw(
         val code: String,
         val timezone: String,
@@ -84,6 +96,47 @@ object TargetCountryProfiles {
 
     fun forCode(code: String): TargetCountryProfile? = byCode[code.trim().uppercase()]
 
+    fun encode(profile: TargetCountryProfile): String = json.encodeToString(profile)
+
+    fun decodeCustom(text: String): TargetCountryProfile? {
+        if (text.isBlank()) return null
+        return runCatching {
+            validateCustom(json.decodeFromString<TargetCountryProfile>(text))
+        }.getOrNull()
+    }
+
+    /**
+     * Normalizes and validates a user-authored profile. Country code must be
+     * two ASCII letters, timezone a valid IANA id, locale a BCP-47-like tag,
+     * coordinates finite in range. The user's name/code are added as aliases.
+     */
+    fun validateCustom(raw: TargetCountryProfile): TargetCountryProfile? {
+        val code = raw.code.trim().uppercase()
+        if (!codePattern.matches(code)) return null
+        val timezone = raw.timezone.trim()
+        if (timezone.isEmpty() || runCatching { ZoneId.of(timezone) }.isFailure) return null
+        val locale = raw.locale.trim()
+        if (!localePattern.matches(locale) || Locale.forLanguageTag(locale).language.isBlank()) return null
+        if (!raw.latitude.isFinite() || raw.latitude !in -90.0..90.0) return null
+        if (!raw.longitude.isFinite() || raw.longitude !in -180.0..180.0) return null
+        val name = raw.name.trim().ifBlank { code }
+        val city = raw.city.trim().ifBlank { code }
+        val carrier = raw.defaultCarrier?.trim()?.takeIf { it.isNotEmpty() }
+        val aliases = (raw.nodeAliases + name + code)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        return raw.copy(
+            code = code,
+            name = name,
+            timezone = timezone,
+            city = city,
+            locale = locale,
+            defaultCarrier = carrier,
+            nodeAliases = aliases,
+        )
+    }
+
     /** Two-letter flag emoji for a country code, or an empty string. */
     fun flagOf(code: String): String {
         val upper = code.trim().uppercase()
@@ -101,8 +154,7 @@ object TargetCountryProfiles {
  * by the subscription provider and never guarantee the real exit location.
  */
 object CountryNodeMatcher {
-    fun matches(nodeName: String, countryCode: String): Boolean {
-        val profile = TargetCountryProfiles.forCode(countryCode) ?: return false
+    fun matches(nodeName: String, profile: TargetCountryProfile): Boolean {
         val flag = TargetCountryProfiles.flagOf(profile.code)
         if (flag.isNotEmpty() && nodeName.contains(flag)) return true
         val lower = nodeName.lowercase()
@@ -110,13 +162,16 @@ object CountryNodeMatcher {
             val needle = alias.trim().lowercase()
             if (needle.isEmpty()) return@any false
             if (needle.all { it.code < 128 }) {
-                // Avoid matching "US" inside "Russia" while still accepting
-                // node codes such as "US01" or "US-01".
                 Regex("(?<![a-z])" + Regex.escape(needle) + "(?![a-z])").containsMatchIn(lower)
             } else {
                 lower.contains(needle)
             }
         }
+    }
+
+    fun matches(nodeName: String, countryCode: String): Boolean {
+        val profile = TargetCountryProfiles.forCode(countryCode) ?: return false
+        return matches(nodeName, profile)
     }
 
     fun candidates(nodeNames: List<String>, countryCode: String): List<String> =
@@ -147,12 +202,18 @@ object CountryExitPlanner {
         targetGroupName: String,
         groups: Map<String, ExitGroup>,
         countryCode: String,
+    ): ExitPlan? = TargetCountryProfiles.forCode(countryCode)?.let { plan(targetGroupName, groups, it) }
+
+    fun plan(
+        targetGroupName: String,
+        groups: Map<String, ExitGroup>,
+        profile: TargetCountryProfile,
     ): ExitPlan? {
         val root = groups[targetGroupName] ?: return null
         if (root.type != SELECTOR_TYPE) return null
         fun isGroup(name: String): Boolean = groups[name]?.members?.isNotEmpty() == true
         fun matchingLeaves(group: ExitGroup): List<String> =
-            group.members.filter { !isGroup(it) && CountryNodeMatcher.matches(it, countryCode) }
+            group.members.filter { !isGroup(it) && CountryNodeMatcher.matches(it, profile) }
 
         matchingLeaves(root).firstOrNull()?.let { leaf ->
             return ExitPlan(listOf(ExitSwitch(root.name, leaf)), leaf)

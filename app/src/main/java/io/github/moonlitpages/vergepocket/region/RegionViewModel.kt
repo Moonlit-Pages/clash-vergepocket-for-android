@@ -63,13 +63,18 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             app.container.settingsStore.settings
-                .map { it.targetCountry }
+                .map { it.targetCountry to it.customTargetProfile }
                 .distinctUntilChanged()
-                .collect { code ->
+                .collect { (code, customJson) ->
+                    val profile = if (code == TargetCountryProfiles.CUSTOM_KEY) {
+                        TargetCountryProfiles.decodeCustom(customJson)
+                    } else {
+                        TargetCountryProfiles.forCode(code)
+                    }
                     _ui.update {
                         it.copy(
                             targetCountry = code,
-                            targetProfile = TargetCountryProfiles.forCode(code),
+                            targetProfile = profile,
                         )
                     }
                     refreshConsistency()
@@ -153,12 +158,51 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     // ---------------------------------------------------------------------
 
     fun selectTargetCountry(code: String) {
+        if (code == TargetCountryProfiles.CUSTOM_KEY) {
+            viewModelScope.launch {
+                val settings = app.container.settingsStore.settings.first()
+                val profile = TargetCountryProfiles.decodeCustom(settings.customTargetProfile) ?: run {
+                    post("请先编辑自定义目标档案")
+                    return@launch
+                }
+                app.container.settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
+                _ui.update {
+                    it.copy(
+                        targetCountry = TargetCountryProfiles.CUSTOM_KEY,
+                        targetProfile = profile,
+                        syncReport = null,
+                    )
+                }
+                refreshConsistency()
+            }
+            return
+        }
         val profile = TargetCountryProfiles.forCode(code) ?: return
         viewModelScope.launch {
             app.container.settingsStore.setTargetCountry(profile.code)
             _ui.update {
                 it.copy(
                     targetCountry = profile.code,
+                    targetProfile = profile,
+                    syncReport = null,
+                )
+            }
+            refreshConsistency()
+        }
+    }
+
+    /** Validates and saves a user-authored target profile, then selects it. */
+    fun saveCustomProfile(raw: TargetCountryProfile) {
+        val profile = TargetCountryProfiles.validateCustom(raw) ?: run {
+            post("自定义档案无效：国家码需两位字母、时区需有效 IANA（如 Asia/Tokyo）、语言标签如 ja-JP、纬度 -90..90、经度 -180..180")
+            return
+        }
+        viewModelScope.launch {
+            app.container.settingsStore.setCustomTargetProfile(TargetCountryProfiles.encode(profile))
+            app.container.settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
+            _ui.update {
+                it.copy(
+                    targetCountry = TargetCountryProfiles.CUSTOM_KEY,
                     targetProfile = profile,
                     syncReport = null,
                 )
@@ -200,7 +244,14 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             if (_ui.value.snapshot?.running == true) {
                 val gpsApplied = withContext(Dispatchers.IO) { detectMockGps() == true }
                 withContext(Dispatchers.IO) {
-                    app.container.settingsStore.setMockGpsCountry(if (gpsApplied) profile.code else "")
+                    val stored = if (!gpsApplied) {
+                        ""
+                    } else if (_ui.value.targetCountry == TargetCountryProfiles.CUSTOM_KEY) {
+                        TargetCountryProfiles.CUSTOM_KEY
+                    } else {
+                        profile.code
+                    }
+                    app.container.settingsStore.setMockGpsCountry(stored)
                 }
                 mockRestoreChecked = true
             }
@@ -359,11 +410,16 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         if (mockRestoreChecked) return
         if (_ui.value.snapshot?.running != true) return
         mockRestoreChecked = true
-        val desired = withContext(Dispatchers.IO) {
-            runCatching { app.container.settingsStore.settings.first().mockGpsCountry }.getOrDefault("")
-        }
+        val settings = withContext(Dispatchers.IO) {
+            runCatching { app.container.settingsStore.settings.first() }.getOrNull()
+        } ?: return
+        val desired = settings.mockGpsCountry
         if (desired.isBlank()) return
-        val profile = TargetCountryProfiles.forCode(desired) ?: return
+        val profile = if (desired == TargetCountryProfiles.CUSTOM_KEY) {
+            TargetCountryProfiles.decodeCustom(settings.customTargetProfile)
+        } else {
+            TargetCountryProfiles.forCode(desired)
+        } ?: return
         if (ensureBridge() != null) {
             mockRestoreChecked = false
             return

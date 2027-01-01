@@ -26,6 +26,8 @@ data class AppSettings(
     val mockGpsCountry: String = "",
     /** Whether the user dismissed the first-run setup guide. */
     val onboardingDone: Boolean = false,
+    /** JSON of a user-authored TargetCountryProfile; used when targetCountry == CUSTOM. */
+    val customTargetProfile: String = "",
 )
 
 class SettingsStore(context: Context) {
@@ -41,6 +43,7 @@ class SettingsStore(context: Context) {
             targetCountry = prefs[TARGET_COUNTRY] ?: "",
             mockGpsCountry = prefs[MOCK_GPS_COUNTRY] ?: "",
             onboardingDone = prefs[ONBOARDING_DONE] ?: false,
+            customTargetProfile = prefs[CUSTOM_TARGET_PROFILE] ?: "",
         )
     }
 
@@ -75,6 +78,10 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[ONBOARDING_DONE] = done }
     }
 
+    suspend fun setCustomTargetProfile(json: String) {
+        appContext.dataStore.edit { it[CUSTOM_TARGET_PROFILE] = json }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -84,5 +91,6 @@ class SettingsStore(context: Context) {
         private val TARGET_COUNTRY = stringPreferencesKey("target_country")
         private val MOCK_GPS_COUNTRY = stringPreferencesKey("mock_gps_country")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        private val CUSTOM_TARGET_PROFILE = stringPreferencesKey("custom_target_profile")
     }
 }

@@ -198,7 +198,7 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.3.0；发布说明见 [release/RELEASE_NOTES_v0.3.0.md](../release/RELEASE_NOTES_v0.3.0.md)。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.3.0>。
 
-### 7.5 v0.4.0（当前；目标国家定位一致性 + 二维码订阅导入）
+### 7.5 v0.4.0（版本历史；目标国家定位一致性 + 二维码订阅导入）
 
 - Release APK：`clash-vergepocket-for-android-0.4.0-release.apk`；大小 **76,669,777 字节**（约 73.1 MiB）；versionCode **5**、versionName **0.4.0**、applicationId `io.github.moonlitpages.vergepocket`；application label `Clash Vergepocket for Android`。
 - Release SHA-256：`2ffc2bf5bb22416c960283d4c8d65d1851cb54e25e6d001e756844808538d27b`（与 `release/SHA256SUMS` 一致）。
@@ -207,6 +207,15 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 内置 geodata 未变：APK 内 `country.mmdb` 7,671,268、`geoip.dat` 16,876,236、`geosite.dat` 4,410,457 字节，SHA-256 与 MetaCubeX `meta-rules-dat`（`latest`，published 2027-01-01T03:01:44Z）一致（Python `zipfile` 校验通过）。
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.4.0；发布说明见 [release/RELEASE_NOTES_v0.4.0.md](../release/RELEASE_NOTES_v0.4.0.md)；目标国家逐维度改动清单 [TARGET_COUNTRY.md](TARGET_COUNTRY.md)；后续计划 [ROADMAP.md](ROADMAP.md)。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.0>。
+
+### 7.6 v0.4.1（当前；P0 稳定性与验证）
+
+- Release APK：`clash-vergepocket-for-android-0.4.1-release.apk`；大小 **76,685,265 字节**（约 73.1 MiB）；versionCode **6**、versionName **0.4.1**、applicationId `io.github.moonlitpages.vergepocket`。
+- Release SHA-256：`e85cdadb0c17e19f9098ff48770eff53237b35abe58842582e1fe36704f8284c`（与 `release/SHA256SUMS` 一致）。
+- `apksigner verify --print-certs`：`Verifies`；证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（与 v0.2.1/v0.3.0/v0.4.0 相同，可覆盖升级）。
+- `aapt2 dump badging`：`compileSdk=36`、`targetSdk=35`、`minSdk=26`、versionCode 6、versionName `0.4.1`；沿用 `CAMERA` 权限、`uses-feature camera required=false` 与 TikTok `<queries>`；本版无新增运行时权限。
+- 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.4.1；发布说明见 [release/RELEASE_NOTES_v0.4.1.md](../release/RELEASE_NOTES_v0.4.1.md)；验收见第 14 节。
+- Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.1>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -503,3 +512,80 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 发布：`main` 提交、tag `v0.4.0`、GitHub Release（APK + `SHA256SUMS` + `RELEASE_NOTES_v0.4.0.md`）；发布前检查 diff/敏感模式，确认仓库与 APK 不含真实订阅 URL、API Key、签名密钥。
 - 验证后实际收尾（2027-01-01 约 19:40）：通过 shell 移除 `gps`/`network` 模拟提供者（`provider [mock]` 计数回到 0）、`appops set 2000 android:mock_location default`；恢复 `persist.sys.timezone=Asia/Shanghai`、`auto_time_zone=1`；强停 VergePocket 后 `appPid` 为空、`VPN CONNECTED` 无、`7890` 无监听；Gradle daemon 已停、`V:` 映射已移除，保留 `D:\dsh-gradle-home` 依赖缓存以便复现。清理了 39 个临时 UI 快照/扫码截图（扫码截图含相机现场画面，故只作为临时文件，未提交发布）。
 - 清空 TikTok 应用语言覆盖未能在收尾时执行：外部自动化在此时已卸载 `com.zhiliaoapp.musically`（`pm` 报 `Unknown package … for userId 0`，此时用 `cmd locale` 也为同一提示）；同时 SIM1 覆盖被外部自动化再次改写为 `us`。本轮应用验证阶段数据（JP `ja-JP` 等）取自卸载前的实测输出；发布物本身不含任何手机状态。设备最终状态以收尾时再次核对为准，外部自动化仍可能继续改变 SIM/应用。
+
+## 14. 2027-01-01 v0.4.1：P0 稳定性与验证
+
+### 14.1 变更
+
+- **7890 监听残留修复**（`engine/MihomoEngine.kt`）：阅读 `libmihomo-android v0.3.23` 与 mihomo v1.19.36 源码确认：`stopListener` → `handleStopListener` → `listener.Cleanup()` 只关闭 TUN listener；mihomo 的混合端口 `mixedListener` 只在 `isRunning=true` 的 `updateListeners()` 中通过 `ReCreateMixed(0)` 关闭。最终 `stopTun()`：`actionBlocking("startListener")`（2.5s）→ `actionBlocking("updateConfig", "{\"mixed-port\":0}")`（2.5s）→ `actionBlocking("stopListener")`（2.5s）→ `Clash.stopTun()`；每步独立 `runCatching`。`actionBlocking` 增加超时参数。停止后下次 `startSession` 重新写配置并 quickSetup 恢复 mixed-port。
+- **模拟 GPS 重启自动恢复**：`SettingsStore.mockGpsCountry`（DataStore key `mock_gps_country`）；`applyTargetCountry` 成功后以实际 `detectMockGps()` 结果写入国家码；`removeMockGps` 清空；`RegionViewModel.maybeRestoreMockGps()` 在解锁页 ON_RESUME 或快照由未运行→运行、且提供者丢失时，只执行 `syncLocationAndGps(profile, snapshot)`（不改时区/SIM/TikTok 语言/权限），并用 `mockRestoreChecked` 防止同次进入重复尝试；失败/服务不可用可在下次重试；结果追加“已自动恢复模拟 GPS（目标 XX · 城市）”。
+- **真实出口 IP 校验**：`core/ExitCountryProbe.kt`（经 localhost mixed-port 的 OkHttp 代理请求 `https://www.cloudflare.com/cdn-cgi/trace` → `https://ipinfo.io/json`，解析 IP/国家，`source` 字段）；`MainViewModel.probeExitCountry()`（读取当前配置 `mixed-port`，`ExitProbeState` 写入 `UiState`，VPN 停止清空结果）；`RegionScreen` 增加“出口 IP”行与“验证出口国家（经当前 VPN 出口）”按钮；仅点击触发，不写日志、不带订阅信息；4 项单测覆盖解析。
+- **相册二维码与确认框**：`core/QrImageDecoder.kt`（ZXing 3.4.1 `RGBLuminanceSource` + `HybridBinarizer` + `MultiFormatReader`，TRY_HARDER，支持反色；3 项单测）；`ProfilesScreen` 新增“从相册选择二维码图片”（`GetContent("image/*")`，最长边 1600px 后读像素解码，IO 线程）与 `qrDraft` 确认对话框（仅显示来源主机、可选 QR name；按钮“取消/下载并导入”）；相机扫码与相册共用 `handleQrText`→`SubscriptionQr.parse`；点确认后调用原 `importFromUrl`。
+- **CI/发布工作流**：`.github/workflows/android.yml`（push main/PR：checkout、Temurin 21、setup-android、SDK 36/Build-Tools 36.0.0/NDK 29.0.13113456/CMake 3.31.6、Gradle 8.14.3、`:app:testDebugUnitTest :app:assembleDebug`、上传测试报告）；`.github/workflows/release.yml`（release published 或 workflow_dispatch：读取 `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD`/`KEY_PASSWORD`/`KEY_ALIAS`，写 `release.jks`/`keystore.properties`，`:app:testDebugUnitTest :app:assembleRelease`，重命名 APK、生成 SHA256SUMS、`gh release upload`）。本机未实际运行 Actions（需推送后验证；release 需配置 secrets（缺失时 warning 并跳过））。
+- **版本**：versionCode 5→6，versionName 0.4.0→0.4.1。
+- 文档/发布说明与校验值：`README.md`、本文件 7.6/14、`docs/ROADMAP.md`、`release/RELEASE_NOTES_v0.4.1.md`、`release/SHA256SUMS`。
+
+### 14.2 自动化测试与构建
+
+- 单测：**12 个套件 83 项，0 失败、0 错误、0 跳过**。新增：`ExitCountryProbeTest` 4（Cloudflare trace 解析、缺国家拒绝、ipinfo JSON 解析、无效响应拒绝）、`QrImageDecoderTest` 3（生成的 QR 像素解码、反色 QR 解码、空白/非法像素返回 null）；其余为 v0.4.0 既有 76 项。
+- 构建：首次 `:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 10 秒）；随后 7890 二次修复后增量重建成功（1 分 11 秒）；最终 APK 76,685,265 字节、SHA-256 `e85cdadb0c17e19f9098ff48770eff53237b35abe58842582e1fe36704f8284c`、versionCode 6/0.4.1；`apksigner` 证书与旧版相同。geodata 文件未改。
+- 说明：第一次 7890 修复候选（APK 76,685,133 字节，仅 `stopListener`）在真机 10 次循环中停止后端口仍为 1 → 定位 `Cleanup()` 不关闭 mixedListener，改为 `updateConfig mixed-port=0` 后重建复测通过；该中间哈希不发布。
+
+### 14.3 真机验证（Xiaomi 13 Ultra，Android 16 / HyperOS 3.0；测试机外部自动化仍活跃）
+
+**（1）7890 监听残留（最终包）**
+
+- 初始：VPN 已连接、7890 监听计数 1。
+- 循环 10 次：点首页“停止代理” → 等 2.5 秒 → 检查 `dumpsys connectivity` 与 `ss -ltn`；再点“启动代理” → 等 4.5 秒检查。
+- 结果：**10/10 次停止后 VPN=False、7890 计数 0；10/10 次启动后 VPN=True、7890 计数 ≥1**（每轮均 `start(vpn=True, port=1)`）。
+- 依据：mihomo v1.19.36 `listener/listener.go` 中 `ReCreateMixed` 在地址不同（port 0 得到 `127.0.0.1:0`）时先 `mixedListener.Close()`、`mixedUDPLister.Close()` 再因 `portIsZero` 返回；`updateConfig {"mixed-port":0}` 经 `patchGeneral` 末尾 `updateListeners()` 触发。
+
+**（2）真实出口 IP 校验**
+
+- 状态：VPN 已连接；目标国家为 US（外部自动化已设置），`Proxy → 🇺🇸美国01- Netflix丨OpenAI`；点击“验证出口国家（经当前 VPN 出口）”。
+- 约 12 秒后界面：“出口 IP 与目标一致；当前：23.247.137.197 · US · 来源 cloudflare”；消息提示出口 IP/国家。**出口实际位于美国**（Cloudflare 返回 US）。该 IP 为 VPN 出口公共地址，非订阅/账号信息；未写入仓库数据文件。
+
+**（3）模拟 GPS 自动恢复**
+
+- 前提：特权服务运行（启动后进程 `vergepocket_shizuku_server`，步骤 1 显示“运行中”、ADB 授权可用）；点击“应用目标国家”记录 US 目标。
+- 同步结果：US 目标报告完整成功：`SIM SIM1 → US · AT&T`、`时区 → America/New_York（已关闭自动时区…）`、`com.ss.android.ugc.trill 应用语言 → en-US`、定位权限已授予、系统定位开、模拟 GPS 40.7128, -74.006（纽约；gps + network 测试提供者；重启后在特权服务可用时打开解锁页会自动恢复）；`gps provider [mock]` last location `40.712800,-74.006000 mock`（hAcc 30），`network provider [mock]` 同名坐标（hAcc 50）。
+- 模拟重启丢失：adb `cmd location providers remove-test-provider gps/network` → “provider [mock]”计数 0。
+- 切到首页再回解锁页（不重开应用进程）：约 9 秒后 `provider [mock]` 计数 **2**，`network provider [mock]` last location `40.712800,-74.006000 mock`；同步结果文本追加 **“已自动恢复模拟 GPS（目标 US · 纽约）”** 与 GPS 步骤。仅 GPS 恢复，未执行时区/SIM/语言步骤。
+
+**（4）相册二维码导入（合成订阅，不涉及真实订阅）**
+
+- 准备：本地临时 HTTP 服务 `127.0.0.1:18080` 提供合成 Clash YAML（`Synthetic-Node` ss 占位 + `PROXY` select + `MATCH,PROXY`）；`qrcode` 生成 `http://127.0.0.1:18080/sub` 二维码 PNG，adb push 到 `/sdcard/Pictures/vp_p0_qr.png` 并广播媒体扫描；`adb reverse tcp:18080 tcp:18080`。
+- 配置页按钮“从相册选择二维码图片”打开系统照片选择器（`com.android.photopicker`）；选首张照片后返回应用，弹出确认框：
+  `从二维码导入订阅？` / `将下载并校验订阅；来源主机：127.0.0.1` / `地址可能包含访问令牌，只保存在本机，不写入日志或发布文件。`
+  点“下载并导入”：
+  - 本地服务器日志 `127.0.0.1 - - [...] "GET /sub HTTP/1.1" 200 -`；
+  - 配置列表新增「导入的配置 / 来自 127.0.0.1」；打开详情显示 `订阅`、`校验：通过，0 条提示`；
+  - 原“当前”配置未被切换（仍为原 57 节点配置）。
+- 备注：新配置名显示为“导入的配置”（应用清理空名默认），来源主机 127.0.0.1；测试配置保留在测试机；测试用二维码与本地 HTTP 服务已停止/删除设备图片（服务进程已 kill、adb reverse 已移除）。
+- 纯解码由 3 项单测覆盖；**实体二维码用相机对准镜头解码仍未在真机完成**（相机入口/权限/预览在 v0.4.0 已检查）。
+
+**（5）TikTok 视频流观察**
+
+- 测试机 TikTok 包 `com.ss.android.ugc.trill`（支持列表内）。启动（monkey）后前台为 `com.ss.android.ugc.trill/com.ss.android.ugc.aweme.splash.SplashActivity`；等待 8 秒，UI 出现视频流控件：`aliceeee profile`、`Like video. 1,307 likes`、`Read or add comments. 25 comments`、`Share video. 10 shares`、`Sound: 原声 - aliceeee by aliceeee`、`Los Angeles Los Angeles`、底部 `Following / For You / Home / Friends / Profile`。
+- 3 秒间隔两次截屏文件不同（1,548,411 vs 773,822 字节）；`dumpsys media_session` 存在 `uid=10281 packages=com.ss.android.ugc.trill`；可确认视频流已加载且画面在变化。
+- **边界**：该客户端没有 Nearby/附近标签；不能证明“目标国家附近推荐”，也未确认账号地区/登录态；账号名与画面内容属于测试机现有 TikTok 数据，不写入仓库。P0 的“附近推荐”仍待验证；For You 视频流可打开已记录。
+
+**（6）本轮发现/过程**
+
+- 第一次 7890 候选只调用 stopListener → 10 次循环停止后端口仍为 1（0/10）；确认根因后改为 updateConfig mixed-port=0，最终包 10/10 通过。
+- 测试机外部自动化反复干预：把目标切到 US/TW、修改系统时区/语言/SIM、启动/停止 VPN 与服务、替换 TikTok 包（由 musically 变 trill）；本轮在读取结果时如实记录实际状态；最终发布只依赖上述实测输出。
+- 相册选择器为 Android 14+ `com.android.photopicker`；旧系统会走系统文档/图库选择器，未在本轮覆盖。
+
+### 14.4 未验证 / 已知限制
+
+- TikTok For You 视频流已见画面变化，但 **Nearby/附近推荐**（客户端无该标签）与账号地区归属仍未验证；TikTok 服务端风控不可控。
+- 直接相机扫描实体二维码解码仍待验证；相册二维码路径已真机通过。
+- 模拟 GPS 重启恢复仅在“特权服务可用且打开解锁页/服务转运行”时触发，不改其他维度；真实设备重启（无线调试/特权服务需要重新启动）未单独跑完整重启流程——用清空系统测试提供者模拟丢失验证了恢复逻辑。
+- 出口 IP 校验依赖 Cloudflare trace 或 ipinfo（不可达时失败/回退）；仅在点击时联网；未做可配置查询端点/多源。
+- GitHub Actions 工作流已写入但本机未运行；release workflow 需要仓库 secrets（`KEYSTORE_BASE64` 等）才能签名；若 secrets 缺失会给出 warning 并跳过签名构建/上传。
+- 其余同 v0.4.0：系统语言/地区与硬件 Build 指纹手动/保持真机；多时区国家单一时区/城市；VT/NRf 覆盖受 OEM 限制；CI 构建的 Debug APK 未在本机打包。
+
+### 14.5 收尾
+
+- 发布后：强停应用/VPN 并核对无 7890；移除测试模拟 GPS、恢复系统时区/自动时区、停止 TikTok；清理 `adb reverse`/推送的二维码图片与本地临时 HTTP 服务；清理 `.tmp` 快照；停 Gradle daemon、移除 `V:` 映射；保留 `dist/` 发布 APK 与 `D:\dsh-gradle-home` 缓存。测试配置“来自 127.0.0.1”是否保留以设备为准（未影响发布物）。
+- 后续：P1（v0.5.x）自检面板/Onboarding/自定义档案/系统语言与重启/多语言；P2（v0.6+）诊断/订阅增强/可选设备指纹实验/OEM 矩阵，见 `docs/ROADMAP.md`。

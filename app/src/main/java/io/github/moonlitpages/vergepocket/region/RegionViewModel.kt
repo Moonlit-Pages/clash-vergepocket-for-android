@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -57,6 +58,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     private var screenActive = false
     private var simsLoadAttempted = false
     private var lastSnapshotRunning: Boolean? = null
+    private var mockRestoreChecked = false
 
     init {
         viewModelScope.launch {
@@ -78,8 +80,10 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     fun setScreenActive(active: Boolean) {
         screenActive = active
         if (active) {
+            mockRestoreChecked = false
             startPolling()
             refreshConsistency()
+            viewModelScope.launch { maybeRestoreMockGps() }
         } else {
             stopPolling()
         }
@@ -125,7 +129,10 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         lastSnapshotRunning = snapshot.running
         _ui.update { it.copy(snapshot = snapshot, initialLoading = false) }
         if (snapshot.running) {
-            if (!wasRunning) refreshConsistency()
+            if (!wasRunning) {
+                refreshConsistency()
+                viewModelScope.launch { maybeRestoreMockGps() }
+            }
             val bridgeError = withContext(Dispatchers.IO) { ensureBridge() }
             if (bridgeError != null) {
                 _ui.update { it.copy(message = bridgeError) }
@@ -190,6 +197,13 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _ui.update { it.copy(syncingTarget = true, syncReport = null) }
             val report = withContext(Dispatchers.IO) { runTargetSync(profile) }
+            if (_ui.value.snapshot?.running == true) {
+                val gpsApplied = withContext(Dispatchers.IO) { detectMockGps() == true }
+                withContext(Dispatchers.IO) {
+                    app.container.settingsStore.setMockGpsCountry(if (gpsApplied) profile.code else "")
+                }
+                mockRestoreChecked = true
+            }
             _ui.update { it.copy(syncingTarget = false, syncReport = report) }
             refreshConsistency()
         }
@@ -304,7 +318,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             PrivilegedShell.run("cmd location providers add-test-provider network --requiresNetwork")
             PrivilegedShell.run("cmd location providers set-test-provider-enabled network true")
             PrivilegedShell.run("cmd location providers set-test-provider-location network --location ${profile.latitude},${profile.longitude} --accuracy 50")
-            lines += "模拟 GPS → ${profile.latitude}, ${profile.longitude}（${profile.city}；gps + network 测试提供者；重启设备后需重新应用）"
+            lines += "模拟 GPS → ${profile.latitude}, ${profile.longitude}（${profile.city}；gps + network 测试提供者；重启后在特权服务可用时打开解锁页会自动恢复）"
             lines.joinToString("\n")
         } catch (e: Exception) {
             lines += "模拟 GPS 失败：${e.message?.take(140)}；可在开发者选项选择模拟位置应用，或手动设为 ${profile.latitude},${profile.longitude}。"
@@ -329,7 +343,50 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                 post("移除模拟 GPS 失败；请确认特权服务仍在运行后重试")
                 return@launch
             }
+            withContext(Dispatchers.IO) { app.container.settingsStore.setMockGpsCountry("") }
+            mockRestoreChecked = true
             _ui.update { it.copy(syncReport = "已移除模拟 GPS 测试提供者，系统恢复真实/网络定位。") }
+            refreshConsistency()
+        }
+    }
+
+    /**
+     * The shell test providers disappear on reboot. Remember the country the
+     * user intended and, once the privileged service is available again, only
+     * restore mock GPS (not timezone, SIM, locale or other settings).
+     */
+    private suspend fun maybeRestoreMockGps() {
+        if (mockRestoreChecked) return
+        if (_ui.value.snapshot?.running != true) return
+        mockRestoreChecked = true
+        val desired = withContext(Dispatchers.IO) {
+            runCatching { app.container.settingsStore.settings.first().mockGpsCountry }.getOrDefault("")
+        }
+        if (desired.isBlank()) return
+        val profile = TargetCountryProfiles.forCode(desired) ?: return
+        if (ensureBridge() != null) {
+            mockRestoreChecked = false
+            return
+        }
+        if (detectMockGps() == true) return
+        if (!OperationState.begin()) {
+            mockRestoreChecked = false
+            return
+        }
+        try {
+            val snapshot = _ui.value.snapshot ?: return
+            val result = withContext(Dispatchers.IO) { syncLocationAndGps(profile, snapshot) }
+            val restored = detectMockGps() == true
+            _ui.update {
+                val prefix = if (restored) "已自动恢复模拟 GPS（目标 ${profile.code} · ${profile.city}）\n" else "自动恢复模拟 GPS 失败\n"
+                it.copy(syncReport = ((it.syncReport?.takeIf { report -> report.isNotBlank() }?.plus("\n")) ?: "") + prefix + result)
+            }
+        } catch (e: Exception) {
+            _ui.update {
+                it.copy(syncReport = "自动恢复模拟 GPS 失败：${e.toRegionMessage()}")
+            }
+        } finally {
+            OperationState.end()
             refreshConsistency()
         }
     }

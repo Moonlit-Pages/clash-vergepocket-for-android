@@ -18,6 +18,12 @@ data class AppSettings(
     val startOnBoot: Boolean = false,
     /** ISO 3166-1 alpha-2 target country for the TikTok location assistant; blank means unset. */
     val targetCountry: String = "",
+    /**
+     * Target country whose mock GPS should be restored when the system clears
+     * test providers (for example after a reboot). Blank means the user does
+     * not want mock GPS (or removed it explicitly).
+     */
+    val mockGpsCountry: String = "",
 )
 
 class SettingsStore(context: Context) {
@@ -31,6 +37,7 @@ class SettingsStore(context: Context) {
             apiModel = prefs[API_MODEL] ?: "",
             startOnBoot = prefs[START_ON_BOOT] ?: false,
             targetCountry = prefs[TARGET_COUNTRY] ?: "",
+            mockGpsCountry = prefs[MOCK_GPS_COUNTRY] ?: "",
         )
     }
 
@@ -57,6 +64,10 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[TARGET_COUNTRY] = code.trim().uppercase() }
     }
 
+    suspend fun setMockGpsCountry(code: String) {
+        appContext.dataStore.edit { it[MOCK_GPS_COUNTRY] = code.trim().uppercase() }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -64,5 +75,6 @@ class SettingsStore(context: Context) {
         private val API_MODEL = stringPreferencesKey("api_model")
         private val START_ON_BOOT = booleanPreferencesKey("start_on_boot")
         private val TARGET_COUNTRY = stringPreferencesKey("target_country")
+        private val MOCK_GPS_COUNTRY = stringPreferencesKey("mock_gps_country")
     }
 }

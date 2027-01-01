@@ -16,6 +16,7 @@ import io.github.moonlitpages.vergepocket.core.ClashConfig
 import io.github.moonlitpages.vergepocket.core.ConfigMerger
 import io.github.moonlitpages.vergepocket.core.ConfigPatch
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
+import io.github.moonlitpages.vergepocket.core.ExitCountryProbe
 import io.github.moonlitpages.vergepocket.core.Issue
 import io.github.moonlitpages.vergepocket.core.OpenAiClient
 import io.github.moonlitpages.vergepocket.core.ProfileMeta
@@ -108,7 +109,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             VpnRuntime.phase.collect { phase ->
                 _ui.update {
-                    it.copy(phase = phase, traffic = if (phase is VpnPhase.Running) it.traffic else TrafficSample())
+                    it.copy(
+                        phase = phase,
+                        traffic = if (phase is VpnPhase.Running) it.traffic else TrafficSample(),
+                        exitProbe = if (phase is VpnPhase.Running) it.exitProbe else ExitProbeState(),
+                    )
                 }
                 refreshGroups()
             }
@@ -1075,6 +1080,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             delay(150)
             refreshGroups()
             post("已将 TikTok 策略组 $targetGroup 切换到「${plan.selectedNode}」（按名称匹配 ${profile.name}；请确认其实际出口位于目标国家）")
+        }
+    }
+
+    /**
+     * User-initiated real exit check through the local mixed port. Sends only
+     * the chosen public IP-echo request (Cloudflare trace, then ipinfo JSON);
+     * no subscription/profile data is included or logged.
+     */
+    fun probeExitCountry() {
+        if (VpnRuntime.phase.value !is VpnPhase.Running) {
+            post("请先启动 VPN，再验证出口国家")
+            return
+        }
+        if (_ui.value.exitProbe.busy) return
+        val port = ConfigValidator.validateText(_ui.value.activeYaml).config?.int("mixed-port") ?: 7890
+        if (port !in 1..65535) {
+            post("当前配置的 mixed-port 无效，无法验证出口")
+            return
+        }
+        _ui.update { it.copy(exitProbe = ExitProbeState(busy = true)) }
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching { ExitCountryProbe.fetch(port) }
+            }
+            outcome.fold(
+                onSuccess = { result ->
+                    _ui.update { it.copy(exitProbe = ExitProbeState(result = result)) }
+                    val name = result.countryName?.let { name -> "（$name）" }.orEmpty()
+                    post("出口 IP：${result.ip} · 国家：${result.country}$name")
+                },
+                onFailure = { error ->
+                    val message = error.message?.take(140) ?: "未知错误"
+                    _ui.update { it.copy(exitProbe = ExitProbeState(error = error.message?.take(120))) }
+                    post("出口验证失败：$message")
+                },
+            )
         }
     }
 

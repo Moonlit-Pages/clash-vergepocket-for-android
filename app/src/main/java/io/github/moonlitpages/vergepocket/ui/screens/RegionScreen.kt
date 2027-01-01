@@ -153,6 +153,7 @@ fun RegionScreen(
                 state = state,
                 activeConfig = activeConfig,
                 onApplyToVpn = { code -> mainVm.applyTargetCountryExit(code) },
+                onProbeExit = { mainVm.probeExitCountry() },
             )
         }
         item {
@@ -217,6 +218,7 @@ private fun TargetCountryCard(
     state: UiState,
     activeConfig: ClashConfig?,
     onApplyToVpn: (String) -> Unit,
+    onProbeExit: () -> Unit,
 ) {
     val profile = region.targetProfile
     val consistency = region.consistency
@@ -356,6 +358,30 @@ private fun TargetCountryCard(
                 ok = exitMatches,
             )
 
+            val probe = state.exitProbe
+            val exitCountryOk = probe.result?.country?.equals(profile.code, ignoreCase = true) == true
+            val probeText = when {
+                probe.busy -> "检测中…"
+                probe.result != null -> {
+                    val name = probe.result.countryName?.let { "（$it）" }.orEmpty()
+                    "${probe.result.ip} · ${probe.result.country}$name · 来源 ${probe.result.source}"
+                }
+                probe.error != null -> "检测失败：${probe.error}"
+                else -> "未检测（点击下方按钮，经当前 VPN 出口查询）"
+            }
+            ConsistencyLine(
+                label = "出口 IP",
+                current = probeText,
+                target = "${profile.name}（${profile.code}）",
+                status = when {
+                    probe.busy -> "检测中"
+                    exitCountryOk -> "与目标一致"
+                    probe.result != null -> "与目标不一致"
+                    else -> "未检测"
+                },
+                ok = exitCountryOk,
+            )
+
             ConsistencyLine(
                 label = "设备指纹",
                 current = "${consistency.deviceModel} · Build ${consistency.deviceFingerprint.take(26)}…",
@@ -376,6 +402,21 @@ private fun TargetCountryCard(
             ) {
                 Text(if (region.syncingTarget) "正在同步设备…" else "应用目标国家（同步设备与 VPN 出口）")
             }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = onProbeExit,
+                enabled = !probe.busy && state.phase is VpnPhase.Running,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                if (probe.busy) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("正在验证出口国家…")
+                } else {
+                    Text("验证出口国家（经当前 VPN 出口）")
+                }
+            }
             if (consistency.mockGpsActive == true) {
                 Spacer(Modifier.height(6.dp))
                 OutlinedButton(
@@ -387,7 +428,7 @@ private fun TargetCountryCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "模拟 GPS 使用系统测试提供者（gps + network），重启设备后会失效，需要再次应用。默认参考城市见上方；若目标国家有多个时区，可手动在系统设置改时区。",
+                "模拟 GPS 使用系统测试提供者（gps + network）。重启后测试提供者会失效；在特权服务可用时打开本页会自动恢复上次应用的模拟 GPS（需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -404,7 +445,7 @@ private fun TargetCountryCard(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "手动项（配置层无法可靠代替）：系统语言/地区在“设置 → 系统 → 语言和输入法”；硬件设备指纹（型号、Build 指纹）保持真机原值，应用不伪造；TikTok 登录、账号地区与服务端风控无法由本应用改变。时区、定位权限与模拟 GPS 依赖特权服务，失败时会在“同步结果”里给出原因与手动值。",
+            "手动项（配置层无法可靠代替）：系统语言/地区在“设置 → 系统 → 语言和输入法”；硬件设备指纹（型号、Build 指纹）保持真机原值，应用不伪造；TikTok 登录、账号地区与服务端风控无法由本应用改变。时区、定位权限与模拟 GPS 依赖特权服务，失败时会在“同步结果”里给出原因与手动值。出口验证仅在点击按钮时访问 Cloudflare/ipinfo 的公开 IP 查询接口（经当前代理），不上传订阅信息。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

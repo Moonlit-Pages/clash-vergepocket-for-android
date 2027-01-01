@@ -8,13 +8,13 @@
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-0E7C66)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF)
 
-**发布物：** [GitHub Release v0.4.0](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.0) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
+**发布物：** [GitHub Release v0.4.1](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.1) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
 
 > **更名说明**：项目原名 VergePocket，现已更名为 **Clash Vergepocket for Android**，GitHub 仓库同步更名为 [clash-vergepocket-for-android](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)（旧链接由 GitHub 自动重定向）。应用显示名已更新；`applicationId` 与 Kotlin 包名仍保留 `io.github.moonlitpages.vergepocket`（部分内部标识如类名、TUN 设备名也保持不变），因此既有安装可直接覆盖升级。
 
-## 快速上手（v0.4.0）
+## 快速上手（v0.4.1）
 
-1. 下载并安装 [v0.4.0 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.0) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置。
+1. 下载并安装 [v0.4.1 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.4.1) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置。
 2. 准备自己的代理订阅（本项目不提供节点、订阅或任何代理服务）。在“配置”页点 **“扫码导入订阅（二维码）”** 扫描订阅链接二维码（首次需允许相机权限），或点“订阅 URL 导入”粘贴地址；`http(s)` 与 `clash://install-config?url=…` 均可。导入/“更新订阅内容”时会先校验，通过后才保存。
 3. 若订阅里没有任何 TikTok 域名规则，应用会自动向 `PROXY`（没有则首个 `select`）策略组补齐 20 条 TikTok/ByteDance 代理规则，并在消息里提示；已有 TikTok 规则或没有可选策略组时不会改动。把导入的配置设为“当前”。
 4. 回首页点“启动代理”，在系统弹窗中允许 VPN。内置的 `country.mmdb`、`geoip.dat`、`geosite.dat` 会在首次启动/重载时自动复制到内核私有目录，无需手工准备 GeoIP/GeoSite 文件。
@@ -91,7 +91,7 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 ### 3. 导入 YAML 与订阅
 
 - 通过系统文件选择器导入 `.yaml`/`.yml` 或任意文本文件；也支持从 `http(s)` 订阅 URL 导入并后续刷新。
-- **扫码导入订阅（0.4.0）**：“配置 → 添加配置 → 扫码导入订阅（二维码）”调用相机扫码；支持 `http(s)` 订阅 URL 或 `clash://install-config?url=…`（也支持 `clashmeta://`、`mihomo://`，可带 `name`）。扫码后自动下载、校验、自动补规则、保存并打开配置；相机权限按需申请（`CAMERA`，`android.hardware.camera` 非必需）。真实相机解码与扫码界面已在真机检查，扫描解析器有 6 项单测；暂不支持从相册选图。
+- **扫码导入订阅（0.4.0，0.4.1 增强）**：“配置 → 添加配置 → 扫码导入订阅（二维码）”调用相机扫码，**“从相册选择二维码图片”**可读取相册二维码；支持 `http(s)` 订阅 URL 或 `clash://install-config?url=…`（也支持 `clashmeta://`、`mihomo://`，可带 `name`）。识别后先弹确认框（仅显示来源主机），点“下载并导入”后自动下载、校验、自动补 TikTok 规则、保存并打开配置；相机权限按需申请（`CAMERA`，`android.hardware.camera` 非必需）。相册二维码已在真机用合成订阅验证；实体二维码相机解码仍待验证。扫描/相册解析器与像素解码有 6+3 项单测。
 - 导入前先校验 YAML 语法与字段：
   - 语法错误（含行/列）或字段错误：显示“导入未完成”对话框，**不创建配置，也不覆盖现有配置**。
   - 只有警告（如缺少策略组、没有代理节点）：允许导入，并提示警告数量。
@@ -115,8 +115,9 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 - **TikTok 走 VPN**：“解锁”页可一键向当前配置补充 20 个 TikTok/ByteDance 域名的代理规则（目标优先 `PROXY`，否则首个 `select` 策略组；插入到第一条 `MATCH` 前且不重复），沿用现有 Mihomo/VPN 出口。
 - **自动补齐**（0.3.0 起）：从“订阅 URL 导入”或“更新订阅内容”得到的配置若完全没有 TikTok 域名规则，且存在 `PROXY` 或任一 `select` 策略组，应用会在保存前自动补齐同样的 20 条规则并在消息中提示；订阅本身已有 TikTok 规则，或没有可选策略组时不改写。手动按钮仍保留。
 - **真实边界**：TikTok 还看 IP、账号、语言/时区、定位与风控；CarrierConfig 覆盖不一定被所有 ROM/版本接受，也不保证浏览成功。设备上仍需已安装 TikTok；本应用不包含它。若没有活动 SIM、没有海外出口或 TikTok 未安装，都不能完成“浏览 TikTok”。
-- **目标国家定位一致性（0.4.0）**：“解锁”页顶部“目标国家”卡片内置 28 国档案（时区、TikTok 应用语言、代表城市坐标、默认运营商、节点别名）。点“应用目标国家（同步设备与 VPN 出口）”后，经内嵌特权服务（Shizuku shell）对齐：所有活动 SIM 的 CarrierConfig 覆盖；系统时区（并关闭自动时区）；Android 13+ 的 TikTok 应用语言；已安装 TikTok 的精确+大致定位权限与已授予状态；`gps` + `network` 测试提供者的模拟 GPS（目标城市坐标）；VPN 已连接时在 TikTok 使用的策略组中按国旗/名称匹配并切换节点（支持一层嵌套 select）。卡片显示逐项当前值→目标值与同步结果，可“移除模拟 GPS”。实现、逐维度“当前值→目标值”、手动项与切换说明见 [docs/TARGET_COUNTRY.md](docs/TARGET_COUNTRY.md)。
-- **目标国家边界**：时区/权限/模拟 GPS/应用语言依赖特权服务；VPN 必须先连接；节点名/旗帜匹配不证明真实出口 IP（应用不查询，路线图 P0）；系统语言/地区与硬件 Build 指纹不自动修改（手动项见文档）；多时区国家仅一个默认时区/城市；模拟 GPS 重启后需重新应用；TikTok 账号/风控与“附近”推荐仍无法保证。
+- **目标国家定位一致性（0.4.0，0.4.1 增强）**：“解锁”页顶部“目标国家”卡片内置 28 国档案（时区、TikTok 应用语言、代表城市坐标、默认运营商、节点别名）。点“应用目标国家（同步设备与 VPN 出口）”后，经内嵌特权服务（Shizuku shell）对齐：所有活动 SIM 的 CarrierConfig 覆盖；系统时区（并关闭自动时区）；Android 13+ 的 TikTok 应用语言；已安装 TikTok 的精确+大致定位权限与已授予状态；`gps` + `network` 测试提供者的模拟 GPS（目标城市坐标）；VPN 已连接时在 TikTok 使用的策略组中按国旗/名称匹配并切换节点（支持一层嵌套 select）。卡片显示逐项当前值→目标值与同步结果，可“移除模拟 GPS”。实现、逐维度“当前值→目标值”、手动项与切换说明见 [docs/TARGET_COUNTRY.md](docs/TARGET_COUNTRY.md)。
+- **P0 增强（0.4.1）**：① “验证出口国家（经当前 VPN 出口）”经本机 mixed-port 请求 Cloudflare trace / ipinfo JSON，显示真实出口 IP 国家与来源（仅点击触发，不写日志，不上传订阅信息）；② 模拟 GPS 重启丢失后，在特权服务可用时打开解锁页可自动恢复上次应用的模拟 GPS（只恢复 GPS，不改时区/SIM/语言）；③ 修复“停止代理”后 127.0.0.1:7890 残留：停止时通过内核 `startListener` → `updateConfig {"mixed-port":0}` → `stopListener` → `stopTun` 真正关闭混合端口（真机 10 次启停 10/10 通过）；④ GitHub Actions：`android.yml` 单测/Debug 构建 + `release.yml` 发布签名上传（需在仓库配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_PASSWORD`、`KEY_ALIAS` secrets；本轮未在本机运行 Actions）。
+- **目标国家边界**：时区/权限/模拟 GPS/应用语言依赖特权服务；VPN 必须先连接；节点名/旗帜匹配不证明真实出口 IP，需点“验证出口国家”自查（经 Cloudflare/ipinfo 公共 IP 查询，查询时会把出口 IP 发给该服务）；系统语言/地区与硬件 Build 指纹不自动修改（手动项见文档）；多时区国家仅一个默认时区/城市；模拟 GPS 重启后需特权服务可用并在解锁页自动恢复（失败可手动重新应用/去开发者选项改模拟位置）；TikTok 账号/风控与“附近”推荐仍无法保证。
 - **高风险功能**：内嵌后端具备 ADB shell 级权限。默认不启用 TCP、Watchdog、离线启动或 Root；备用内嵌管理页只作为高级入口。请只在自己的设备上使用并阅读安全说明。
 
 ## 构建
@@ -240,10 +241,10 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 | 命令 | 结果 |
 | --- | --- |
-| `:app:testDebugUnitTest` | **76 项测试全部通过**（10 个套件；新增 `TargetCountryProfilesTest` 10 项、`SubscriptionQrTest` 6 项） |
-| `:app:assembleDebug` | 本轮仅运行单测的 debug 变体编译；完整 Debug APK 未重新打包（0.2.1 为 81,325,199 字节） |
-| `:app:assembleRelease` | 与单测同次构建成功（3 分 24 秒，含 zxing 依赖解析），产出 `app-release.apk`（versionCode 5 / versionName 0.4.0，76,669,777 字节，SHA-256 `2ffc2bf5bb22416c960283d4c8d65d1851cb54e25e6d001e756844808538d27b`，同一本地 RSA-4096 发布证书签名；内容校验见下） |
-| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 5、versionName 0.4.0、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；新增 `CAMERA` 权限，`uses-feature camera required=false`；Release 中无 debug 的 `PreviewActivity` |
+| `:app:testDebugUnitTest` | **83 项测试全部通过**（12 个套件；新增 `ExitCountryProbeTest` 4 项、`QrImageDecoderTest` 3 项；另有 0.4.0 的 `TargetCountryProfilesTest` 10 项、`SubscriptionQrTest` 6 项） |
+| `:app:assembleDebug` | 本机本轮未重新打包 Debug；CI（`.github/workflows/android.yml`）已配置运行 `:app:assembleDebug`（需推送后在 GitHub Actions 查看） |
+| `:app:assembleRelease` | 与单测同次构建成功（首次 2 分 10 秒；最终增量 1 分 11 秒），产出 `app-release.apk`（versionCode 6 / versionName 0.4.1，76,685,265 字节，SHA-256 `e85cdadb0c17e19f9098ff48770eff53237b35abe58842582e1fe36704f8284c`，同一本地 RSA-4096 发布证书签名；内容校验见下） |
+| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 6、versionName 0.4.1、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；沿用 `CAMERA` 权限与 TikTok `<queries>`（0.4.1 无新增权限） |
 | 内置 geodata 打包校验 | 用 Python `zipfile` 读取 APK：`assets/geodata/country.mmdb` 7,671,268 字节、`geoip.dat` 16,876,236 字节、`geosite.dat` 4,410,457 字节，三者 SHA-256 均与 MetaCubeX 上游一致；`LICENSE.txt`、`NOTICE.txt` 同在包内 |
 | 内嵌库 composite build | `third_party/shizuku-embed` 的原生 starter/ADB/rish 在四种 ABI 上随宿主构建成功；`<instrumentation>` 位置与 `META-INF/versions/9/OSGI-INF/MANIFEST.MF` 冲突已修复 |
 | 内嵌 rish 资源 | Release APK 的 `assets/rish_shizuku.dex` 为 59,720 字节的压缩 release dex；即使 Debug/Release 在同一次 Gradle 调用中构建，顺序也被固定为 Debug → Release |
@@ -253,6 +254,8 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 2027-01-01 真机验证（v0.3.0）：在 Xiaomi 13 Ultra（Android 16 / HyperOS）上覆盖安装 v0.3.0（versionCode 4）并启动 VPN；日志出现 `[TCP] … match GeoIP(cn) using DIRECT`（内置 GeoIP 已生效，无需联网下载 MMDB）以及 `[TCP] … match Match using Others[🇭🇰香港01 …]`（gvisor TUN 的 TCP 经代理转发正常）。随后在真实订阅（大配置）的“对话配置”页发送只读提示，真实 DeepSeek 返回并被应用解析为「mode = rule；策略组数量 = 15 个；规则数量 = 1559 条。未做任何修改。」，确认 `response_format: {"type":"json_object"}` 被实际服务接受且 JSON 正常解析。TikTok 端到端视频播放仍未验证；详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 12 节。
 
 2027-01-01 真机验证（v0.4.0）：同一台 Xiaomi 13 Ultra（Android 16 / HyperOS 3.0）`adb install -r` 覆盖安装 versionCode 5 成功。目标国家一键同步复测：**HK** → SIM1 HK · CMHK、时区 Asia/Hong_Kong、TikTok 应用语言 zh-HK、定位权限已授予、系统定位开、gps+network 模拟坐标 22.3193,114.1694、VPN 出口节点名匹配并切换；切换到 **MO** → 时区 Asia/Macau、应用语言 zh-MO、SIM1 MO · CTM、模拟坐标 22.1987,113.5439，无澳门节点时提示“名称不匹配”；**JP** 一致性测试 → 时区 Asia/Tokyo、TikTok 语言 ja-JP、SIM1 JP · NTT docomo、模拟 GPS 35.6762,139.6503（gps+network 均 mock）、定位权限已授予、系统定位开、VPN 出口切换为「🇯🇵日本01-Netflix丨OpenAI」（节点名匹配，实际出口 IP 仍需确认）。同步报告逐项成功。配置页“扫码导入订阅（二维码）”按钮可打开 `CaptureActivity`，CAMERA 权限已授予、扫码提示与相机预览正常；真实二维码解码与相册导入未在本轮真机完成。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 13 节；逐维度改动与切换说明见 [docs/TARGET_COUNTRY.md](docs/TARGET_COUNTRY.md)，后续计划见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+
+2027-01-01 真机验证（v0.4.1）：Xiaomi 13 Ultra 覆盖安装 versionCode 6。**7890 修复**：连续 10 次“停止→启动”，10/10 次停止后 `ss -ltn` 无 7890，10/10 次启动后 VPN 重连且端口恢复；**出口校验**：目标 US、出口节点「🇺🇸美国01- Netflix丨OpenAI」，点击“验证出口国家”后显示 `23.247.137.197 · US · 来源 cloudflare`、状态“与目标一致”；**模拟 GPS 自动恢复**：应用 US（模拟 40.7128,-74.006）→ adb 移除两个测试提供者（计数 0）→ 首页再回解锁页 → 自动恢复 2 个提供者（gps 40.712800,-74.006000 mock），结果出现“已自动恢复模拟 GPS（目标 US · 纽约）”；**相册二维码**：合成订阅二维码 `http://127.0.0.1:18080/sub` → 相册选择 → 确认框（来源主机 127.0.0.1）→ 下载并导入 → `GET /sub 200` → 新订阅详情“校验：通过，0 条提示”；**TikTok**：`com.ss.android.ugc.trill` 打开进入 For You 视频流（画面含 Los Angeles 文字、3 秒两截图内容不同），但该版本无 Nearby 标签，目标国家“附近”推荐仍未验证。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 14 节。
 
 历史阶段（v0.2.1 及其测试构建，改动均已并入 v0.3.0）：v0.2.1 真机完成安装、无线调试通知配对、内嵌特权服务 UID 2000、SIM1 覆盖及还原、订阅 URL 导入（57 个节点 / 15 个策略组 / 1559 条规则）和 VPN 海外出口；发现 `system` TUN 栈 TCP 超时后改为 `gvisor` 并在测试构建中验证 TUN IPv4 出口恢复 HK；随后完成大配置摘要 + 局部补丁对话、规则插入 MATCH 前、模式同步（56 项单测）以及 JSON 输出加固（57 项单测）。其中第 11 节那轮真实设备验证因锁屏未完成，已在 v0.3.0 轮次补做。详见第 9–11 节。
 
@@ -267,7 +270,8 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - **Geodata**：0.3.0 起 APK 内置由 MetaCubeX `meta-rules-dat`（GPL-3.0）提供的 `country.mmdb`、`geoip.dat`、`geosite.dat`，并在首次启动/重载时自动复制到应用私有内核目录，无需用户手工准备；来源、版本与 SHA-256 见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。`rule-providers` 与顶层 `geox-url` 指向的远程文件仍按配置联网下载，网络不可达时仍可能影响启动或规则生效；应用不提供自定义 geodata 导入界面。
 - **校验器不是完整的 Mihomo Schema**：覆盖常见字段、引用、循环与规则格式，但未知类型/新字段会给出警告并交给内核作最终校验；极少数合法的 provider/规则变体可能被提示或保守拒绝（可用 YAML 源码或反馈修正）。
 - **对话兼容性**：需要服务支持 OpenAI Chat Completions；客户端默认请求 `response_format: {"type":"json_object"}`，服务返回 400/422 时自动回退一次为最小请求体；回退时仍需模型自行遵守提示，若输出非 JSON、被截断或被内容策略拒绝，应用会拦截并提示重试。DeepSeek 官方文档支持 JSON Output（响应格式设为 `json_object` 且提示中包含 `json` 字样与示例），本客户端已按此构造请求；本轮真实设备验证因测试机锁屏未完成，需解锁后补做。大配置摘要只列出首尾及 TikTok/解锁相关规则，未列出的规则不能按索引修改；补丁仍需本地校验和用户确认。对话不能直接操作 SIM 覆盖、无线调试配对、内嵌特权服务或 TikTok 登录。
-- **APK 体积与 ABI**：Release v0.4.0 约 73.1 MiB（76,669,777 字节；含内置 geodata 与 zxing 扫码库）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
+- **APK 体积与 ABI**：Release v0.4.1 约 73.1 MiB（76,685,265 字节；含内置 geodata 与 zxing 扫码库）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
+- **P0 验证边界（0.4.1）**：出口 IP 校验只在用户点击按钮时访问 Cloudflare/ipinfo 公共 IP 查询（经当前 VPN 出口），失败会回退/报错；模拟 GPS 重启后仅在特权服务运行且打开解锁页时自动恢复，只恢复 GPS；直接相机扫描实体二维码解码仍未验证（相册二维码已真机验证）；GitHub Actions release workflow 需配置签名 secrets；未配置时给出 warning 并跳过签名构建/上传，本轮未在本机运行 Actions；“附近”推荐因测试 TikTok 客户端无 Nearby 标签且账号/地区不可控，仍未验证。
 - **签名与分发**：release 由本地自签名密钥签名，未上架应用商店；`specialUse` 前台服务类型可能不符合某些应用商店政策。安装时系统可能提示“未知来源”。
 - **后台与开机自启**：前台服务受系统省电策略、厂商后台限制影响；开机广播启动 VPN 是 best-effort，可能被 Android 15+ 或 OEM 策略阻止；本环境未在真机上验证这些场景。
 - **不包含应用内更新**：内核版本、应用版本都需要重新构建/安装；订阅手动刷新，没有定时同步。
@@ -289,7 +293,7 @@ app/src/main/java/io/github/moonlitpages/vergepocket/
 │  └─ screens/  首页、配置列表、配置详情、YAML 编辑器、对话、策略、区域解锁、设置
 ├─ MainActivity.kt
 └─ VergePocketApp.kt
-app/src/test/    JVM 单元测试（76 项）
+app/src/test/    JVM 单元测试（83 项）
 third_party/     vendored shizuku-embed（含 Shizuku-API）与 Nrfr 归属/许可证
 docs/            架构、验收、目标国家改动清单与迭代路线图文档
 ```
@@ -302,10 +306,11 @@ docs/            架构、验收、目标国家改动清单与迭代路线图文
 
 ## 发布物校验
 
-- Release APK：`clash-vergepocket-for-android-0.4.0-release.apk`，76,669,777 字节；versionCode 5 / versionName 0.4.0。v0.3.0 的 76,380,377 字节、v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
-- SHA-256：`2ffc2bf5bb22416c960283d4c8d65d1851cb54e25e6d001e756844808538d27b`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
+- Release APK：`clash-vergepocket-for-android-0.4.1-release.apk`，76,685,265 字节；versionCode 6 / versionName 0.4.1。v0.4.0 的 76,669,777 字节、v0.3.0 的 76,380,377 字节、v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
+- SHA-256：`e85cdadb0c17e19f9098ff48770eff53237b35abe58842582e1fe36704f8284c`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
 - 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名；证书 DN 仍为 `CN=VergePocket`，未重新签发）。
 - APK 使用 APK Signature Scheme v2；`apksigner verify` 通过。minSdk 26 不要求 v1 签名。
 - 0.2.1 的 Debug APK（非发布附件，历史）：81,325,199 字节，SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
-- v0.4.0 在 v0.3.0 基础上新增：解锁页“目标国家”一键定位一致性（28 国档案、时区、TikTok 应用语言、定位权限、gps+network 模拟 GPS、SIM 覆盖、VPN 出口名称匹配、逐项当前/目标值与结果、移除模拟 GPS）；配置页“扫码导入订阅（二维码）”；TikTok 包可见性 `<queries>`；Shizuku shell 退出码标记修复。v0.3.0 的旧 APK 不再附在 0.4.0 Release 中。
+- v0.4.1 在 v0.4.0 基础上新增：修复停止后 7890 监听残留；模拟 GPS 重启自动恢复；经当前 VPN 出口验证真实出口 IP 国家（Cloudflare/ipinfo，用户点击）；相册二维码导入与确认对话框；GitHub Actions CI/发布工作流。v0.4.0 的旧 APK 保留在其 Release。
+- v0.4.0 在 v0.3.0 基础上新增：解锁页“目标国家”一键定位一致性（28 国档案、时区、TikTok 应用语言、定位权限、gps+network 模拟 GPS、SIM 覆盖、VPN 出口名称匹配、逐项当前/目标值与结果、移除模拟 GPS）；配置页“扫码导入订阅（二维码）”；TikTok 包可见性 `<queries>`；Shizuku shell 退出码标记修复。
 - 0.3.0 的 Debug/Release 旧哈希与更早版本历史见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 7 节与第 12 节。

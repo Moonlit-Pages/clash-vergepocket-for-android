@@ -1,6 +1,7 @@
 package io.github.moonlitpages.vergepocket.ui
 
 import io.github.moonlitpages.vergepocket.core.ChatMessage
+import io.github.moonlitpages.vergepocket.core.ExitProbeResult
 import io.github.moonlitpages.vergepocket.core.ProfileMeta
 import io.github.moonlitpages.vergepocket.core.ValidationReport
 import io.github.moonlitpages.vergepocket.data.AppSettings
@@ -23,6 +24,12 @@ data class OpenedProfile(
     val chatBusy: Boolean = false,
 )
 
+data class ExitProbeState(
+    val busy: Boolean = false,
+    val result: ExitProbeResult? = null,
+    val error: String? = null,
+)
+
 data class UiState(
     val bootstrapped: Boolean = false,
     val profiles: List<ProfileMeta> = emptyList(),
@@ -39,4 +46,5 @@ data class UiState(
     val message: String? = null,
     val importFailure: String? = null,
     val busy: Boolean = false,
+    val exitProbe: ExitProbeState = ExitProbeState(),
 )

@@ -1,7 +1,10 @@
 package io.github.moonlitpages.vergepocket.ui.screens
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -36,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +52,9 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import io.github.moonlitpages.vergepocket.core.ProfileMeta
 import io.github.moonlitpages.vergepocket.core.ProfileSource
+import io.github.moonlitpages.vergepocket.core.QrImageDecoder
 import io.github.moonlitpages.vergepocket.core.SubscriptionQr
+import io.github.moonlitpages.vergepocket.core.SubscriptionQrResult
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
 import io.github.moonlitpages.vergepocket.ui.Pill
 import io.github.moonlitpages.vergepocket.ui.ScreenHeader
@@ -56,6 +62,9 @@ import io.github.moonlitpages.vergepocket.ui.SectionLabel
 import io.github.moonlitpages.vergepocket.ui.UiState
 import io.github.moonlitpages.vergepocket.ui.VergeCard
 import io.github.moonlitpages.vergepocket.ui.formatTimestamp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
@@ -69,7 +78,17 @@ fun ProfilesScreen(
     var showUrlImport by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<ProfileMeta?>(null) }
     var deleteTarget by remember { mutableStateOf<ProfileMeta?>(null) }
+    var qrDraft by remember { mutableStateOf<SubscriptionQrResult?>(null) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val handleQrText: (String) -> Unit = { contents ->
+        val parsed = SubscriptionQr.parse(contents)
+        if (parsed == null) {
+            vm.showMessage("二维码内容不是有效的订阅地址（需 http(s):// 或 clash://install-config?url=…）")
+        } else {
+            qrDraft = parsed
+        }
+    }
     val scanOptions = remember {
         ScanOptions()
             .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -80,14 +99,7 @@ fun ProfilesScreen(
     }
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         val contents = result.contents?.trim().orEmpty()
-        if (contents.isNotEmpty()) {
-            val parsed = SubscriptionQr.parse(contents)
-            if (parsed == null) {
-                vm.showMessage("二维码内容不是有效的订阅地址（需 http(s):// 或 clash://install-config?url=…）")
-            } else {
-                vm.importFromUrl(parsed.name.orEmpty(), parsed.url) { id -> onOpenProfile(id) }
-            }
-        }
+        if (contents.isNotEmpty()) handleQrText(contents)
     }
     val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -106,6 +118,18 @@ fun ProfilesScreen(
     val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             vm.importFromUri(uri) { id -> onOpenProfile(id) }
+        }
+    }
+    val pickQrImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val contents = withContext(Dispatchers.IO) { decodeQrImage(context, uri) }
+                if (contents.isNullOrBlank()) {
+                    vm.showMessage("未能从图片识别到二维码，请选择清晰的订阅二维码图片")
+                } else {
+                    handleQrText(contents)
+                }
+            }
         }
     }
 
@@ -153,9 +177,16 @@ fun ProfilesScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                 ) { Text("扫码导入订阅（二维码）") }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { pickQrImageLauncher.launch("image/*") },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("从相册选择二维码图片") }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "可直接扫描订阅链接二维码，或 clash://install-config?url=… 链接；扫描后自动下载、校验并导入（校验通过才会保存），首次使用时需要授予相机权限。订阅地址不会写入日志或发布文件。",
+                    "可直接扫描订阅链接二维码，或 clash://install-config?url=… 链接；也可从相册选择二维码图片。识别后会先显示确认对话框（仅显示来源主机，可核对后再导入），下载校验通过才会保存；首次扫码需要授予相机权限。订阅地址不会写入日志或发布文件。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -212,6 +243,35 @@ fun ProfilesScreen(
                 showUrlImport = false
                 vm.importFromUrl(name, url) { id -> onOpenProfile(id) }
             },
+        )
+    }
+    qrDraft?.let { draft ->
+        val host = runCatching { draft.url.toHttpUrlOrNull()?.host }.getOrNull() ?: "订阅主机"
+        AlertDialog(
+            onDismissRequest = { qrDraft = null },
+            title = { Text("从二维码导入订阅？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("将下载并校验订阅；来源主机：$host")
+                    if (!draft.name.isNullOrBlank()) Text("配置名称：${draft.name}")
+                    Text(
+                        "地址可能包含访问令牌，只保存在本机，不写入日志或发布文件。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = {
+                        val parsed = draft
+                        qrDraft = null
+                        vm.importFromUrl(parsed.name.orEmpty(), parsed.url) { id -> onOpenProfile(id) }
+                    },
+                ) { Text("下载并导入") }
+            },
+            dismissButton = { TextButton(onClick = { qrDraft = null }) { Text("取消") } },
         )
     }
     renameTarget?.let { target ->
@@ -363,6 +423,29 @@ private fun NameDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
+}
+
+/** Reads a gallery image (bounded to 1600 px) and tries to decode a QR code. */
+private fun decodeQrImage(context: Context, uri: Uri): String? {
+    return runCatching {
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input)
+        } ?: return@runCatching null
+        val longest = maxOf(bitmap.width, bitmap.height)
+        val scaled = if (longest > 1600) {
+            val ratio = 1600f / longest
+            val width = (bitmap.width * ratio).toInt().coerceAtLeast(1)
+            val height = (bitmap.height * ratio).toInt().coerceAtLeast(1)
+            android.graphics.Bitmap.createScaledBitmap(bitmap, width, height, true).also {
+                if (it !== bitmap) bitmap.recycle()
+            }
+        } else {
+            bitmap
+        }
+        val pixels = IntArray(scaled.width * scaled.height)
+        scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
+        QrImageDecoder.decodePixels(pixels, scaled.width, scaled.height)
+    }.getOrNull()
 }
 
 @Composable

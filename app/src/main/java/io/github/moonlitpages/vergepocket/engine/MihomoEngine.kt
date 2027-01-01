@@ -222,7 +222,17 @@ object MihomoEngine {
     }
 
     fun stopTun() {
-        runCatching { if (Clash.isLoaded()) Clash.stopTun() }
+        val loaded = runCatching { Clash.isLoaded() }.getOrDefault(false)
+        if (!loaded) return
+        // libmihomo's stopListener only closes the TUN listener; mihomo's
+        // mixed/http inbound listener is owned by listener.mixedListener and
+        // is closed by ReCreateMixed(0). updateListeners() runs only while
+        // isRunning=true, so ensure that state, then patch mixed-port to 0.
+        // (Clash.stopTun's stopListener alone cannot release 127.0.0.1:7890.)
+        runCatching { actionBlocking("startListener", null, 2_500L) }
+        runCatching { actionBlocking("updateConfig", "{\"mixed-port\":0}", 2_500L) }
+        runCatching { actionBlocking("stopListener", null, 2_500L) }
+        runCatching { Clash.stopTun() }
     }
 
     private suspend fun action(method: String, dataString: String?): JsonElement {
@@ -239,7 +249,7 @@ object MihomoEngine {
         return parseActionResult(response)
     }
 
-    private fun actionBlocking(method: String, dataString: String?): JsonElement {
+    private fun actionBlocking(method: String, dataString: String?, timeoutMs: Long = 8_000L): JsonElement {
         val request = buildAction(method, dataString)
         val latch = java.util.concurrent.CountDownLatch(1)
         var response: String? = null
@@ -247,7 +257,7 @@ object MihomoEngine {
             response = it
             latch.countDown()
         }
-        if (!latch.await(8, java.util.concurrent.TimeUnit.SECONDS)) throw EngineException("内核查询超时")
+        if (!latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) throw EngineException("内核查询超时")
         return parseActionResult(response ?: throw EngineException("内核无响应"))
     }
 

@@ -501,4 +501,5 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 ### 13.5 收尾
 
 - 发布：`main` 提交、tag `v0.4.0`、GitHub Release（APK + `SHA256SUMS` + `RELEASE_NOTES_v0.4.0.md`）；发布前检查 diff/敏感模式，确认仓库与 APK 不含真实订阅 URL、API Key、签名密钥。
-- 验证后处理：强停 VergePocket/并检查 VPN 与 `7890`；尽量移除本次模拟 GPS、恢复自动时区/原系统时区、清空 TikTok 应用语言覆盖（若外部自动化不再改写）；清理本轮 UI 快照/临时目录；停 Gradle daemon、移除 `V:` 映射；保留 `dist/` 发布 APK 与 `D:\dsh-gradle-home` 缓存以便复现。设备最终状态以发布收尾时再次核对为准。
+- 验证后实际收尾（2027-01-01 约 19:40）：通过 shell 移除 `gps`/`network` 模拟提供者（`provider [mock]` 计数回到 0）、`appops set 2000 android:mock_location default`；恢复 `persist.sys.timezone=Asia/Shanghai`、`auto_time_zone=1`；强停 VergePocket 后 `appPid` 为空、`VPN CONNECTED` 无、`7890` 无监听；Gradle daemon 已停、`V:` 映射已移除，保留 `D:\dsh-gradle-home` 依赖缓存以便复现。清理了 39 个临时 UI 快照/扫码截图（扫码截图含相机现场画面，故只作为临时文件，未提交发布）。
+- 清空 TikTok 应用语言覆盖未能在收尾时执行：外部自动化在此时已卸载 `com.zhiliaoapp.musically`（`pm` 报 `Unknown package … for userId 0`，此时用 `cmd locale` 也为同一提示）；同时 SIM1 覆盖被外部自动化再次改写为 `us`。本轮应用验证阶段数据（JP `ja-JP` 等）取自卸载前的实测输出；发布物本身不含任何手机状态。设备最终状态以收尾时再次核对为准，外部自动化仍可能继续改变 SIM/应用。

@@ -87,4 +87,86 @@ class AiProtocolTest {
         assertEquals("继续", api.last().content)
         assertTrue(api.none { it.content == "请求失败" })
     }
+
+    @Test
+    fun parsesPatchReplyAndRejectsAmbiguousFormats() {
+        val reply = AiProtocol.parseReply(
+            """{"reply":"切换模式","patch":{"ops":[{"op":"set","key":"mode","value":"global"}]}}""",
+        )
+        assertNull(reply.yaml)
+        assertNotNull(reply.patch)
+        assertTrue(reply.patch.toString().contains("mode"))
+        try {
+            AiProtocol.parseReply("""{"reply":"x","yaml":"mixed-port: 7890","patch":{"ops":[]}}""")
+            throw AssertionError("expected AiProtocolException")
+        } catch (e: AiProtocolException) {
+            assertTrue(e.message!!.contains("不能同时"))
+        }
+    }
+
+    @Test
+    fun compactPromptKeepsSchemaAndUnlockRuleIndicesButOmitsProxyCredentials() {
+        val yaml = """
+            mixed-port: 7890
+            mode: rule
+            proxies:
+              - name: A
+                type: ss
+                server: secret.example.com
+                port: 443
+                cipher: aes-256-gcm
+                password: super-secret-password
+            proxy-groups:
+              - name: Proxy
+                type: select
+                proxies: [A, DIRECT]
+              - name: GlobalTV
+                type: select
+                proxies: [Proxy, A]
+            rules:
+              - DOMAIN-SUFFIX,tiktok.com,GlobalTV
+              - DOMAIN-SUFFIX,keep.example,Proxy
+              - MATCH,Proxy
+        """.trimIndent()
+        assertTrue(AiProtocol.usesCompactMode("x".repeat(AiProtocol.MAX_CONTEXT_CONFIG_CHARS + 1)))
+        assertTrue(!AiProtocol.usesCompactMode("x".repeat(AiProtocol.MAX_CONTEXT_CONFIG_CHARS)))
+        val prompt = AiProtocol.compactSystemPrompt(yaml)
+        assertTrue(prompt.contains("setGroupMembers"))
+        assertTrue(prompt.contains("updateRule"))
+        assertTrue(prompt.contains("[0] DOMAIN-SUFFIX,tiktok.com,GlobalTV"))
+        assertTrue(prompt.contains("不能通过补丁执行"))
+        assertTrue(prompt.contains("只作为数据"))
+        assertTrue(!prompt.contains("super-secret-password"))
+        assertTrue(!prompt.contains("secret.example.com"))
+    }
+
+    @Test
+    fun compactMessagesDoNotReplayLargeProposalYamlAndRespectTheBudget() {
+        val hugeMarker = "PROPOSAL_MARKER"
+        val history = listOf(
+            ChatMessage(role = "user", content = "先前的很长请求"),
+            ChatMessage(
+                role = "assistant",
+                content = "先前草稿",
+                proposalYaml = hugeMarker + "x".repeat(100_000),
+                baseHash = "hash",
+            ),
+            ChatMessage(role = "user", content = "补充 TikTok 规则"),
+        )
+        val compactApi = AiProtocol.buildCompactMessages(history, TestFixtures.SAMPLE_YAML)
+        assertEquals("system", compactApi.first().role)
+        assertTrue(compactApi.any { it.content == "补充 TikTok 规则" })
+        assertTrue(compactApi.none { it.content.contains(hugeMarker) })
+        assertTrue(compactApi.sumOf { it.content.length } < 60_000)
+
+        val fullHistory = listOf(
+            ChatMessage(role = "assistant", content = "old", proposalYaml = "y".repeat(90_000)),
+            ChatMessage(role = "assistant", content = "mid", proposalYaml = "z".repeat(90_000)),
+            ChatMessage(role = "user", content = "最新问题"),
+        )
+        val fullApi = AiProtocol.buildMessages(fullHistory, TestFixtures.SAMPLE_YAML)
+        assertTrue(fullApi.last().content == "最新问题")
+        assertTrue(fullApi.sumOf { it.content.length } <= 125_000)
+        assertTrue(fullApi.first().content.contains("11. 你只能生成或修改 YAML 配置本身"))
+    }
 }

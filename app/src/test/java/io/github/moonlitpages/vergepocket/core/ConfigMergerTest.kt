@@ -16,7 +16,7 @@ class ConfigMergerTest {
     )
 
     @Test
-    fun mergeUpsertsByNamePreservesManualEntriesAndAppendsRules() {
+    fun mergeUpsertsByNamePreservesManualEntriesAndInsertsRuleBeforeMatch() {
         val current = TestFixtures.config()
         val proposal = TestFixtures.config()
         proposal.upsertProxy(
@@ -41,7 +41,17 @@ class ConfigMergerTest {
         assertEquals("b2.example.com", result.proxyEntries().first { it["name"] == "B" }["server"])
         assertEquals("A", result.proxyEntries().first()["name"])
         assertEquals("unit-test-password-a", result.proxyEntries().first()["password"])
-        assertEquals(TestFixtures.config().ruleEntries() + "DOMAIN,new.example,PROXY", result.ruleEntries())
+        val mergedRules = result.ruleEntries()
+        assertEquals(
+            listOf(
+                "DOMAIN-SUFFIX,example.com,PROXY",
+                "GEOIP,CN,DIRECT",
+                "DOMAIN,new.example,PROXY",
+                "MATCH,PROXY",
+            ),
+            mergedRules,
+        )
+        assertEquals("MATCH,PROXY", mergedRules.last())
         assertEquals(7891, result.int("mixed-port"))
         // The input documents are never mutated by planning.
         assertEquals("b.example.com", current.proxyEntries().first { it["name"] == "B" }["server"])

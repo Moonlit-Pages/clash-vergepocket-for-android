@@ -25,7 +25,7 @@
 V:\vergepocket\gradlew.bat -p V:\vergepocket :app:testDebugUnitTest --console=plain
 ```
 
-结果：0.1.0 基线为 **42 项测试，0 失败**；0.2.0 增加 `TikTokRulesTest` 6 项后共 **48 项测试，0 失败，BUILD SUCCESSFUL**。
+结果：0.1.0 基线为 **42 项测试，0 失败**；0.2.0 增加 `TikTokRulesTest` 6 项后共 **48 项测试，0 失败，BUILD SUCCESSFUL**；v0.3.0 当前为 **60 项测试，0 失败、0 错误、0 跳过，BUILD SUCCESSFUL**（各套件数量见第 12 节）。
 
 | 测试类 | 数量 | 主要断言 |
 | --- | --- | --- |
@@ -36,6 +36,8 @@ V:\vergepocket\gradlew.bat -p V:\vergepocket :app:testDebugUnitTest --console=pl
 | `OpenAiClientTest` | 7 | 对本地假 HTTP 服务验证 `/v1/chat/completions` 请求路径、Bearer 头、模型/流式/消息体；完整 `/chat/completions` 不重复追加；HTTP 401 错误脱敏与长度限制；`/models` 解析排序；HTTPS/本机 HTTP 策略；拒绝公网明文/带凭据/带查询的 URL；空 key/model/messages 在联网前失败 |
 | `ConfigRepositoryTest` | 6 | 首次生成有效默认配置且幂等；创建/读取/写入/重命名/删除；历史备份裁剪为最近 10 份；对话记录裁剪为最近 60 条；`sourceUrl` 仅本地元数据且写入时保留；非法名称/超大 YAML 被拒绝 |
 | `TikTokRulesTest`（0.2 新增） | 6 | 优先 PROXY 组/否则 select 组；在首个 MATCH 前插入全部 TikTok 规则并保留已有规则；重复调用幂等；无 MATCH 时追加；识别已有第三方规则；状态/错误标签映射 |
+
+注：上表为 0.2.0 基线统计。v0.3.0 在 `AiProtocolTest`、`ConfigMergerTest`、`OpenAiClientTest` 增补断言并新增 `ConfigPatchTest`、`TikTokRulesTest` 自动补齐用例，当前 8 个套件共 60 项，逐项见第 12 节。
 
 **没有自动覆盖的部分**：Android Keystore 真机加解密往返、DataStore 实际读写、Compose 组合与交互、SAF 文件选择、OkHttp 对真实服务商的 TLS/响应、Mihomo AAR 的 JNI 加载、VpnService/TUN、通知、开机广播。它们在单元测试中要么被桩替代，要么属于平台层。
 
@@ -173,7 +175,7 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS)。Release APK 作为 GitHub Release 附件上传，不提交到 Git（避免仓库体积过大）。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.0>。
 
-### 7.3 v0.2.1（当前；更名版本）
+### 7.3 v0.2.1（版本历史；更名版本）
 
 - Release APK：`clash-vergepocket-for-android-0.2.1-release.apk`；大小 67,444,147 字节；versionCode 3、versionName `0.2.1`、applicationId `io.github.moonlitpages.vergepocket`；application label `Clash Vergepocket for Android`。
 - Release SHA-256：`096b9a2e2514cafc50022d1b0b38b6edc8b0600a61312ceac86fad2c5a4f29d3`。
@@ -184,6 +186,17 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 构建一致性：Release 与 Debug APK 的 `assets/rish_shizuku.dex` 均为 59,720 字节的 release dex；同一 Gradle 调用同时构建两个变体时已固定先 Debug 后 Release（修复了共享资源被后运行变体覆盖的问题）。测试 48 项通过。
 - 校验文件：[release/SHA256SUMS](../release/SHA256SUMS)。更名说明：应用显示名、关于页、VPN 通知/会话名、区域解锁提示与 AI 系统提示更新为新名称；`applicationId`、Kotlin 包名、内部类名、TUN 设备名与签名证书 DN 保持不变。本版本无功能性变更。
 - Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.1>；仓库：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android>。
+
+### 7.4 v0.3.0（当前；开箱即用升级）
+
+- Release APK：`clash-vergepocket-for-android-0.3.0-release.apk`；大小 76,380,377 字节（约 72.8 MiB）；versionCode 4、versionName `0.3.0`、applicationId `io.github.moonlitpages.vergepocket`；application label `Clash Vergepocket for Android`。
+- Release SHA-256：`68743b919d9753487c8cb4255ee049a4898cadaa00b3d9603bf1e187a9f75d42`（与 `release/SHA256SUMS` 一致）。
+- `apksigner verify --print-certs`：`Verifies`；证书 DN 仍为 `CN=VergePocket, OU=Android, O=Moonlit-Pages, L=Shanghai, C=CN`，证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（与 0.2.1 相同的本地 RSA-4096 密钥，可直接覆盖升级）。
+- `aapt2 dump badging`：`compileSdk=36`、`targetSdk=35`、`minSdk=26`、versionCode 4、versionName `0.3.0`、application label `Clash Vergepocket for Android`。
+- APK 内置 geodata 校验（Python `zipfile` 读取实际 APK，2027-01-01）：`assets/geodata/country.mmdb` 7,671,268 字节，`assets/geodata/geoip.dat` 16,876,236 字节，`assets/geodata/geosite.dat` 4,410,457 字节；三者 SHA-256 与 MetaCubeX `meta-rules-dat`（`latest`，published 2027-01-01T03:01:44Z）一致；`assets/geodata/LICENSE.txt`（35,823 字节）与 `NOTICE.txt`（1,247 字节）同在包内。geodata 目录共 5 个文件。
+- 与 0.2.1 的差异：Release 体积增加约 8.9 MB（内置 GPL-3.0 的 geodata）。
+- 校验文件：[release/SHA256SUMS](../release/SHA256SUMS) 更新为 v0.3.0；发布说明见 [release/RELEASE_NOTES_v0.3.0.md](../release/RELEASE_NOTES_v0.3.0.md)。
+- Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.3.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -216,3 +229,173 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - `shizuku-embed` 是较新的社区 fork（单个维护者、星标很少），本次固定提交并源码 vendored；不构成独立安全审计。其 `ShizukuService.attachApplication` 的管理器 UID 自动放行补丁使得宿主的 `transactRemote` 等标准客户端 API 可用；可能影响安全模型，已在 MODIFICATIONS.md 记录。
 - CarrierConfig 覆盖不保证在 Android 16/17 或 OEM ROM 上成功；TikTok 是否可用还取决于 IP/账号/语言/定位/设备指纹与平台风控，不能由本集成保证。
 - 设备上仍需要安装 TikTok 本身、有效的海外节点/订阅和活动 SIM（或符合 TikTok 无 SIM 策略的环境）；Clash Vergepocket for Android 不分发 TikTok，也不提供节点。
+
+## 9. 2027-01-01 真机端到端实测（Xiaomi 13 Ultra）
+
+### 9.1 环境与方法
+
+- 设备：Xiaomi 13 Ultra（2304FPN6DC / ishtar），Android 16（API 36），HyperOS OS3.0，1080x2400；PC 通过 USB ADB 驱动。应用使用 `FLAG_SECURE`，界面状态以 `uiautomator dump`、`dumpsys`、`logcat` 和系统回读核对。
+- 初始安装已发布的 v0.2.1 Release APK；`versionCode=3`、`versionName=0.2.1`、applicationId `io.github.moonlitpages.vergepocket`，冷启动无崩溃。
+- 订阅配置由应用内“订阅 URL 导入/更新”下载到手机私有目录；测试过程中只在 PC 上临时保存订阅与测试配置，并添加 `geox-url.mmdb` 指向仅绑定回环地址的 `country.mmdb` 镜像，通过 `adb reverse` 让手机访问。测试结束已停止镜像并删除这些临时文件；本文不记录任何令牌、节点凭据或 API Key。
+
+### 9.2 已通过或已确认
+
+- **安装与冷启动**：v0.2.1 在真机安装成功并冷启动；后续测试构建覆盖安装后仍能冷启动，应用数据保留。
+- **无线调试配对与内嵌特权服务**：通知配对首次等待超时，重试并在系统配对码弹窗仍打开时完成配对；内嵌服务显示 UID 2000（ADB shell）· 启动方式 adb，进程为 shell 身份的 `io.github.moonlitpages.vergepocket_shizuku_server` 与 `:shizuku`，未依赖官方 Shizuku。
+- **SIM 读取与覆盖**：SIM1 识别为中国电信（subId 8）。保存 US / AT&T 后 `dumpsys carrier_config` 读到 `sim_country_iso_override_string = us`、`carrier_name_override_bool = true`、`carrier_name_string = AT&T`。点击“还原”后界面显示“SIM 1 · 中国电信 / 未覆盖 / subId 8 · 未覆盖”；系统在 `2027-01-01T16:17:19` 记录 `overrideConfig: subId=8, persistent=false, overrides=null`，当前 `mOverrideConfigs : null`。还原后下拉框/运营商输入仍保留上次选项，但状态标签和系统回读均为未覆盖。
+- **订阅导入与配置模型**：订阅 URL 导入校验通过（0 条提示）；生成“导入的配置”，识别为订阅。解析结果：57 个节点、15 个 select 策略组、1559 条规则；`Proxy` 与 `Others` 均默认指向首个海外节点（香港01），最后一条为 `MATCH,Others`。
+- **GeoIP 本地镜像验证**：原订阅不含 `geox-url`，冷启动 VPN 失败并显示 `rules[1557] [GEOIP,CN,DIRECT] error: can't download MMDB: context deadline exceeded`。将测试配置仅增加 `geox-url.mmdb` 指向本机回环镜像后，内核日志确认拉取 `country.mmdb` 成功，VPN 随即连接。
+- **VPN 与海外出口**：VPN 已连接，`tun0=172.19.0.1/30`，本机混合端口 `127.0.0.1:7890` 监听；经混合端口与经 TUN（强制 IPv4）查询 `ipinfo.io/country`、`ifconfig.co/country` 均返回 **HK / Hong Kong**。策略页 `Proxy` 的“当前出口”显示“香港01”。
+- **TUN 栈修复**：修复前 TUN 日志只有 `[DNS] hijack udp:...`，TCP 到 fake-IP 域名与公网 IP 均超时，无 `[TCP]` 转发记录；将 `MihomoEngine.startTun` 的 `stack` 从 `system` 改为 `gvisor` 后重新构建、覆盖安装并验证，TUN IPv4 出口恢复为 HK，日志出现 `[TCP] 172.19.0.1:... --> 34.117.59.81:443 match Match using Others[🇭🇰香港01]` 等真实转发记录。
+- **TikTok 联网加载（仅加载，未到播放）**：真机实际安装的是 `com.zhiliaoapp.musically`（TikTok 48.4.2，入口 `SplashActivity`）；`com.ss.android.ugc.trill` 未安装。冷启动后通过香港出口加载了服务条款/隐私政策更新弹窗与登录页，`libclash` 记录了 TikTok 流量经 `Others[🇭🇰香港01]` 代理。点击“同意”条款弹窗后进入登录/注册页；该版本没有“跳过/游客”入口，返回键后落到要求 6 位验证码的身份验证页。未输入账号、未输入或重发验证码，随即强制停止 TikTok。
+
+### 9.3 本轮代码修改与构建
+
+- 修改：`app/src/main/java/io/github/moonlitpages/vergepocket/engine/MihomoEngine.kt` 的 `startTun`，将 `stack = "system"` 改为 `stack = "gvisor"` 并补充原因注释。仓库当前仅此一处代码修改（另有文档更新）。
+- 构建：在 ASCII 路径和足够磁盘空间的 `D:` 临时副本上执行 `:app:assembleRelease` 成功（3 分 04 秒）；`app-release.apk` 大小 67,444,175 字节，SHA-256 `2fab32c68774a634a79fda3155bc7d85c1bf777e42e27968b47535a560e6b28c`；`apksigner` 使用与 v0.2.1 相同的发布签名证书（SHA-256 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`），versionCode 3 / versionName 0.2.1。
+- 测试：`:app:testDebugUnitTest` 通过，7 个测试套件共 **48 项，0 失败、0 错误、0 跳过**。
+- 测试构建已覆盖安装到测试机，并留存于被 `.gitignore` 忽略的 `dist/clash-vergepocket-for-android-0.2.1-gvisor-test.apk`。尚未提交、提升版本号或发布。
+
+### 9.4 未通过、阻塞与未修复问题
+
+- **TikTok 实际播放未验证**：账号登录/身份验证是当前阻塞点；没有登录、没有验证码输入，无法负责任地声称视频加载或播放成功。需要用户先在手机上完成登录，再复测内容流/播放。
+- **GeoIP 数据依赖**：AAR 不内置 GeoIP，含 `GEOIP` 规则的真实订阅在默认 GitHub 源下载失败时无法启动；应用尚无内置的 MMDB 导入/镜像设置界面。本次仅用本地回环镜像完成验证，未修改应用增加该能力。
+- **热重载后首页状态未刷新（未修复）**：在 VPN 运行中把一个配置设为当前时，观察到 VPN 句柄未重建、通知标题更新为新配置，但首页仍显示旧配置名；代码审查确认 `reloadProxy()` 成功路径只更新通知，没有设置 `VpnRuntime.phase`。该现象未在 gvisor 修复后重新做完整对照，也未在本轮修复。
+- **停止后内核监听残留（未修复）**：在之前失败状态下的“停止代理”操作后，界面显示未连接但 `127.0.0.1:7890` 仍在监听，随后再次启动曾卡住并失败；本轮通过强停应用清除了旧进程。该清理路径未修改。
+- **TikTok 其他区域风控**：即使解决登录，仍可能受账号、IP、语言、定位、设备指纹等影响；本次没有验证账号登录后的内容或播放。
+
+### 9.5 收尾状态
+
+- SIM1 已还原为“中国电信 / 未覆盖”，系统 CarrierConfig 覆盖为 `null`。
+- 本轮测试结束后已强停 VergePocket：无 VPN 连接、无 `tun0`、`7890` 不再监听；本地镜像已停止，`adb reverse` 已移除。
+- 已删除 PC 上的订阅 YAML、测试配置、`country.mmdb`、UI 快照/截图与手机端临时 XML/截图；没有把订阅令牌、节点凭据或 API Key 写入仓库或验收记录。
+- 测试机当前安装的是带 `gvisor` 修复的测试构建（versionCode 仍为 3）；工作区仍有未提交的代码和文档修改。
+
+### 9.6 最小下一步
+
+1. 用户在手机上手动登录 TikTok（完成必要的身份验证）后，重新应用 SIM 覆盖、启动带本地 GeoIP 镜像的 VPN，再验证 TikTok 内容流与实际播放。
+2. 评价是否提供 GeoIP 数据导入/内置或可配置镜像，避免真实订阅因默认下载源不可达而无法启动；同时检查 AAR 升级是否能在保持 gvisor 栈的前提下带来热重载/停止清理改进。
+3. 修复 `reloadProxy()` 的首页状态更新与 `stopProxy()` 的内核/监听清理，并补真机回归后再考虑提升版本号和发布。
+
+## 10. 2027-01-01 对话配置修复与解锁能力验证（Xiaomi 13 Ultra）
+
+### 10.1 问题现象与根因
+
+- 用户反馈“对话配置”无法发送提示词，报超出上下文。
+- 代码根因：`MainViewModel.sendChat()` 在发送前直接拒绝 `opened.yaml.length > AiProtocol.MAX_CONTEXT_CONFIG_CHARS`（80,000）；真机当前订阅配置约 9.1 万字符（原始订阅 YAML 90,827 字符），因此在请求模型之前就被拦截。
+- 仅提高阈值并不够：原协议把完整 YAML 放入 system prompt，要求模型返回完整 YAML，并会在历史消息中回放完整 YAML 草稿；大订阅会导致上下文或输出截断风险。还需要修正两个影响对话修改 VPN/解锁配置的问题：合并模式把新增规则追加到了 `MATCH` 之后（规则不可达），以及对话修改顶层 `mode` 未同步到运行模式。
+
+### 10.2 本轮实现
+
+- 小配置（YAML ≤ 80,000 字符）保留原有完整 YAML 对话协议，不改变既有行为。
+- 大配置（>80,000 字符）不再拒绝发送：只发送配置摘要，并要求模型返回 `{"reply":"...","patch":{"ops":[...]}}`。摘要含原始长度/数量、除大列表外的顶层字段、节点名称与类型（不含地址和凭据）、策略组名称/类型/成员数与少量成员示例、首尾及 TikTok/解锁相关规则索引。
+- 新增 `ConfigPatch`，在本地完整 YAML 上应用局部操作：`set`、`upsertGroup`、`setGroupMembers`、`deleteGroup`、`upsertProxy`、`deleteProxy`、`addRule`、`updateRule`、`removeRule`；每步校验并报告失败操作序号，结果再通过完整配置校验。大配置补丁草稿标记为精确修改，界面只显示“应用修改”，应用时直接保存本地合并后的完整结果，不会丢失更新/删除。
+- `ConfigMerger.merge()` 的新增规则改为插入首条 `MATCH` 之前并跳过完全重复项；对话应用的激活配置若修改了顶层 `mode`，通过 `applyValidatedYaml` 先同步 `settingsStore.mode` 与 UI 状态，再按新值热重载。
+- 请求上下文加入字符预算：小配置全量提示上限 120,000 字符，大配置摘要提示上限 48,000 字符（摘要本身上限 28,000 字符）；最多取最近 8 条非错误消息，按从新到旧预算裁剪并保持时间顺序，最新用户消息始终保留。大配置历史不再回放完整 YAML 提案。
+- 系统提示与 UI 明确能力边界：对话只能操作 YAML 配置；不能直接设置 SIM 运营商覆盖、无线调试配对、内嵌特权服务启停或执行 TikTok 登录。
+
+### 10.3 自动化测试与构建
+
+- `:app:testDebugUnitTest`：8 个测试套件共 **56 项，0 失败、0 错误、0 跳过**。新增 `ConfigPatchTest` 5 项，`AiProtocolTest` 增加 3 项（补丁 JSON、摘要/凭据隔离与历史预算），`ConfigMergerTest` 更新断言以验证规则插入 `MATCH` 之前。
+- `:app:assembleRelease` 成功（3 分 37 秒）；产出 `app-release.apk` 67,452,843 字节，SHA-256 `49431efff5559ca6b3d48161390347ca8c7e38433169a55aa6eed7cea0d05705`；versionCode 3 / versionName 0.2.1；`apksigner` 验证使用与 v0.2.1 相同的发布证书（证书 SHA-256 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`）。
+- 已用 `adb install -r` 覆盖安装到测试机；测试产物保存在 `dist/clash-vergepocket-for-android-0.2.1-chat-test.apk`（`.gitignore` 忽略）。仍未提交、提升版本号或发布。
+
+### 10.4 真机与真实 DeepSeek 验证
+
+- 真实激活订阅（约 9.1 万字符）只读提问：通过应用对话页发送 “Explain the current mode, proxy group count, and rule count. Do not modify anything.”；未出现上下文报错，DeepSeek 正常回复 `mode=rule`、15 个策略组、1559 条规则，且明确未修改配置。此次未改动真实订阅。
+- 为避免影响真实订阅，另通过本机回环 HTTP + `adb reverse` 导入可控的大型测试配置 `AI-Test`（88,174 字符，2 个测试节点、3 个策略组、1655 条规则，含 TikTok 规则与 `MATCH,Others`）；未将其设为当前配置，测试结束后已删除。
+- **VPN 策略修改**：在 `AI-Test` 对话页发送新增名为 `AI_POLICY` 的 select 策略组（成员 DIRECT、REJECT）并将 `DOMAIN-SUFFIX,ai-policy.invalid,AI_POLICY` 加为首条规则的提示。DeepSeek 返回局部补丁；应用本地应用并校验通过，草稿摘要显示“策略组：新增 1”“规则：新增 1”；点击“应用修改”后显示“已应用对话补丁并保存”。
+- **TikTok 解锁配置层**：继续发送把 tiktok.com 与 tiktokcdn 两条规则改用 Proxy（替代 GlobalTV）、保持规则数量/顺序及其他配置不变的提示。DeepSeek 使用摘要索引 1、2 返回两条 `updateRule`；本地校验通过，摘要显示规则新增 2/删除 2；应用后保存成功。之后只读追问时模型确认这两条规则现在指向 Proxy、`AI_POLICY` 成员为 DIRECT/REJECT。期间有一次只读追问模型未按 JSON 返回，应用按协议显示“模型响应不是约定的 JSON 对象”且没有修改；重发“只返回 JSON、patch 为 null”后成功。
+- **解锁模块能力边界**：发送要求把 SIM1 国家码设为 US、运营商改为 ATT 并启动内嵌特权服务的提示；模型明确回答这些不属于 YAML，无法通过配置补丁完成，并指示到“解锁”页手动设置；未生成任何草稿、未修改配置。
+- 结论：通过对话提示词可以（在大配置摘要+补丁模式下）修改 VPN 策略组、规则与顶层配置并保存，也可以配置 TikTok 解锁模块的配置层（域名规则与策略组映射）；不能通过对话直接修改 SIM 运营商覆盖、无线调试配对、内嵌特权服务或 TikTok 登录。这些操作仍须在“解锁”页或 TikTok 内完成。
+- 模型格式限制：真实服务（`deepseek-flash`）多数请求返回合法 JSON，但一次只读追问返回非 JSON 被应用拦截，重试成功；不能把单次模型格式不合规视为配置已应用。
+
+### 10.5 清理与剩余限制
+
+- 已删除 `AI-Test` 配置；配置列表恢复为原有两条订阅，当前配置仍是真实订阅。
+- 已强停 VergePocket：应用进程为空、无 VPN 连接、`7890` 不再监听；已停止临时配置 HTTP 服务并移除 `adb reverse`，删除 `C:\tools\adb-tmp\ai-chat` 与对话测试产生的 UI 临时快照；重新读取 SIM 后界面显示“中国电信 / 未覆盖”，系统活动覆盖为 null（最新写入 16:53:12 overrides=null）。
+- 收尾备注：测试及收尾期间手机曾被外部操作切到 TikTok，并再次写入 SIM 覆盖（16:27、16:52 等）；上述为最后一次还原与核对的结果。若手机上其他自动化仍在运行，可能再次应用覆盖或启动 VPN；本轮对话代码不会执行这些原生解锁/启动操作。
+- 大配置摘要只列出首尾及 TikTok/解锁相关规则，未列出的规则不能通过索引修改；如需修改需在提示中给出具体规则或先新增/替换为可定位规则。`upsertProxy`/`upsertGroup` 需要提供完整对象；模型必须遵守 JSON 协议。小配置仍沿用完整 YAML 协议。
+
+## 11. 2027-01-01 对话 JSON 输出加固与中文输入说明
+
+### 11.1 问题澄清
+
+- 应用输入框原生支持中文/任意 Unicode，`OpenAiClient` 将消息内容原样序列化并发送，应用不翻译、不改写用户输入。测试中发送英文提示只是因为 `adb shell input text` 对中文注入不可靠；产品行为不受此测试限制影响。
+- 第 10 节中“模型响应不是约定的 JSON 对象”来自一次只读追问：模型返回了普通文本，被 `AiProtocol.parseReply()` 正常拦截，没有修改配置。原系统提示虽然已要求“只返回 JSON”，但自然语言约束不能保证模型每次遵守，因此本轮补充 API 级 JSON 输出约束与兼容回退。
+
+### 11.2 本轮实现
+
+- `OpenAiClient.chat()` 的请求体默认追加 `"response_format":{"type":"json_object"}`；若服务返回 HTTP 400 或 422（例如不支持该可选字段），自动回退一次为原来的最小请求体（不含 `response_format`）；401/403/404/429/5xx 等状态不重试。
+- `OpenAiException` 增加可选的 `httpStatus` 供上述回退判断使用，错误文本与脱敏行为保持不变。
+- 两套系统提示（小配置完整 YAML 模式与大型配置摘要模式）都增加约束：即使只是解释、拒绝请求或表示无法执行，也必须返回约定的 JSON（json）对象，对应 `yaml`/`patch` 为 null；同时仍保留 JSON 格式示例，满足 DeepSeek JSON Output 对提示中包含 `json` 字样与格式样例的要求。
+- 未增加任何“中文翻译成英文”的产品层；中文用户输入直接发送给模型。
+
+### 11.3 自动化测试与构建
+
+- `OpenAiClientTest` 更新/新增断言：普通 chat 请求包含 `"response_format":{"type":"json_object"}`；本地模拟服务对含该字段的请求返回 HTTP 400 时，客户端自动重试且第二次请求不含 `response_format`，共两次请求后成功；HTTP 401 只请求一次（不误触发回退）。
+- 全部单测：8 个测试套件 **57 项，0 失败、0 错误、0 跳过**。
+- `:app:testDebugUnitTest :app:assembleRelease` 同次构建成功（10 分 12 秒）；`app-release.apk` 67,454,439 字节，SHA-256 `19f801bc4a9fd9da6d487e38242704e72ccb727ab85dfcfd7cb0195ff92d17ab`；versionCode 3 / versionName 0.2.1；`apksigner` 验证仍使用 v0.2.1 同一发布证书（SHA-256 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`）。
+- 已 `adb install -r` 覆盖安装成功；测试产物保存在 `dist/clash-vergepocket-for-android-0.2.1-chat-json-test.apk`（`.gitignore` 忽略）。
+
+### 11.4 真机验证状态（被锁屏阻塞）
+
+- 新 APK 安装成功并启动到应用，但设备随后被系统锁屏：`mWakefulness=Dozing` → 唤醒后界面提示“请用图案密码或指纹解锁”，`deviceLocked=1`；ADB 无法进入应用对话页，且未尝试绕过锁屏。
+- 因此**本轮未能在真机上向真实 DeepSeek 发送请求**，不能声称 `response_format` 已在目标设备/模型上实测；当前证据是 57 项单测（请求体/回退/不误重试）与 DeepSeek 官方 JSON Output 文档（设置 `response_format={"type":"json_object"}`、提示含 `json` 字样与格式示例）。
+- 本轮收尾复核：应用已强停，无 VPN、无 `7890` 监听；SIM1 活动覆盖为 null（最新写入 16:53:12 overrides=null）；临时测试服务/目录、UI 快照、Gradle 缓存与 `V:` 映射已清理。
+
+### 11.5 下一步
+
+1. 在手机上用图案/指纹解锁后，打开真实订阅的“对话配置”页，发送一次只读提示（例如要求列出当前模式和策略组名），确认真实 DeepSeek 返回 JSON 并被应用正常解析；若首次请求被服务拒绝，回退路径也应使对话成功。
+2. 如需验证中文输入，可直接用系统输入法键入中文后发送；也可在连接物理键盘/输入法的情况下测试。ADB 自动化测试应预先将中文提示翻译为英文，仅作为输入手段，不改变产品。
+3. 仍待在用户确认后提交、提升版本号与发布；当前改动未提交、未发布。
+
+## 12. 2027-01-01 v0.3.0：开箱即用升级、发布与真机验证
+
+### 12.1 本轮目标与实现
+
+- **内置 GeoIP/GeoSite**：把 MetaCubeX `meta-rules-dat`（GPL-3.0）的 `country.mmdb`、`geoip.dat`、`geosite.dat` 放入 `app/src/main/assets/geodata/`，随 `LICENSE.txt`、`NOTICE.txt` 一起打包。`MihomoEngine.ensureBundledGeoData(context)` 在 `startSession` 与 `reloadSession` 前检查 `filesDir/mihomo` 下的三个文件：存在、均 ≥1 MB 且 `.geo-data-revision` 等于 `meta-rules-dat-2027-01-01` 时跳过；否则逐个从 assets 复制到临时文件后替换，全部成功才写标记。这样首次安装或升级后无需再联网下载 `country.mmdb` 即可使用 `GEOIP`/`GEOSITE` 规则。
+- **订阅自动补齐 TikTok 规则**：`TikTokRules.prepareForSubscription(yaml)` 在解析后的配置没有任何 `tiktok.com`/`tiktokv.com` 规则、且存在 `PROXY` 或任一 `select` 策略组时，向 `targetGroup()` 补齐 20 条 TikTok/ByteDance 域名规则（插在第一条 `MATCH` 前）；候选 YAML 再次通过校验才返回。`MainViewModel` 仅在 `refreshSubscription` 与 `importTextInternal` 的订阅来源分支调用；消息中附注新增条数与目标组。已有 TikTok 规则（包括服务商自带）或没有可选策略组时不改写。手动“添加 TikTok 代理规则”按钮保留。
+- **TUN 栈**：`MihomoEngine.startTun` 固定使用 `gvisor`（0.2.1 公开版为 `system`，真机 TCP 超时）。本版本首次把该修复纳入正式发布。
+- **对话与 JSON 加固**（并入 0.3.0）：大配置（>80,000 字符）摘要 + `patch.ops` 局部补丁；小配置完整 YAML；JSON 请求 `response_format: {"type":"json_object"}`，HTTP 400/422 自动回退最小请求体，401 等不重试；两套系统提示在解释/拒绝时也要求返回 JSON；规则合并插入首个 `MATCH` 前；对话修改激活配置的 `mode` 时同步运行模式；对话历史按字符预算裁剪。
+- **热重载状态**：`VergeVpnService.reloadProxy()` 成功后设置 `VpnRuntime.phase.value = VpnPhase.Running(active.name)`，首页不再显示旧配置名。
+- **许可**：`THIRD_PARTY_NOTICES.md` 新增 MetaCubeX 条目（来源、版本、SHA-256、GPL-3.0、内置文件角色）；`assets/geodata/NOTICE.txt` 记录相同信息。
+- **版本**：`app/build.gradle.kts` versionCode 3 → 4，versionName `0.2.1` → `0.3.0`。
+
+### 12.2 自动化测试与构建
+
+- `:app:testDebugUnitTest :app:assembleRelease`（2027-01-01，Windows 11，JDK 21，Gradle 8.14.3，AGP 8.11.1）**BUILD SUCCESSFUL in 4m 51s**。
+- 测试结果：8 个套件 **60 项，0 失败、0 错误、0 跳过**。逐套件：
+  - `AiProtocolTest` 9；`ConfigEditingTest` 5；`ConfigMergerTest` 6；`ConfigPatchTest` 5；`ConfigRepositoryTest` 6；`ConfigValidatorTest` 12；`OpenAiClientTest` 8；`TikTokRulesTest` 9。
+  - 本轮新增 3 项 `TikTokRulesTest`：自动补齐且在首个 `MATCH` 前、幂等；已有 provider TikTok 规则时不改写；无 `PROXY`/`select` 组时不补齐。
+- 构建产物：`app/build/outputs/apk/release/app-release.apk`，76,380,377 字节，SHA-256 `68743b919d9753487c8cb4255ee049a4898cadaa00b3d9603bf1e187a9f75d42`；已复制到 `dist/clash-vergepocket-for-android-0.3.0-release.apk`（`dist/` 被 `.gitignore` 忽略）并上传 Release。
+- APK 校验：`apksigner` 与 `aapt2` 结果见 7.4；Python 读取 APK 内 geodata 三个文件，字节数与 SHA-256 均与上游一致；`assets/geodata/LICENSE.txt`、`NOTICE.txt` 存在。
+- 构建说明：首次尝试在 `:shizuku-embed:embedded` 解析依赖时因 `dl.google.com` TLS 握手被远端中断而失败（`Could not resolve androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.0 … Remote host terminated the handshake`），为网络问题；随后重试成功（4 分 51 秒）。另：尝试用 `-D` 传 Gradle 重试参数时被命令行误解析为任务名，未使用。
+
+### 12.3 真机验证（Xiaomi 13 Ultra，Android 16 / HyperOS 3.0）
+
+- 设备状态：本轮开始时曾处于锁屏（第 11 节记录的 `deviceLocked=1`），随后设备已解锁；安装 v0.3.0 时 `deviceLocked=0`、`mWakefulness=Awake`、前台为桌面。未尝试绕过任何锁屏。
+- 安装：`adb install -r app-release.apk` 成功（覆盖 v0.2.1 的 JSON 加固测试包）；`dumpsys package` 显示 `versionCode=4`、`versionName=0.3.0`。启动 `MainActivity` 后前台为应用。
+- VPN 与内置 geodata：应用首页显示“代理已连接，当前配置：导入的配置”。`dumpsys connectivity` 含 `VPN CONNECTED … InterfaceName: tun0`。在应用进程（pid 18922）日志中看到：
+  - `libclash: [TCP] 172.19.0.1:41532 --> 124.251.34.42:443 match GeoIP(cn) using DIRECT`（以及同类多条）——内置 GeoIP 数据已加载，GeoIP 规则能正常匹配；当时读取的 logcat 中未见 0.2.1 时代 `can't download MMDB: context deadline exceeded` 类错误。
+  - `libclash: [TCP] 172.19.0.1:39856 --> 142.251.150.120:443 match Match using Others[🇭🇰香港01 官网:conyss.uk]`（及同类多条）——`gvisor` TUN 下 TCP 经代理节点转发正常，出口策略为香港节点。
+  - 首页流量计数有上下行（如 896 B/s、4.8 KB/s），与 TUN 已在转发一致。
+- 真实 DeepSeek 对话（补做第 11 节被锁屏阻塞项）：在真实订阅（约 9 万字符的大配置）的“对话配置”页，通过 ADB 输入英文只读提示 “Read only: list current mode, proxy-group count and rule count. Do not modify.”（中文输入仅受 `adb shell input text` 限制，应用本身不翻译）并点击“发送”。约十余秒后应用显示模型回复：“当前配置只读信息：mode = rule；策略组数量 = 15 个；规则数量 = 1559 条。未做任何修改。”。这证明：
+  - 真实 DeepSeek 服务接受了 `response_format: {"type":"json_object"}` 请求字段；
+  - 返回的 JSON 被 `AiProtocol` 正常解析并展示，没有触发非 JSON 拦截；
+  - 大配置摘要只读提问路径正常，且未产生配置修改（回复为只读信息，输入框清空）。
+- 未在本轮真机验证的项：订阅自动补齐 TikTok 规则的真机 UI 全流程（由上述 3 项单元测试与导入代码路径覆盖）；`.geo-data-revision` 标记在跨版本升级后的重复启动幂等性（代码审阅）；“停止代理”后的 `7890` 监听残留（已知问题，本轮未修改，见 12.4）；TikTok 实际视频播放。
+- 测试期间手机上仍有外部自动化活动（曾自行启动应用/VPN、操作其它应用）；以上为 17:38–17:41（Asia/Shanghai）观察到的应用进程与日志结果。
+
+### 12.4 本轮未修复 / 已知限制
+
+- **停止代理后 7890 监听残留**：个别失败状态下 `127.0.0.1:7890` 监听可能残留。已调研 `libmihomo-android` 的 `stopTun()`（`isRunning` 时会调用 `handleStopListener()`）与 `stopListener` 动作，但本轮未改 `stopProxy` 清理逻辑；请勿视为已修复。VPN 停止后系统不再把流量送入 TUN，残留的是本地混合端口监听。
+- `rule-providers` 或顶层 `geox-url` 指向的远程文件仍按配置联网获取，网络不可达时仍可能影响启动/规则生效；应用不提供自定义 geodata 导入界面。
+- TikTok 实际视频播放仍未验证；CarrierConfig 覆盖与账号/地区/设备风控不保证成功。新用户仍需自行安装并登录 TikTok、完成无线调试配对/特权服务授权与 SIM 覆盖、自备可用海外订阅。
+- JSON 回退（服务返回 400/422 后去掉 `response_format`）时仍需模型自行遵守提示；非 JSON、截断或内容策略拒绝会被拦截并提示重试。
+- 本轮仅构建 Release（`:app:testDebugUnitTest :app:assembleRelease`），未重新打包完整 Debug APK。
+
+### 12.5 收尾
+
+- Release 流程见 7.4：APK 与 `SHA256SUMS`、`RELEASE_NOTES_v0.3.0.md` 随 GitHub Release v0.3.0 发布。
+- 设备与应用：验证结束后强停 VergePocket（并核对无 VPN、无 `7890` 监听），清理本轮产生的 UI 快照与临时目录；Gradle daemon、`D:\dsh-gradle-home` 与 `V:` 映射在发布收尾时清理。若手机上的外部自动化仍在运行，可能再次启动应用/VPN 或改写 SIM 覆盖，应以设备当时状态为准。

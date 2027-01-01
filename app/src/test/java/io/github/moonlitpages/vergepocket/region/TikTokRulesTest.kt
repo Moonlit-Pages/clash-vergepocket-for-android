@@ -80,6 +80,50 @@ class TikTokRulesTest {
     }
 
     @Test
+    fun subscriptionAutoSetupAddsRulesBeforeMatchAndIsIdempotent() {
+        val prepared = TikTokRules.prepareForSubscription(TestFixtures.SAMPLE_YAML)
+        assertEquals(TikTokRules.DOMAIN_SUFFIXES.size, prepared.added)
+        assertEquals("PROXY", prepared.target)
+        assertTrue(prepared.yaml.contains("DOMAIN-SUFFIX,tiktok.com,PROXY"))
+        assertTrue(ConfigValidator.validateText(prepared.yaml).report.ok)
+        val rules = ConfigValidator.validateText(prepared.yaml).config!!.ruleEntries()
+        assertTrue(rules.indexOf("DOMAIN-SUFFIX,tiktok.com,PROXY") < rules.indexOfFirst { it.startsWith("MATCH,") })
+        val again = TikTokRules.prepareForSubscription(prepared.yaml)
+        assertEquals(0, again.added)
+        assertEquals(prepared.yaml, again.yaml)
+    }
+
+    @Test
+    fun subscriptionAutoSetupLeavesExistingProviderTikTokRulesUntouched() {
+        val yaml = TestFixtures.SAMPLE_YAML.replace(
+            "- MATCH,PROXY",
+            "- DOMAIN-SUFFIX,tiktok.com,DIRECT\n  - MATCH,PROXY",
+        )
+        val prepared = TikTokRules.prepareForSubscription(yaml)
+        assertEquals(0, prepared.added)
+        assertEquals(yaml, prepared.yaml)
+    }
+
+    @Test
+    fun subscriptionAutoSetupSkipsConfigsWithoutASelectGroup() {
+        val yaml = """
+            mixed-port: 7890
+            mode: rule
+            proxies: []
+            proxy-groups:
+              - name: AUTO
+                type: url-test
+                proxies: [DIRECT]
+                url: https://www.gstatic.com/generate_204
+            rules:
+              - MATCH,DIRECT
+        """.trimIndent()
+        val prepared = TikTokRules.prepareForSubscription(yaml)
+        assertEquals(0, prepared.added)
+        assertEquals(yaml, prepared.yaml)
+    }
+
+    @Test
     fun labelsCoverTheManagementStatesUsedByTheUi() {
         assertEquals("正在配对", operationLabel("pairing"))
         assertEquals("运行中", operationLabel("running"))

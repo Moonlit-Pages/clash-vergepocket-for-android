@@ -13,6 +13,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
@@ -23,6 +24,8 @@ class OpenAiClientTest {
     private val capturedAuthorization = AtomicReference<String?>()
     private val capturedPath = AtomicReference<String?>()
     private val capturedBody = AtomicReference<String?>()
+    private val fallbackRequests = AtomicInteger(0)
+    private val badRequests = AtomicInteger(0)
 
     @Before
     fun setUp() {
@@ -39,10 +42,28 @@ class OpenAiClientTest {
                     capturedPath.set(request.path)
                     MiniResponse(200, """{"object":"list","data":[{"id":"model-b"},{"id":"model-a"}]}""")
                 }
-                "/bad/chat/completions" -> MiniResponse(
-                    401,
-                    """{"error":{"message":"invalid credential unit-test-key-123456","type":"authentication_error"}}""",
-                )
+                "/fallback/chat/completions" -> {
+                    fallbackRequests.incrementAndGet()
+                    capturedBody.set(request.body)
+                    if (request.body.contains("\"response_format\"")) {
+                        MiniResponse(
+                            400,
+                            """{"error":{"message":"response_format is not supported for this model","type":"invalid_request_error"}}""",
+                        )
+                    } else {
+                        MiniResponse(
+                            200,
+                            """{"choices":[{"message":{"role":"assistant","content":"{\"reply\":\"fallback ok\",\"yaml\":null}"}}]}""",
+                        )
+                    }
+                }
+                "/bad/chat/completions" -> {
+                    badRequests.incrementAndGet()
+                    MiniResponse(
+                        401,
+                        """{"error":{"message":"invalid credential unit-test-key-123456","type":"authentication_error"}}""",
+                    )
+                }
                 else -> MiniResponse(404, """{"error":{"message":"not found"}}""")
             }
         }
@@ -72,6 +93,7 @@ class OpenAiClientTest {
         val body = capturedBody.get()!!
         assertTrue(body.contains("\"model\":\"unit-test-model\""))
         assertTrue(body.contains("\"stream\":false"))
+        assertTrue(body.contains("\"response_format\":{\"type\":\"json_object\"}"))
         assertTrue(body.contains("\"role\":\"user\""))
         assertTrue(body.contains("\"content\":\"hello\""))
     }
@@ -104,6 +126,22 @@ class OpenAiClientTest {
         assertTrue(message.contains("***"))
         assertFalse(message.contains(key))
         assertTrue(message.length < 500)
+        assertEquals(1, badRequests.get())
+    }
+
+    @Test
+    fun chatRetriesWithoutJsonResponseFormatWhenProviderRejectsIt() = runBlocking {
+        val result = client.chat(
+            baseUrl = "http://127.0.0.1:$port/fallback",
+            model = "m",
+            apiKey = "unit-test-key-123456",
+            messages = listOf(ApiMessage("user", "hello")),
+        )
+        assertTrue(result.exceptionOrNull()?.message, result.isSuccess)
+        assertEquals("""{"reply":"fallback ok","yaml":null}""", result.getOrThrow())
+        assertEquals(2, fallbackRequests.get())
+        val body = capturedBody.get()!!
+        assertFalse(body.contains("response_format"))
     }
 
     @Test

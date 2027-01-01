@@ -1,0 +1,23 @@
+GeoIP / GeoSite data bundled with Clash Vergepocket for Android
+================================================================
+
+Source: https://github.com/MetaCubeX/meta-rules-dat
+Release: latest (fetched 2027-01-01, release published 2027-01-01T03:01:44Z)
+License: GNU General Public License v3.0 (GPL-3.0-only)
+  See LICENSE.txt in this directory and the upstream repository.
+Project: https://github.com/MetaCubeX/meta-rules-dat
+
+Files in this directory:
+- country.mmdb  (7,671,268 bytes)
+  SHA-256 939abb7b487be8b3e84cc54fadddb2e794b76b73bc548817cb66e35292cfc2f5
+  URL https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/country.mmdb
+- geoip.dat     (16,876,236 bytes)
+  SHA-256 3886f20a9b8bc0f3e0eddac56b400f6d2a8ea1b31a2537d59e9872ae7826070d
+  URL https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat
+- geosite.dat   (4,410,457 bytes)
+  SHA-256 5a8c5a5733c9589b94a93373842d430c219e0f7e050cd753c4db7629548bae68
+  URL https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat
+
+These files are copied into the app's private Mihomo home directory on first
+VPN start (and when the bundled data revision changes) so GEOIP/GEOSITE rules
+work without a network download from GitHub.

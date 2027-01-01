@@ -1,6 +1,13 @@
 package io.github.moonlitpages.vergepocket.region
 
 import io.github.moonlitpages.vergepocket.core.ClashConfig
+import io.github.moonlitpages.vergepocket.core.ConfigValidator
+
+data class TikTokAutoSetup(
+    val yaml: String,
+    val added: Int = 0,
+    val target: String? = null,
+)
 
 /**
  * Curated TikTok/ByteDance domains that should use the proxy exit. This is a
@@ -61,6 +68,27 @@ object TikTokRules {
         return config.ruleEntries().any { rule ->
             val lower = rule.lowercase()
             lower.contains("tiktok.com") || lower.contains("tiktokv.com")
+        }
+    }
+
+    /**
+     * Subscriptions that have no TikTok routing at all get the curated rules
+     * added to their first select group. Existing TikTok rules are left alone
+     * so a provider's own routing choices are never mixed or rewritten.
+     */
+    fun prepareForSubscription(yaml: String): TikTokAutoSetup {
+        val config = ConfigValidator.validateText(yaml).config ?: return TikTokAutoSetup(yaml)
+        if (alreadyRouted(config)) return TikTokAutoSetup(yaml)
+        val hasSelectable = config.groupEntries().any { it["name"] == "PROXY" || it["type"] == "select" }
+        if (!hasSelectable) return TikTokAutoSetup(yaml)
+        val target = targetGroup(config) ?: return TikTokAutoSetup(yaml)
+        val added = addTo(config, target)
+        if (added == 0) return TikTokAutoSetup(yaml)
+        val candidate = config.toYaml()
+        return if (ConfigValidator.validateText(candidate).report.ok) {
+            TikTokAutoSetup(candidate, added, target)
+        } else {
+            TikTokAutoSetup(yaml)
         }
     }
 }

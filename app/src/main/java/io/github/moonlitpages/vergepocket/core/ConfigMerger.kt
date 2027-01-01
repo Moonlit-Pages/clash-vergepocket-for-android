@@ -28,8 +28,11 @@ object ConfigMerger {
             result.upsertGroup(entry)
         }
         val existingRules = result.ruleEntries().toMutableSet()
-        for (rule in proposal.ruleEntries()) {
-            if (existingRules.add(rule)) result.addRule(rule)
+        val newRules = proposal.ruleEntries().filter { existingRules.add(it) }
+        if (newRules.isNotEmpty()) {
+            val target = result.mutableSection("rules")
+            val firstMatch = target.indexOfFirst { it is String && it.trim().uppercase().startsWith("MATCH,") }
+            if (firstMatch >= 0) target.addAll(firstMatch, newRules) else target.addAll(newRules)
         }
         return result
     }

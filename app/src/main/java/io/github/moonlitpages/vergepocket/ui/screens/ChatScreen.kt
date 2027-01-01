@@ -105,7 +105,7 @@ fun ChatScreen(
                 },
             )
             Text(
-                "发送消息时，当前 YAML 配置与最近对话会直接发送到“设置”中的模型服务。生成结果先作为草稿展示，只有点击应用才会写入文件。",
+                "发送消息时，当前配置与最近对话会发送到“设置”中的模型服务；大配置只发送摘要和必要规则。生成结果先作为草稿展示，只有点击应用才会写入文件。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -232,13 +232,14 @@ private fun EmptyChat(onUseSuggestion: (String) -> Unit) {
     val suggestions = listOf(
         "给当前配置新增一个名为 Tokyo 的 select 策略组，成员为 DIRECT 和 REJECT",
         "为 example.com 添加一条走 PROXY 的 DOMAIN-SUFFIX 规则，并保留现有规则",
+        "为 TikTok 域名补全代理规则，指向当前配置中的 Proxy 策略组，保留现有规则顺序",
         "解释当前配置中规则顺序与策略组的关系",
     )
     VergeCard {
         Text("把想法说成配置", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "用自然语言描述要新增、修改或解释的内容。模型会返回完整 YAML 草稿，应用前必须通过语法、字段与引用校验，并由你确认合并或替换。",
+            "用自然语言描述要新增、修改或解释的内容。模型会返回完整 YAML 草稿，或在大配置时返回局部补丁；应用前必须通过语法、字段与引用校验，并由你确认。SIM 运营商覆盖、内嵌特权服务与 TikTok 登录不由 YAML 控制，需在“解锁”页或 TikTok 内操作。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -338,14 +339,16 @@ private fun ProposalPanel(
     actionsEnabled: Boolean,
 ) {
     val proposalText = message.proposalYaml ?: return
+    val exact = message.proposalExact
     var mode by remember(index) { mutableStateOf(ApplyMode.MERGE) }
     var showYaml by remember(index) { mutableStateOf(false) }
     var confirmReplace by remember(index) { mutableStateOf(false) }
     val invalid = message.proposalIssues.isNotEmpty()
     val current = remember(currentYaml) { ConfigValidator.validateText(currentYaml).config }
     val proposal = remember(proposalText) { ConfigValidator.validateText(proposalText).config }
-    val plan = remember(current, proposal, mode) {
-        if (current != null && proposal != null) ConfigMerger.plan(current, proposal, mode) else null
+    val effectiveMode = if (exact) ApplyMode.REPLACE else mode
+    val plan = remember(current, proposal, effectiveMode) {
+        if (current != null && proposal != null) ConfigMerger.plan(current, proposal, effectiveMode) else null
     }
     val stale = !invalid && message.baseHash != sha256Hex(currentYaml)
 
@@ -386,28 +389,30 @@ private fun ProposalPanel(
                 ) { Text("让模型修复") }
             } else if (plan != null) {
                 Text(
-                    if (mode == ApplyMode.MERGE) {
-                        "合并：以当前配置为底，按名称更新/新增节点与策略组，保留未提及的手动项；规则只追加新条目；其余顶层字段采用草稿值。"
-                    } else {
-                        "整份替换：草稿中没有的节点、策略组和规则会被删除，只保留草稿中的内容。"
+                    when {
+                        exact -> "大型配置局部修改：补丁已在本地应用到当前配置并生成完整结果，应用时会再次校验；无关配置保持不变。"
+                        mode == ApplyMode.MERGE -> "合并：以当前配置为底，按名称更新/新增节点与策略组，保留未提及的手动项；新规则插入到第一条 MATCH 之前；其余顶层字段采用草稿值。"
+                        else -> "整份替换：草稿中没有的节点、策略组和规则会被删除，只保留草稿中的内容。"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = mode == ApplyMode.MERGE,
-                        onClick = { mode = ApplyMode.MERGE },
-                        label = { Text("合并") },
-                    )
-                    FilterChip(
-                        selected = mode == ApplyMode.REPLACE,
-                        onClick = { mode = ApplyMode.REPLACE },
-                        label = { Text("整份替换") },
-                    )
+                if (!exact) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = mode == ApplyMode.MERGE,
+                            onClick = { mode = ApplyMode.MERGE },
+                            label = { Text("合并") },
+                        )
+                        FilterChip(
+                            selected = mode == ApplyMode.REPLACE,
+                            onClick = { mode = ApplyMode.REPLACE },
+                            label = { Text("整份替换") },
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
                 }
-                Spacer(Modifier.height(4.dp))
                 summaryLines(plan.summary).forEach { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall)
                 }
@@ -423,7 +428,13 @@ private fun ProposalPanel(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { vm.discardProposal(index) }, enabled = actionsEnabled) { Text("放弃") }
                     Spacer(Modifier.weight(1f))
-                    if (mode == ApplyMode.MERGE) {
+                    if (exact) {
+                        Button(
+                            onClick = { vm.applyProposal(index, ApplyMode.REPLACE) },
+                            enabled = actionsEnabled && !stale && !plan.summary.isEmpty,
+                            shape = RoundedCornerShape(14.dp),
+                        ) { Text("应用修改") }
+                    } else if (mode == ApplyMode.MERGE) {
                         FilledTonalButton(
                             onClick = { vm.applyProposal(index, ApplyMode.MERGE) },
                             enabled = actionsEnabled && !stale && !plan.summary.isEmpty,

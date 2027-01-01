@@ -37,7 +37,46 @@ object MihomoEngine {
     private var loadError: String? = null
     private var actionCounter = 0L
 
+    /** Bump when the bundled geodata assets or their format changes. */
+    private const val GEO_DATA_REVISION = "meta-rules-dat-2027-01-01"
+    private const val MIN_GEO_DATA_BYTES = 1_000_000L
+    private val BUNDLED_GEO_DATA = listOf("country.mmdb", "geoip.dat", "geosite.dat")
+
     private fun homeDir(context: Context): File = File(context.filesDir, "mihomo").apply { mkdirs() }
+
+    /**
+     * Makes first-run and upgraded installs usable without reaching GitHub for
+     * geodata. The marker makes repeated starts cheap; a new app build with a
+     * different revision refreshes all bundled files together.
+     */
+    private fun ensureBundledGeoData(context: Context) {
+        val dir = homeDir(context)
+        val marker = File(dir, ".geo-data-revision")
+        val complete = BUNDLED_GEO_DATA.all { name ->
+            val file = File(dir, name)
+            file.isFile && file.length() >= MIN_GEO_DATA_BYTES
+        }
+        if (complete && runCatching { marker.readText().trim() }.getOrNull() == GEO_DATA_REVISION) return
+        var allCopied = true
+        for (name in BUNDLED_GEO_DATA) {
+            val target = File(dir, name)
+            val temp = File(dir, "$name.tmp")
+            try {
+                context.assets.open("geodata/$name").use { input ->
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (target.exists()) target.delete()
+                if (!temp.renameTo(target)) {
+                    temp.copyTo(target, overwrite = true)
+                    temp.delete()
+                }
+            } catch (_: Exception) {
+                temp.delete()
+                allCopied = false
+            }
+        }
+        if (allCopied) runCatching { marker.writeText(GEO_DATA_REVISION) }
+    }
 
     @Synchronized
     private fun ensureLoaded(context: Context): String? {
@@ -71,6 +110,7 @@ object MihomoEngine {
     suspend fun startSession(context: Context, runtimeYaml: String): String? = mutex.withLock {
         withContextIo {
             ensureLoaded(context)?.let { return@withContextIo it }
+            ensureBundledGeoData(context)
             writeRuntimeConfig(context, runtimeYaml)
             val initJson = buildJsonObject {
                 put("home-dir", homeDir(context).absolutePath)
@@ -100,6 +140,7 @@ object MihomoEngine {
             withContextIo {
                 if (!initialized || !Clash.isLoaded()) return@withContextIo "内核尚未初始化"
                 ensureLoaded(context)?.let { return@withContextIo it }
+                ensureBundledGeoData(context)
                 writeRuntimeConfig(context, runtimeYaml)
                 val setup = buildJsonObject {
                     put("selected-map", buildJsonObject { selectedMap.forEach { (k, v) -> put(k, v) } })
@@ -162,11 +203,15 @@ object MihomoEngine {
 
     fun startTun(fd: Int, callback: TunInterface): String? {
         return try {
+            // Android supplies the TUN fd and the library forces AutoRoute=false.
+            // In that setup the system stack only carries DNS/UDP; its TCP path
+            // relies on transparent-proxy routing that is unavailable here.
+            // gVisor handles both TCP and UDP in user space.
             Clash.startTUN(
                 fd = fd,
                 cb = callback,
                 device = "VergePocket",
-                stack = "system",
+                stack = "gvisor",
                 address = "172.19.0.1/30",
                 dns = "1.1.1.1,1.0.0.1",
                 mtu = 1500,

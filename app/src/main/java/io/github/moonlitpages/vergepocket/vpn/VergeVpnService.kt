@@ -159,6 +159,7 @@ class VergeVpnService : VpnService() {
                     if (!now.isNullOrBlank()) name to now else null
                 }.toMap()
                 MihomoEngine.reloadSession(this@VergeVpnService, runtime.toYaml(), selections)?.let { throw VpnStartException(it) }
+                VpnRuntime.phase.value = VpnPhase.Running(active.name)
                 notificationManager().notify(
                     NOTIFICATION_ID,
                     buildNotification("已连接 · ${active.name}", ongoing = true),

@@ -8,11 +8,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.moonlitpages.vergepocket.VergePocketApp
+import io.github.moonlitpages.vergepocket.core.AiProtocolException
 import io.github.moonlitpages.vergepocket.core.AiProtocol
 import io.github.moonlitpages.vergepocket.core.ApplyMode
 import io.github.moonlitpages.vergepocket.core.ChatMessage
 import io.github.moonlitpages.vergepocket.core.ClashConfig
 import io.github.moonlitpages.vergepocket.core.ConfigMerger
+import io.github.moonlitpages.vergepocket.core.ConfigPatch
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.Issue
 import io.github.moonlitpages.vergepocket.core.OpenAiClient
@@ -274,6 +276,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         report: ValidationReport,
         source: ProfileSource? = null,
         onSaved: (() -> Unit)? = null,
+        modeOverride: String? = null,
     ) {
         val opened = _ui.value.opened
         if (opened == null || opened.meta.id != profileId) return
@@ -302,6 +305,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         opened = if (current?.meta?.id == profileId) current.copy(meta = updated) else current,
                     )
                 }
+                if (modeOverride != null && _ui.value.active?.id == profileId && modeOverride != _ui.value.settings.mode) {
+                    withContext(Dispatchers.IO) { settingsStore.setMode(modeOverride) }
+                    _ui.update { state -> state.copy(settings = state.settings.copy(mode = modeOverride)) }
+                }
                 reloadIfRunning()
                 onSaved?.invoke()
             } catch (e: Exception) {
@@ -311,13 +318,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Validates and commits YAML for the currently opened profile. Returns an error for the UI, or null. */
-    fun commitOpenedYaml(newYaml: String, source: ProfileSource? = null): String? {
+    fun commitOpenedYaml(newYaml: String, source: ProfileSource? = null, modeOverride: String? = null): String? {
         val opened = _ui.value.opened ?: return "未打开配置"
         val outcome = ConfigValidator.validateText(newYaml)
         if (outcome.config == null || !outcome.report.ok) {
             return outcome.report.errors.firstOrNull()?.display() ?: "配置未通过校验"
         }
-        applyValidatedYaml(opened.meta.id, newYaml, outcome.report, source)
+        applyValidatedYaml(opened.meta.id, newYaml, outcome.report, source, modeOverride = modeOverride)
         return null
     }
 
@@ -469,11 +476,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(busy = true) }
             try {
-                val text = withContext(Dispatchers.IO) { downloadSubscription(url) }
-                val report = ConfigValidator.validateText(text).report
+                val downloaded = withContext(Dispatchers.IO) { downloadSubscription(url) }
+                val originalReport = ConfigValidator.validateText(downloaded).report
+                if (!originalReport.ok) {
+                    _ui.update { it.copy(busy = false) }
+                    post("订阅已下载但校验失败，未覆盖当前配置：${originalReport.errors.firstOrNull()?.display().orEmpty()}")
+                    return@launch
+                }
+                val auto = TikTokRules.prepareForSubscription(downloaded)
+                val text = auto.yaml
+                val report = if (auto.added > 0) ConfigValidator.validateText(text).report else originalReport
                 if (!report.ok) {
                     _ui.update { it.copy(busy = false) }
-                    post("订阅已下载但校验失败，未覆盖当前配置：${report.errors.firstOrNull()?.display().orEmpty()}")
+                    post("订阅自动补充 TikTok 规则后校验失败，未覆盖当前配置：${report.errors.firstOrNull()?.display().orEmpty()}")
                     return@launch
                 }
                 val updated = withContext(Dispatchers.IO) {
@@ -489,7 +504,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         activeYaml = if (active?.id == profileId) text else state.activeYaml,
                         activeReport = if (active?.id == profileId) report else state.activeReport,
                         opened = if (opened?.meta?.id == profileId) opened.copy(meta = updated, yaml = text, report = report) else opened,
-                        message = "订阅已更新（${report.warnings.size} 条警告）",
+                        message = "订阅已更新（${report.warnings.size} 条警告）" +
+                            if (auto.added > 0) "，已自动补充 ${auto.added} 条 TikTok 代理规则（${auto.target}）" else "",
                     )
                 }
                 reloadIfRunning()
@@ -507,19 +523,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sourceUrl: String?,
         onCreated: (String) -> Unit,
     ) {
-        val report = ConfigValidator.validateText(text).report
+        val originalReport = ConfigValidator.validateText(text).report
+        if (!originalReport.ok) {
+            _ui.update { it.copy(busy = false, importFailure = formatImportFailure(originalReport)) }
+            return
+        }
+        val auto = if (source == ProfileSource.SUBSCRIPTION) TikTokRules.prepareForSubscription(text) else null
+        val prepared = auto?.yaml ?: text
+        val added = auto?.added ?: 0
+        val report = if (added > 0) ConfigValidator.validateText(prepared).report else originalReport
         if (!report.ok) {
             _ui.update { it.copy(busy = false, importFailure = formatImportFailure(report)) }
             return
         }
         viewModelScope.launch {
             try {
-                val meta = withContext(Dispatchers.IO) { repo.create(name, text, source, sourceUrl) }
+                val meta = withContext(Dispatchers.IO) { repo.create(name, prepared, source, sourceUrl) }
                 _ui.update {
                     it.copy(
                         busy = false,
                         profiles = it.profiles + meta,
-                        message = "已导入「${meta.name}」" + if (report.warnings.isEmpty()) "" else "（${report.warnings.size} 条警告）",
+                        message = "已导入「${meta.name}」" +
+                            if (report.warnings.isEmpty()) "" else "（${report.warnings.size} 条警告）" +
+                            if (added > 0) "，已自动补充 $added 条 TikTok 代理规则（${auto?.target}）" else "",
                     )
                 }
                 onCreated(meta.id)
@@ -612,12 +638,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             post("请先在“设置”中填写 Base URL 与模型名")
             return
         }
-        if (opened.yaml.length > AiProtocol.MAX_CONTEXT_CONFIG_CHARS) {
-            post("当前配置过长（${opened.yaml.length} 字符），超过对话上下文上限 ${AiProtocol.MAX_CONTEXT_CONFIG_CHARS} 字符。请改用更精简的配置")
-            return
-        }
         val profileId = opened.meta.id
         val currentYaml = opened.yaml
+        val compact = AiProtocol.usesCompactMode(currentYaml)
         val userMessage = ChatMessage(role = "user", content = text, at = System.currentTimeMillis())
         val withUser = opened.messages + userMessage
         pendingChats += profileId
@@ -632,14 +655,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (apiKey == null) {
                     messages = messages + errorMessage("无法读取已保存的 API Key，请在设置中重新保存")
                 } else {
-                    val apiMessages = AiProtocol.buildMessages(withUser, currentYaml)
+                    val apiMessages = withContext(Dispatchers.IO) {
+                        if (compact) AiProtocol.buildCompactMessages(withUser, currentYaml)
+                        else AiProtocol.buildMessages(withUser, currentYaml)
+                    }
                     val settings = _ui.value.settings
                     val result = container.openAiClient.chat(settings.apiBaseUrl, settings.apiModel, apiKey, apiMessages)
                     result.fold(
                         onSuccess = { content ->
                             messages = try {
                                 val reply = AiProtocol.parseReply(content)
-                                val proposal = reply.yaml
+                                val proposal = if (compact) {
+                                    if (reply.yaml != null) {
+                                        throw AiProtocolException("大型配置只接受局部补丁，但模型返回了完整 YAML，请重试")
+                                    }
+                                    reply.patch?.let { patch ->
+                                        val base = ConfigValidator.validateText(currentYaml).config
+                                            ?: throw AiProtocolException("当前配置无法解析，无法应用补丁")
+                                        ConfigPatch.apply(base, patch).toYaml()
+                                    }
+                                } else {
+                                    reply.yaml
+                                }
                                 val issues = if (proposal != null) {
                                     ConfigValidator.validateText(proposal).report.errors.map { it.display() }
                                 } else {
@@ -651,10 +688,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     proposalYaml = proposal,
                                     baseHash = if (proposal != null) sha256Hex(currentYaml) else null,
                                     proposalIssues = issues,
+                                    proposalExact = compact && proposal != null,
                                     at = System.currentTimeMillis(),
                                 )
                             } catch (e: Exception) {
-                                messages + errorMessage("模型响应解析失败：${e.message?.take(200) ?: "格式错误"}")
+                                val prefix = if (compact) "模型响应处理失败" else "模型响应解析失败"
+                                messages + errorMessage("$prefix：${e.message?.take(200) ?: "格式错误"}")
                             }
                         },
                         onFailure = { error ->
@@ -662,6 +701,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         },
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                messages = messages + errorMessage("请求失败：${e.message?.take(240) ?: "未知错误"}")
             } finally {
                 pendingChats -= profileId
                 _ui.update { s ->
@@ -681,7 +724,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val message = opened.messages.getOrNull(index) ?: return
         if (message.proposalIssues.isEmpty()) return
         val errors = message.proposalIssues.joinToString("\n") { "- $it" }
-        sendChat("上一次的 YAML 草稿未通过校验，错误如下：\n$errors\n请修复这些错误，保留仍然有效的内容，并重新返回完整 JSON（reply 与 yaml）。")
+        val format = if (AiProtocol.usesCompactMode(opened.yaml)) "reply 与 patch" else "reply 与 yaml"
+        sendChat("上一次的配置草稿未通过校验，错误如下：\n$errors\n请修复这些错误，保留仍然有效的内容，并重新返回完整 JSON（$format）。")
     }
 
     fun applyProposal(index: Int, mode: ApplyMode) {
@@ -705,14 +749,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             post("草稿仍有校验错误，不能应用")
             return
         }
-        val plan = ConfigMerger.plan(current.config, proposal.config, mode)
-        val mergedYaml = plan.config.toYaml()
+        val effectiveMode = if (message.proposalExact) ApplyMode.REPLACE else mode
+        val plan = ConfigMerger.plan(current.config, proposal.config, effectiveMode)
+        val finalConfig = if (message.proposalExact) proposal.config else plan.config
+        val mergedYaml = finalConfig.toYaml()
         val validation = ConfigValidator.validateText(mergedYaml)
         if (validation.config == null || !validation.report.ok) {
-            post("合并结果未通过校验：${validation.report.errors.firstOrNull()?.display().orEmpty()}")
+            post("草稿应用结果未通过校验：${validation.report.errors.firstOrNull()?.display().orEmpty()}")
             return
         }
-        commitOpenedYaml(mergedYaml, ProfileSource.CHAT)?.let {
+        val modeOverride = if (state.active?.id == opened.meta.id) {
+            finalConfig.string("mode")?.takeIf { it in MODES }
+        } else {
+            null
+        }
+        commitOpenedYaml(mergedYaml, ProfileSource.CHAT, modeOverride)?.let {
             post("草稿无法应用：$it")
             return
         }
@@ -721,7 +772,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (s.opened?.meta?.id == opened.meta.id) s.copy(opened = s.opened.copy(messages = messages)) else s
         }
         persistChat(opened.meta.id, messages)
-        post(if (mode == ApplyMode.MERGE) "已按名称合并并保存" else "已整份替换并保存")
+        post(
+            when {
+                message.proposalExact -> "已应用对话补丁并保存"
+                mode == ApplyMode.MERGE -> "已按名称合并并保存"
+                else -> "已整份替换并保存"
+            }
+        )
     }
 
     fun discardProposal(index: Int) {

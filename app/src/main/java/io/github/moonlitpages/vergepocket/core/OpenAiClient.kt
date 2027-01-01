@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 
 data class ApiMessage(val role: String, val content: String)
 
-class OpenAiException(message: String) : Exception(message)
+class OpenAiException(message: String, val httpStatus: Int? = null) : Exception(message)
 
 /**
  * Minimal OpenAI-compatible Chat Completions client.
@@ -44,26 +44,29 @@ class OpenAiClient(private val http: OkHttpClient = defaultHttpClient()) {
             require(messages.isNotEmpty()) { "消息为空" }
             withContext(Dispatchers.IO) {
                 val url = chatCompletionsUrl(baseUrl)
-                val payload = buildJsonObject {
-                    put("model", model.trim())
-                    put("stream", false)
-                    put("messages", buildJsonArray {
-                        for (message in messages) {
-                            add(buildJsonObject {
-                                put("role", message.role)
-                                put("content", message.content)
-                            })
-                        }
-                    })
-                }.toString()
-                val request = Request.Builder()
-                    .url(url)
-                    .header("Authorization", "Bearer ${apiKey.trim()}")
-                    .header("Accept", "application/json")
-                    .post(payload.toRequestBody(JSON_MEDIA))
-                    .build()
-                val text = execute(request, apiKey)
-                extractMessageContent(text)
+                fun requestContent(jsonMode: Boolean): String {
+                    val payload = buildChatPayload(model, messages, jsonMode)
+                    val request = Request.Builder()
+                        .url(url)
+                        .header("Authorization", "Bearer ${apiKey.trim()}")
+                        .header("Accept", "application/json")
+                        .post(payload.toRequestBody(JSON_MEDIA))
+                        .build()
+                    val text = execute(request, apiKey)
+                    return extractMessageContent(text)
+                }
+                try {
+                    requestContent(jsonMode = true)
+                } catch (e: OpenAiException) {
+                    // response_format is optional on OpenAI-compatible servers.
+                    // If a provider rejects it as an unknown/invalid field, keep
+                    // compatibility by retrying once with the original payload.
+                    if (e.httpStatus == 400 || e.httpStatus == 422) {
+                        requestContent(jsonMode = false)
+                    } else {
+                        throw e
+                    }
+                }
             }
         }.recoverCatching { error ->
             throw OpenAiException(redact(error.message ?: "对话接口请求失败", apiKey))
@@ -90,13 +93,33 @@ class OpenAiClient(private val http: OkHttpClient = defaultHttpClient()) {
         }
     }
 
+    private fun buildChatPayload(model: String, messages: List<ApiMessage>, jsonMode: Boolean): String =
+        buildJsonObject {
+            put("model", model.trim())
+            put("stream", false)
+            if (jsonMode) {
+                put("response_format", buildJsonObject { put("type", "json_object") })
+            }
+            put("messages", buildJsonArray {
+                for (message in messages) {
+                    add(buildJsonObject {
+                        put("role", message.role)
+                        put("content", message.content)
+                    })
+                }
+            })
+        }.toString()
+
     private fun execute(request: Request, apiKey: String): String {
         try {
             http.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (text.length > MAX_RESPONSE_CHARS) throw OpenAiException("接口响应过大，已拒绝处理")
                 if (!response.isSuccessful) {
-                    throw OpenAiException("接口返回 HTTP ${response.code}：${extractApiError(text, apiKey)}")
+                    throw OpenAiException(
+                        "接口返回 HTTP ${response.code}：${extractApiError(text, apiKey)}",
+                        httpStatus = response.code,
+                    )
                 }
                 if (text.isBlank()) throw OpenAiException("接口返回了空响应")
                 return text

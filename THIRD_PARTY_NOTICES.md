@@ -45,6 +45,20 @@ Clash Vergepocket for Android is licensed under **GPL-3.0-only** (see `LICENSE`)
 
 The embedded-UI artifact also includes or depends on RikkaX AppCompat/Compatibility/Material/Insets/Lifecycle/Preference libraries, Topjohnwu libsu, AndroidX Browser/Fragment/Preference, Bouncy Castle, `org.lsposed.libcxx`, BoringSSL for Android, and `dev.rikka.hidden` compat/stub. Their licenses and notices are retained in the vendored source and Maven artifacts (predominantly Apache-2.0, with Bouncy Castle under its MIT-style license and the Android NDK libc++ under Apache-2.0 with LLVM exceptions). Review `third_party/shizuku-embed/` and the resolved dependency metadata before redistribution.
 
+## Bundled GeoIP / GeoSite data
+
+### MetaCubeX meta-rules-dat
+
+- Upstream: <https://github.com/MetaCubeX/meta-rules-dat>
+- Release used: `latest` (published 2027-01-01T03:01:44Z, fetched 2027-01-01)
+- License: **GPL-3.0-only**. The full license text is shipped beside the data at `app/src/main/assets/geodata/LICENSE.txt` and in this repository's `LICENSE`.
+- Bundled files and SHA-256:
+  - `country.mmdb` — 7,671,268 bytes — `939abb7b487be8b3e84cc54fadddb2e794b76b73bc548817cb66e35292cfc2f5`
+  - `geoip.dat` — 16,876,236 bytes — `3886f20a9b8bc0f3e0eddac56b400f6d2a8ea1b31a2537d59e9872ae7826070d`
+  - `geosite.dat` — 4,410,457 bytes — `5a8c5a5733c9589b94a93373842d430c219e0f7e050cd753c4db7629548bae68`
+- Role: first-run and offline GEOIP/GEOSITE support. The app copies these assets into its private Mihomo home directory on first VPN start (or when the bundled revision changes); no modification to the upstream files is made.
+- Additional notice is stored in `app/src/main/assets/geodata/NOTICE.txt`.
+
 ## Reference project
 
 - **Clash Verge Rev**, version 2.6.1: <https://github.com/clash-verge-rev/clash-verge-rev>, **GPL-3.0-only**.

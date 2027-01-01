@@ -44,6 +44,8 @@ data class ChatMessage(
     val proposalYaml: String? = null,
     val baseHash: String? = null,
     val proposalIssues: List<String> = emptyList(),
+    /** True when a large-config patch was applied locally to produce proposalYaml; apply it exactly. */
+    val proposalExact: Boolean = false,
     val applied: Boolean = false,
     val discarded: Boolean = false,
     val error: Boolean = false,

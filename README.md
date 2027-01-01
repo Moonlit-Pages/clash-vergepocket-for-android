@@ -8,9 +8,20 @@
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-0E7C66)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF)
 
-**发布物：** [GitHub Release v0.2.1](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.2.1) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
+**发布物：** [GitHub Release v0.3.0](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.3.0) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
 
 > **更名说明**：项目原名 VergePocket，现已更名为 **Clash Vergepocket for Android**，GitHub 仓库同步更名为 [clash-vergepocket-for-android](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)（旧链接由 GitHub 自动重定向）。应用显示名已更新；`applicationId` 与 Kotlin 包名仍保留 `io.github.moonlitpages.vergepocket`（部分内部标识如类名、TUN 设备名也保持不变），因此既有安装可直接覆盖升级。
+
+## 快速上手（v0.3.0）
+
+1. 下载并安装 [v0.3.0 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.3.0) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置。
+2. 准备自己的代理订阅（本项目不提供节点、订阅或任何代理服务）。在“配置”页点“订阅 URL 导入”，粘贴订阅地址；导入或“更新订阅内容”时都会先校验，通过后才保存。
+3. 若订阅里没有任何 TikTok 域名规则，应用会自动向 `PROXY`（没有则首个 `select`）策略组补齐 20 条 TikTok/ByteDance 代理规则，并在消息里提示；已有 TikTok 规则或没有可选策略组时不会改动。把导入的配置设为“当前”。
+4. 回首页点“启动代理”，在系统弹窗中允许 VPN。内置的 `country.mmdb`、`geoip.dat`、`geosite.dat` 会在首次启动/重载时自动复制到内核私有目录，无需手工准备 GeoIP/GeoSite 文件。
+5. 需要在 TikTok 中改变区域识别时，打开“解锁”页依次完成：步骤 1 通知配对并“启动特权服务”；步骤 2 为活动 SIM 选择目标国家码/运营商并“保存生效”；步骤 3 确认 TikTok 规则存在并启动 VPN（海外出口）。这些是系统授权步骤，应用不能也不应绕过。
+6. 手机上需自行安装正版 TikTok，并用可用账号登录。TikTok 还会检查 IP、账号、语言/时区、定位与风控，因此不保证任何账号/地区都能直接浏览；本应用不内置、不分发 TikTok。
+
+> 说明：v0.3.0 把“准备 GeoIP/GeoSite 文件”和“为 TikTok 补充规则”两步降为自动，但仍需你拥有可用的海外订阅、完成系统授权（无线调试配对/特权服务/SIM 覆盖）并能登录账号。应用无法替用户获得代理服务、系统权限或账号，也不能保证 TikTok 服务端放行。
 
 ## 这个项目是什么
 
@@ -44,13 +55,16 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 ### 2. 对话式配置（OpenAI 兼容）
 
 - 在“设置”中填写 Base URL、模型名与 API Key，调用 `{Base URL}/chat/completions`。
-- 自然语言让模型生成或修改完整 Mihomo YAML；模型必须返回严格 JSON：`{"reply":"...","yaml":"..."}`。
-- 收到草稿后先做 YAML 语法与字段校验；不通过时显示错误，草稿不可应用，可一键“让模型修复”。
-- 校验通过后显示草稿统计与差异，由用户选择：
-  - **合并**：以当前配置为底；按名称更新/新增节点和策略组，未提到的现有项保留；规则只追加新条目；顶层字段采用草稿值；适合“添加/修改”类请求。
-  - **整份替换**：用草稿完整替换，草稿中缺少的节点/策略组/规则会被删除；需要二次确认；适合删除或重排类请求。
-- 草稿记录生成时的配置 SHA-256；如果期间手动修改过配置，应用会被阻止，需要重新生成。合并/替换结果会再次校验。
-- 只有点击“应用”才写入文件；应用成功后若 VPN 正在运行，会请求内核热重载配置。
+- 小配置（YAML ≤ 80,000 字符）用完整 YAML 协议：模型必须返回严格 JSON `{"reply":"...","yaml":"完整配置或 null"}`；大配置不再拒绝发送，只发送精简摘要并要求返回严格 JSON 局部补丁 `{"reply":"...","patch":{"ops":[...]}}`（不返回完整 YAML）。摘要包含顶层字段、节点名称/类型、策略组概览及首尾与 TikTok/解锁相关规则索引，不包含节点地址与凭据。
+- 大配置补丁支持 `set`（顶层字段）、`upsertGroup`、`setGroupMembers`、`deleteGroup`、`upsertProxy`、`deleteProxy`、`addRule`、`updateRule`、`removeRule`。补丁应用在本机完整 YAML 上，随后统一做语法、字段、引用校验；补丁操作非法或结果无效时显示错误且不能应用。
+- 收到草稿后先做校验；不通过时显示错误，草稿不可应用，可一键“让模型修复”。
+- 校验通过后显示草稿统计与差异：
+  - **小配置：合并**：以当前配置为底；按名称更新/新增节点和策略组，未提到的现有项保留；新规则插入到第一条 `MATCH` 之前；顶层字段采用草稿值；适合“添加/修改”类请求。
+  - **小配置：整份替换**：用草稿完整替换，草稿中缺少的节点/策略组/规则会被删除；需要二次确认；适合删除或重排类请求。
+  - **大配置：应用修改**：局部补丁已在本地应用到完整配置并生成精确结果，确认后直接按该结果保存（保留补丁中的更新/删除），不显示合并/替换选择。
+- 草稿记录生成时的配置 SHA-256；如果期间手动修改过配置，应用会被阻止，需要重新生成。最终结果会再次校验。
+- 只有点击“应用”才写入文件；应用成功后若 VPN 正在运行，会请求内核热重载配置。对话修改顶层 `mode` 且当前配置处于激活状态时，会同步运行模式并按新值热重载。
+- 对话只能修改 YAML 配置本身（包括 VPN 策略组、规则，以及 TikTok 解锁的配置层：域名规则与策略组映射）；不能直接执行 SIM 运营商覆盖、无线调试配对、内嵌特权服务启停或 TikTok 登录操作，这些仍需在“解锁”页或 TikTok 中手动完成。
 
 #### Base URL 与模型名怎么填
 
@@ -67,11 +81,12 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 规则与边界：
 
 - 只支持 **OpenAI Chat Completions 兼容**接口；模型需要能按指令输出 JSON。部分“仅支持 Responses API”的模型或端点不适用。
-- 请求体只发送 `model`、`messages` 与 `stream:false`，不发送 `temperature`、`response_format` 等可选字段，以扩大兼容性；因此不能强制服务端校验 JSON Schema。
+- 请求体发送 `model`、`messages`、`stream:false`，并默认附加 `response_format: {"type":"json_object"}` 以启用服务端 JSON 输出约束（DeepSeek 等兼容服务支持；系统提示已包含 `json` 字样与 JSON 格式样例）。若服务以 HTTP 400/422 拒绝该可选字段，客户端自动回退一次为仅 `model`/`messages`/`stream:false` 的最小请求体；其他错误不重试。不发送 `temperature` 等字段；因此不能强制服务端校验 JSON Schema。
+- 用户输入保持原文发送，应用不做翻译或改写；中文可直接输入。真机自动化测试中的英文提示只是 `adb shell input text` 对中文注入不可靠时的替代写法。
 - 公网地址必须 HTTPS。只有 `localhost`、回环/私网 IPv4、`.local`、单段内网主机名或 `10.0.2.2` 允许 HTTP。URL 不能带用户名密码、查询参数或片段；因此需要 `?api-version=` 的 Azure OpenAI 风格端点不兼容。
 - “测试连接”请求 `{Base URL}/models`，不消耗对话 token，但有些兼容服务未实现 `/models`，测试失败不代表 `/chat/completions` 一定不可用。
-- 对话请求包含**当前完整配置 YAML** 和最近对话，所以节点地址、节点凭据、规则也会发送给你配置的模型服务商。不要在配置中放入你不愿交给该服务商的内容；不发送消息时不会调用模型服务。
-- 当前配置超过 80,000 字符时会拒绝发送（避免上下文超限和生成被截断）；最近 8 条消息进入上下文。
+- 小配置对话请求会包含当前完整 YAML；大配置对话只发送精简摘要（不发送代理服务器地址与节点凭据，但节点名、策略组、规则与对话仍会发送给模型服务商）。请只在你信任的模型服务商处使用；不发送消息时不会调用模型服务。
+- 最近 8 条消息按字符预算进入上下文：小配置完整 YAML 请求上限 120,000 字符，大配置摘要请求上限 48,000 字符（摘要本身上限 28,000 字符），超出预算的旧消息会被丢弃；最新用户消息始终保留。单条用户消息或模型服务商自身更小的上下文仍可能导致请求被服务端拒绝。
 
 ### 3. 导入 YAML 与订阅
 
@@ -81,6 +96,7 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
   - 只有警告（如缺少策略组、没有代理节点）：允许导入，并提示警告数量。
 - 订阅读取上限约 1 MB；公网订阅必须 HTTPS（本机/私网允许 HTTP），错误提示不回显带令牌的订阅 URL。
 - 订阅 URL 仅保存在应用私有元数据中用于“更新订阅内容”；界面只显示主机名。
+- 订阅导入/更新通过校验后，若配置没有 TikTok 域名规则且存在 `PROXY`/`select` 组，会自动补齐 TikTok 代理规则（见下文“自动补齐”）；补充后的 YAML 会再次校验，失败则保留原配置不覆盖。
 
 ### 4. 代理、策略组与后台
 
@@ -96,6 +112,7 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 - **仍需系统授权**：用户必须在 Android“开发者选项 → 无线调试”中手动完成配对（Android 11+ 可在本机完成；低版本非 root 需电脑 ADB，已 root 设备可选“Root 启动”）。应用无法自动获得或绕过 ADB shell/root 权限。
 - **SIM 运营商覆盖**：移植 Nrfr 的 CarrierConfig 覆盖/还原逻辑（SIM1/SIM2 独立、国家码与运营商显示名、覆盖后回读、回退到 shell 身份代理和自指向 instrumentation、兼容 OEM 状态栏同步）。不修改实体 SIM 卡。
 - **TikTok 走 VPN**：“解锁”页可一键向当前配置补充 20 个 TikTok/ByteDance 域名的代理规则（目标优先 `PROXY`，否则首个 `select` 策略组；插入到第一条 `MATCH` 前且不重复），沿用现有 Mihomo/VPN 出口。
+- **自动补齐**（0.3.0 起）：从“订阅 URL 导入”或“更新订阅内容”得到的配置若完全没有 TikTok 域名规则，且存在 `PROXY` 或任一 `select` 策略组，应用会在保存前自动补齐同样的 20 条规则并在消息中提示；订阅本身已有 TikTok 规则，或没有可选策略组时不改写。手动按钮仍保留。
 - **真实边界**：TikTok 还看 IP、账号、语言/时区、定位与风控；CarrierConfig 覆盖不一定被所有 ROM/版本接受，也不保证浏览成功。设备上仍需已安装 TikTok；本应用不包含它。若没有活动 SIM、没有海外出口或 TikTok 未安装，都不能完成“浏览 TikTok”。
 - **高风险功能**：内嵌后端具备 ADB shell 级权限。默认不启用 TCP、Watchdog、离线启动或 Root；备用内嵌管理页只作为高级入口。请只在自己的设备上使用并阅读安全说明。
 
@@ -166,7 +183,7 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - 内嵌特权组件：`third_party/shizuku-embed/` 为固定提交 `8f96f3fca576d60e12cdbe63fb65b0da873dd45b` 的 vendored 源码（含嵌套的 Shizuku-API 源码），不联网自动更新；本项目的修改、许可与来源见该目录的 `MODIFICATIONS.md` 与 `LICENSE`。Nrfr 移植代码与归属见 `third_party/nrfr/`。
 - 内嵌库要求 host `jniLibs.useLegacyPackaging = true`（原生 starter 需从 APK 提取后执行）；`libclash.so` 的 AAR 二进制本身未改动。
 - 同时构建 Debug 与 Release 时，vendored `shell` 模块会向同一个 `manager/src/main/assets/rish_shizuku.dex` 写入各自产物；`shell/build.gradle` 已固定 `assembleRelease` 在 `assembleDebug` 之后运行，使 Release APK 使用压缩后的 release dex（见 `third_party/shizuku-embed/MODIFICATIONS.md` 第 5 项）。
-- Release APK 约 64.3 MiB（67,444,147 字节），Debug 约 77.6 MiB（81,325,199 字节）。体积主要来自 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三种 ABI 的 Mihomo 原生库；内嵌 Shizuku 额外打包了 `x86` 的 `libshizuku.so`/`libadb.so`/`librish.so`，但**仍无 32 位 x86 的 `libclash.so`**，因此 `x86` 设备不能运行内核。
+- Release APK v0.3.0 约 72.8 MiB（76,380,377 字节），Debug（0.2.1 旧构建）约 77.6 MiB（81,325,199 字节）。体积主要来自 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三种 ABI 的 Mihomo 原生库与内置 geodata；内嵌 Shizuku 额外打包了 `x86` 的 `libshizuku.so`/`libadb.so`/`librish.so`，但**仍无 32 位 x86 的 `libclash.so`**，因此 `x86` 设备不能运行内核。
 
 ## 运行与配置
 
@@ -182,9 +199,9 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
    然后在“策略组”把该节点加入 `PROXY`，在“规则”里添加 `DOMAIN-SUFFIX,example.com,PROXY` 和 `MATCH,PROXY`，保存基础设置，最后设为当前配置。不要把示例密码当作真实凭据。
 
-5. 导入的 YAML 至少应有一个可用的 `proxies`（或 `proxy-providers`）以及正确的 `proxy-groups`/`rules`。常见订阅可能包含 `proxy-providers`、`rule-providers`、`GEOIP`/`GEOSITE` 等；内核会按配置处理。使用 `GEOIP`/`GEOSITE` 时首次应用可能需要联网下载 Geo 数据库，启动会比平时慢。
+5. 导入的 YAML 至少应有一个可用的 `proxies`（或 `proxy-providers`）以及正确的 `proxy-groups`/`rules`。常见订阅可能包含 `proxy-providers`、`rule-providers`、`GEOIP`/`GEOSITE` 等；内核会按配置处理。0.3.0 起 APK 已内置 `country.mmdb`、`geoip.dat`、`geosite.dat`，并在首次启动/重载时自动复制到应用私有内核目录，默认路径下 `GEOIP`/`GEOSITE` 不再需要联网下载；但 `rule-providers` 或配置顶层 `geox-url` 指定的远程文件仍由内核按配置联网获取，网络不可达时仍可能影响启动或规则生效。历史问题与真机记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 9 节。
 
-6. **TikTok 区域解锁**（可选）：确保已安装 TikTok、设备有活动 SIM 且已连接 Wi-Fi；准备一个具备海外出口的可用节点/订阅，并让当前配置包含 `select` 策略组（默认 `PROXY` 即可）。
+6. **TikTok 区域解锁**（可选）：确保已安装 TikTok、设备有活动 SIM 且已连接 Wi-Fi；准备一个具备海外出口的可用节点/订阅，并让当前配置包含 `select` 策略组（默认 `PROXY` 即可）。若订阅没有任何 TikTok 规则，导入/更新时已自动补齐；也可在步骤 3 手动补。
    1. 打开“解锁”页，按“步骤 1”完成通知配对（或手动端口/配对码），然后点“启动特权服务”，等待状态为“运行中”、UID 为 2000（Root 启动则为 0）。
    2. 在“步骤 2”读取 SIM 卡，对每张卡选择目标国家码（例如 `US`）和匹配的运营商名（例如 `T-Mobile USA`），点“保存生效”。双卡通常需要分别覆盖；用“还原”撤销。
    3. 在“步骤 3”点“为当前配置添加 TikTok 代理规则”，确认 `VPN 已连接` 且所选策略组的出口在海外。若尚未启动 VPN，回首页授权并启动。
@@ -219,14 +236,19 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 | 命令 | 结果 |
 | --- | --- |
-| `:app:testDebugUnitTest` | 48 项测试全部通过（校验、编辑、合并、仓库、AI 协议、OpenAI 客户端、URL 策略、错误脱敏，以及 0.2 新增的 6 项 TikTok 规则/标签测试） |
-| `:app:assembleDebug` | 成功，产出 `app-debug.apk`（0.2.1-debug，81,325,199 字节，调试证书签名） |
-| `:app:assembleRelease` | 成功，产出 `app-release.apk`（0.2.1，67,444,147 字节，本地 RSA-4096 密钥签名，密钥不入库） |
-| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2）；versionCode 3、versionName 0.2.1、application label `Clash Vergepocket for Android`；新权限、原生库与清单已检查；Release 中无 debug 的 `PreviewActivity` |
+| `:app:testDebugUnitTest` | **60 项测试全部通过**（8 个套件；校验、编辑、合并、仓库、AI 协议、配置补丁、OpenAI 客户端、URL 策略、错误脱敏、TikTok 规则/自动补齐；本轮 `TikTokRulesTest` 新增 3 项） |
+| `:app:assembleDebug` | 本轮仅运行单测的 debug 变体编译；完整 Debug APK 未重新打包（0.2.1 为 81,325,199 字节） |
+| `:app:assembleRelease` | 与单测同次构建成功（4 分 51 秒），产出 `app-release.apk`（versionCode 4 / versionName 0.3.0，76,380,377 字节，SHA-256 `68743b919d9753487c8cb4255ee049a4898cadaa00b3d9603bf1e187a9f75d42`，同一本地 RSA-4096 发布证书签名；内容校验见下） |
+| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 4、versionName 0.3.0、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；Release 中无 debug 的 `PreviewActivity` |
+| 内置 geodata 打包校验 | 用 Python `zipfile` 读取 APK：`assets/geodata/country.mmdb` 7,671,268 字节、`geoip.dat` 16,876,236 字节、`geosite.dat` 4,410,457 字节，三者 SHA-256 均与 MetaCubeX 上游一致；`LICENSE.txt`、`NOTICE.txt` 同在包内 |
 | 内嵌库 composite build | `third_party/shizuku-embed` 的原生 starter/ADB/rish 在四种 ABI 上随宿主构建成功；`<instrumentation>` 位置与 `META-INF/versions/9/OSGI-INF/MANIFEST.MF` 冲突已修复 |
 | 内嵌 rish 资源 | Release APK 的 `assets/rish_shizuku.dex` 为 59,720 字节的压缩 release dex；即使 Debug/Release 在同一次 Gradle 调用中构建，顺序也被固定为 Debug → Release |
 
-可复现的验收步骤、测试到功能的映射，以及**尚未在真机/模拟器上验证**的项目，见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。在真机上首次使用前，请重点确认：VPN 授权与 TUN 建立、内核 AAR 加载、AI 服务商实际响应、订阅下载、系统对特殊用途前台服务的限制，以及 0.2 新增的无线调试配对、特权后端启动、SIM 覆盖与 TikTok 实际加载（这些均未在本环境设备验证）。
+可复现的验收步骤、测试到功能的映射，以及**尚未在真机/模拟器上验证**的项目，见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。自动化环境此前没有连接真机；2027-01-01 的 Xiaomi 13 Ultra（Android 16 / HyperOS）真机实测见该文档第 9 节，包含已通过项、TikTok 播放阻塞点和未修复问题。
+
+2027-01-01 真机验证（v0.3.0）：在 Xiaomi 13 Ultra（Android 16 / HyperOS）上覆盖安装 v0.3.0（versionCode 4）并启动 VPN；日志出现 `[TCP] … match GeoIP(cn) using DIRECT`（内置 GeoIP 已生效，无需联网下载 MMDB）以及 `[TCP] … match Match using Others[🇭🇰香港01 …]`（gvisor TUN 的 TCP 经代理转发正常）。随后在真实订阅（大配置）的“对话配置”页发送只读提示，真实 DeepSeek 返回并被应用解析为「mode = rule；策略组数量 = 15 个；规则数量 = 1559 条。未做任何修改。」，确认 `response_format: {"type":"json_object"}` 被实际服务接受且 JSON 正常解析。TikTok 端到端视频播放仍未验证；详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 12 节。
+
+历史阶段（v0.2.1 及其测试构建，改动均已并入 v0.3.0）：v0.2.1 真机完成安装、无线调试通知配对、内嵌特权服务 UID 2000、SIM1 覆盖及还原、订阅 URL 导入（57 个节点 / 15 个策略组 / 1559 条规则）和 VPN 海外出口；发现 `system` TUN 栈 TCP 超时后改为 `gvisor` 并在测试构建中验证 TUN IPv4 出口恢复 HK；随后完成大配置摘要 + 局部补丁对话、规则插入 MATCH 前、模式同步（56 项单测）以及 JSON 输出加固（57 项单测）。其中第 11 节那轮真实设备验证因锁屏未完成，已在 v0.3.0 轮次补做。详见第 9–11 节。
 
 本环境也尝试过 Android Emulator：WHPX 可用，但 QEMU 启动后停滞、ADB 一直 offline，重启后直接退出，因此未获得任何模拟器运行结果；验收文档记录了失败细节。
 
@@ -234,12 +256,12 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 - **不是 Clash Verge Rev 的完整移植**：没有 WebDAV/云备份、订阅增强脚本（JavaScript）、Merge 链、内核自动更新、托盘、全局热键、连接/日志页面、DNS 可视化编辑器、规则集/代理提供商的专门界面、QR 扫描导入、UWP/Tailscale、按应用分流、TUN 栈切换、远程控制面板、多用户/服务模式、PC 端的自动更新和系统代理设置。
 - **Android 无法设置全局 HTTP 代理**：不修改系统设置里的代理；使用 VPN 或手动使用本机 `mixed-port`。用户不授权 VPN 时，其他应用不会被代理。
-- **VPN 为 IPv4 固定实现**：仅添加 IPv4 地址/路由；运行时会关闭 IPv6 并强制启用 DNS；MTU 固定 1500、栈固定 `system`。这与 Clash Vergepocket for Android 保存的 YAML 无关，但会改变实际运行行为。
+- **VPN 为 IPv4 固定实现**：仅添加 IPv4 地址/路由；运行时会关闭 IPv6 并强制启用 DNS；MTU 固定 1500、栈固定 `gvisor`（真机上 `system` 栈只有 DNS/UDP 生效、TCP 会超时；见验收文档第 9 节）。这与 Clash Vergepocket for Android 保存的 YAML 无关，但会改变实际运行行为。
 - **策略组选择的生命周期**：每次重新启动 VPN 使用内核默认选择；切换配置或重启后不会恢复上次手动选择。修改配置触发的热重载会尝试带上当前 `now` 选择，但无法保证全部策略组都保留。
-- **Geodata**：AAR 不内置 GeoIP/GeoSite 文件；首次使用 `GEOIP`/`GEOSITE` 规则需要联网下载并由内核验证。下载源或网络不可用时相关规则可能失败。
+- **Geodata**：0.3.0 起 APK 内置由 MetaCubeX `meta-rules-dat`（GPL-3.0）提供的 `country.mmdb`、`geoip.dat`、`geosite.dat`，并在首次启动/重载时自动复制到应用私有内核目录，无需用户手工准备；来源、版本与 SHA-256 见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。`rule-providers` 与顶层 `geox-url` 指向的远程文件仍按配置联网下载，网络不可达时仍可能影响启动或规则生效；应用不提供自定义 geodata 导入界面。
 - **校验器不是完整的 Mihomo Schema**：覆盖常见字段、引用、循环与规则格式，但未知类型/新字段会给出警告并交给内核作最终校验；极少数合法的 provider/规则变体可能被提示或保守拒绝（可用 YAML 源码或反馈修正）。
-- **对话兼容性**：需要服务支持 OpenAI Chat Completions；模型不遵守 JSON 协议、输出被截断或内容策略拒绝时只能提示重试。未对任何真实模型服务发起付费调用，因此真实服务商响应格式的差异未在本环境实测。上下文上限为 80,000 字符，过大配置（如数千节点订阅）不适合直接对话。
-- **APK 体积与 ABI**：Release 约 64.3 MiB / Debug 约 77.6 MiB；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
+- **对话兼容性**：需要服务支持 OpenAI Chat Completions；客户端默认请求 `response_format: {"type":"json_object"}`，服务返回 400/422 时自动回退一次为最小请求体；回退时仍需模型自行遵守提示，若输出非 JSON、被截断或被内容策略拒绝，应用会拦截并提示重试。DeepSeek 官方文档支持 JSON Output（响应格式设为 `json_object` 且提示中包含 `json` 字样与示例），本客户端已按此构造请求；本轮真实设备验证因测试机锁屏未完成，需解锁后补做。大配置摘要只列出首尾及 TikTok/解锁相关规则，未列出的规则不能按索引修改；补丁仍需本地校验和用户确认。对话不能直接操作 SIM 覆盖、无线调试配对、内嵌特权服务或 TikTok 登录。
+- **APK 体积与 ABI**：Release v0.3.0 约 72.8 MiB（内置 geodata 后增大）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
 - **签名与分发**：release 由本地自签名密钥签名，未上架应用商店；`specialUse` 前台服务类型可能不符合某些应用商店政策。安装时系统可能提示“未知来源”。
 - **后台与开机自启**：前台服务受系统省电策略、厂商后台限制影响；开机广播启动 VPN 是 best-effort，可能被 Android 15+ 或 OEM 策略阻止；本环境未在真机上验证这些场景。
 - **不包含应用内更新**：内核版本、应用版本都需要重新构建/安装；订阅手动刷新，没有定时同步。
@@ -261,7 +283,7 @@ app/src/main/java/io/github/moonlitpages/vergepocket/
 │  └─ screens/  首页、配置列表、配置详情、YAML 编辑器、对话、策略、区域解锁、设置
 ├─ MainActivity.kt
 └─ VergePocketApp.kt
-app/src/test/    JVM 单元测试（48 项）
+app/src/test/    JVM 单元测试（60 项）
 third_party/     vendored shizuku-embed（含 Shizuku-API）与 Nrfr 归属/许可证
 docs/            架构与验收文档
 ```
@@ -274,9 +296,9 @@ docs/            架构与验收文档
 
 ## 发布物校验
 
-- Release APK：`clash-vergepocket-for-android-0.2.1-release.apk`，67,444,147 字节（0.2.0 的 67,443,619 字节与 0.1.0 的 155,926,871 字节版本仍保留在旧 Release）。
-- SHA-256：`096b9a2e2514cafc50022d1b0b38b6edc8b0600a61312ceac86fad2c5a4f29d3`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
+- Release APK：`clash-vergepocket-for-android-0.3.0-release.apk`，76,380,377 字节；versionCode 4 / versionName 0.3.0。v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
+- SHA-256：`68743b919d9753487c8cb4255ee049a4898cadaa00b3d9603bf1e187a9f75d42`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
 - 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名；证书 DN 仍为 `CN=VergePocket`，未重新签发）。
 - APK 使用 APK Signature Scheme v2；`apksigner verify` 通过。minSdk 26 不要求 v1 签名。
-- 0.2.1 的 Debug APK（非发布附件）：81,325,199 字节，SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
-- 0.2.1 是更名与构建修正版本：应用显示名、关于页、VPN 通知/会话名、区域解锁文案与 AI 系统提示更新为新名称；无功能性变更。同时修复了同一 Gradle 调用构建 Debug/Release 时 Release 误含 debug `rish_shizuku.dex` 的构建顺序问题。
+- 0.2.1 的 Debug APK（非发布附件，历史）：81,325,199 字节，SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
+- v0.3.0 在原 v0.2.1 基础上合并了：内置并自动部署 GeoIP/GeoSite、gvisor TUN 栈修复、订阅自动补齐 TikTok 规则、大配置对话（摘要 + 局部补丁）、JSON 输出加固与回退、热重载首页状态修复；v0.2.1 的旧 APK 不再附在 0.3.0 Release 中。

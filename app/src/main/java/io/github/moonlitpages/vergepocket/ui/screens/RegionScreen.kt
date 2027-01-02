@@ -40,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import io.github.moonlitpages.vergepocket.ui.Text
+import io.github.moonlitpages.vergepocket.ui.RegionCityPicker
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.moonlitpages.vergepocket.VergePocketApp
 import io.github.moonlitpages.vergepocket.core.ClashConfig
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.region.ExitProbeView
@@ -71,6 +73,7 @@ import io.github.moonlitpages.vergepocket.region.PrivilegedSnapshot
 import io.github.moonlitpages.vergepocket.region.RegionConsistencyEvaluator
 import io.github.moonlitpages.vergepocket.region.RegionUiState
 import io.github.moonlitpages.vergepocket.region.RegionViewModel
+import io.github.moonlitpages.vergepocket.region.RegionViewModelFactory
 import io.github.moonlitpages.vergepocket.region.TikTokRules
 import io.github.moonlitpages.vergepocket.region.adbAccessLabel
 import io.github.moonlitpages.vergepocket.region.data.CountryNodeMatcher
@@ -101,7 +104,8 @@ fun RegionScreen(
     state: UiState,
     onOpenHome: () -> Unit,
 ) {
-    val vm: RegionViewModel = viewModel()
+    val appContext = LocalContext.current.applicationContext as VergePocketApp
+    val vm: RegionViewModel = viewModel(factory = remember(appContext) { RegionViewModelFactory(appContext) })
     val region by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -302,20 +306,13 @@ private fun TargetCountryCard(
         }
         if (profile != null) {
             Spacer(Modifier.height(6.dp))
-            LabeledDropdown(
-                label = "参考城市（定位 / 时区）",
-                value = selectedCity?.name.orEmpty(),
-                options = cityOptions.map { it.name },
+            RegionCityPicker(
+                cityOptions = cityOptions.map { it.name },
+                selectedCity = selectedCity?.name.orEmpty(),
                 enabled = !region.syncingTarget,
-                onSelected = { cityName ->
+                onSelect = { cityName ->
                     cityOptions.firstOrNull { it.name == cityName }?.let { vm.setTargetCity(it.id) }
                 },
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "城市只影响参考坐标与时区；国家码、TikTok 应用语言、SIM 运营商与 VPN 出口不变。已列主要城市，其他国家保留默认城市。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (profile == null) {

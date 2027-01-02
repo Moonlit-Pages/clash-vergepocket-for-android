@@ -8,13 +8,13 @@
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-0E7C66)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF)
 
-**发布物：** [GitHub Release v0.16.0](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.16.0) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
+**发布物：** [GitHub Release v0.17.0](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.17.0) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
 
 > **更名说明**：项目原名 VergePocket，现已更名为 **Clash Vergepocket for Android**，GitHub 仓库同步更名为 [clash-vergepocket-for-android](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)（旧链接由 GitHub 自动重定向）。应用显示名已更新；`applicationId` 与 Kotlin 包名仍保留 `io.github.moonlitpages.vergepocket`（部分内部标识如类名、TUN 设备名也保持不变），因此既有安装可直接覆盖升级。
 
-## 快速上手（v0.16.0）
+## 快速上手（v0.17.0）
 
-1. 下载并安装 [v0.16.0 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.16.0) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置；首页“首次设置向导”可按 4 步完成最小配置（可点“不再显示”关闭）。
+1. 下载并安装 [v0.17.0 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.17.0) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置；首页“首次设置向导”可按 4 步完成最小配置（可点“不再显示”关闭）。
 2. 准备自己的代理订阅（本项目不提供节点、订阅或任何代理服务）。在“配置”页点 **“扫码导入订阅（二维码）”** 扫描订阅链接二维码（首次需允许相机权限），或点“订阅 URL 导入”粘贴地址；`http(s)` 与 `clash://install-config?url=…` 均可。导入/“更新订阅内容”时会先校验，通过后才保存。
 3. 若订阅里没有任何 TikTok 域名规则，应用会自动向 `PROXY`（没有则首个 `select`）策略组补齐 20 条 TikTok/ByteDance 代理规则，并在消息里提示；已有 TikTok 规则或没有可选策略组时不会改动。把导入的配置设为“当前”。
 4. 回首页点“启动代理”，在系统弹窗中允许 VPN。内置的 `country.mmdb`、`geoip.dat`、`geosite.dat` 会在首次启动/重载时自动复制到内核私有目录，无需手工准备 GeoIP/GeoSite 文件。
@@ -91,6 +91,7 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 - **P2 OEM 兼容与架构抽取（0.14.0）**：新增 [docs/OEM_COMPATIBILITY.md](docs/OEM_COMPATIBILITY.md) 兼容矩阵/回归清单（Xiaomi 真机已验；OPPO/OnePlus、三星、Pixel、华为/荣耀、vivo/iQOO 等明确标“未实测”）。设置页新增 **“OEM 兼容性提示（只读）”**：按 `Build.MANUFACTURER/BRAND` + SDK 识别厂商族，给实测范围、无线调试配对（Android 11 以下提示电脑 ADB）、CarrierConfig/运营商覆盖、后台/通知四条提示，无网络/无权限/不上传。新增纯 `OemCompatibility`、`RegionConsistencyEvaluator`：把解锁页 9 项一致性判定/汇总从 `RegionScreen` 抽成可 JVM 单测的纯逻辑（修复汇总颜色硬编码 7），新增 `OemCompatibilityTest` 3 项、`RegionConsistencyTest` 3 项。`RegionViewModel` 完整依赖注入/拆分与 Compose/Robolectric UI 测试仍是后续项；无新增权限/依赖；词典扩展到 1143 条/语言。
 - **城市、出口守护与体验补强（0.15.0）**：解锁页“参考城市（定位 / 时区）”下拉：美国 10 个、日本 5 个、英国/加拿大/澳大利亚/德国/法国/意大利/西班牙/韩国/中国台湾/中国大陆主要城市；其他国家和自定义档案保留自身/默认城市。切城市只改参考坐标与时区，不改国家码、TikTok 语言、SIM 运营商和 VPN 出口。设置页新增 **“目标出口健康守护（日本 / 美国）”**（默认开启）：JP/US（含自定义档案按国家码）规则模式约每 30 秒测 TikTok 目标组，当前同国节点 ≤1500 ms 保持，否则切换延迟最低健康同国节点；无健康同国节点时只在运行时规则 REJECT TikTok 域名、其他流量继续 VPN，恢复后自动解除；单次 3 秒、最多 5 候选，不改 YAML。设置页 API 卡新增 **“非英语输入先增强为英文”** 开关（默认开启）；聊天增强中可取消，失败内联显示并可重试/直接发送原文（liveRegion）；解锁页新增 **“TikTok 缓存清理引导”** 三步弹窗（只清缓存，不清数据；可打开应用详情）。网络隐私决策：`dnsLeakGuard` 默认仍关闭（见 [NETWORK_LEAK_AUDIT.md](docs/NETWORK_LEAK_AUDIT.md) 第 7 节）；本轮真机验证 IPv6 路由走 tun0、IPv4 204、域名 200、IPv6 连接失败；无 root/tcpdump、纯 IPv6/其他 OEM 待后续。详见 [EXIT_HEALTH_GUARD.md](docs/EXIT_HEALTH_GUARD.md)。
 - **v0.16.0 验证与测试增强**：无运行时功能变更。真机端到端验证（Xiaomi 13 Ultra / Android 17，内嵌特权服务 UID 2000）目标 US 档案：Los Angeles 状态下点“应用目标国家”后 `persist.sys.timezone=America/Los_Angeles`、自动时区关，`dumpsys location` 的 gps/network mock 提供者 last location 均为 `34.052200,-118.243700`；切回 New York 并再次应用后时区恢复 `America/New_York`、两 mock 提供者坐标均为 `40.712800,-74.006000`。新增 `OpenAiClientTest.completeTextTimeoutMapsToReadableFailure`：测试服务器延迟 1200ms，客户端 readTimeout 200ms/callTimeout 3s，验证增强超时失败可读、API Key 被隐藏且在 1s 内触发。
+- **v0.17.0 架构与测试升级**：`RegionViewModel` 改为 `ViewModel` 构造注入 `VergePocketApp`/`SettingsStore`，`RegionScreen` 用新 `RegionViewModelFactory` 创建；新增纯对象 `RegionTargetResolver`（内置/自定义国家档案+主要城市解析、出口守护国家码，`VergeVpnService` 复用）与 `RegionSyncMessages`（14 类同步/恢复文案）；抽出 `RegionCityPicker`/`ExitGuardCard` 两个 Compose 组件供解锁页与设置页复用。新增 12 项测试（`RegionTargetResolverTest` 5、`RegionSyncMessagesTest` 4、Robolectric 4.16.1 + Compose `ui-test-junit4` 的 `RegionControlsUiTest` 3），共 26 套件 141 项；Release 构建与 Xiaomi 13 Ultra 真机回归通过。**边界**：特权同步流程仍由 RegionViewModel 协调（未拆成多个服务类）；Compose 测试为组件级，不代表完整屏幕/真实后端集成。
 - 公网地址必须 HTTPS。只有 `localhost`、回环/私网 IPv4、`.local`、单段内网主机名或 `10.0.2.2` 允许 HTTP。URL 不能带用户名密码、查询参数或片段；因此需要 `?api-version=` 的 Azure OpenAI 风格端点不兼容。
 - “测试连接”请求 `{Base URL}/models`，不消耗对话 token，但有些兼容服务未实现 `/models`，测试失败不代表 `/chat/completions` 一定不可用。
 - 小配置对话请求会包含当前完整 YAML；大配置对话只发送精简摘要（不发送代理服务器地址与节点凭据，但节点名、策略组、规则与对话仍会发送给模型服务商）。请只在你信任的模型服务商处使用；不发送消息时不会调用模型服务。非英语输入的增强/英译是另一次模型调用，只发送当前输入与固定英文改写指令，不包含当前 YAML 与历史对话；结果填入输入框后仍需手动再次发送。
@@ -254,10 +255,10 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 | 命令 | 结果 |
 | --- | --- |
-| `:app:testDebugUnitTest` | **129 项测试全部通过**（23 个套件；v0.16.0 新增 `OpenAiClientTest.completeTextTimeoutMapsToReadableFailure` 超时故障注入 1 项；v0.15.0 的 128 项含 `TargetCitiesTest` 4、`ExitHealthGuardTest` 5、`RuntimeTikTokRejectTest` 2 等） |
+| `:app:testDebugUnitTest` | **141 项测试全部通过**（26 个套件；v0.17.0 新增 12 项：`RegionTargetResolverTest` 5、`RegionSyncMessagesTest` 4、Robolectric/Compose `RegionControlsUiTest` 3；v0.16.0 的 129 项含 `OpenAiClientTest` 超时故障注入 1 项） |
 | `:app:assembleDebug` | 本机本轮未重新打包 Debug；CI（`.github/workflows/android.yml`）已配置运行 `:app:assembleDebug`（需推送后在 GitHub Actions 查看） |
-| `:app:assembleRelease` | 与单测同次构建成功（v0.16.0：3 分 12 秒），产出 `app-release.apk`（versionCode 19 / versionName 0.16.0，76,909,871 字节，SHA-256 `a9fd7e3e63dec95a31c237f10a88e9908d012663e754d26489f978b2c46c6c08`，同一本地 RSA-4096 发布证书签名） |
-| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 14、versionName 0.11.0、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；无新增权限/依赖 |
+| `:app:assembleRelease` | 与单测同次构建成功（v0.17.0：5 分 8 秒），产出 `app-release.apk`（versionCode 20 / versionName 0.17.0，76,912,971 字节，SHA-256 `d13ee19b27361389efbfa02d548605c68b489d114ee3abf616c6903c093a64e5`，同一本地 RSA-4096 发布证书签名） |
+| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 20、versionName 0.17.0、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；无新增运行时权限，仅测试/debug 配置新增 Robolectric 4.16.1 与 Compose ui-test 依赖 |
 | 内置 geodata 打包校验 | 用 Python `zipfile` 读取 APK：`assets/geodata/country.mmdb` 7,671,268 字节、`geoip.dat` 16,876,236 字节、`geosite.dat` 4,410,457 字节，三者 SHA-256 均与 MetaCubeX 上游一致；`LICENSE.txt`、`NOTICE.txt` 同在包内 |
 | 内嵌库 composite build | `third_party/shizuku-embed` 的原生 starter/ADB/rish 在四种 ABI 上随宿主构建成功；`<instrumentation>` 位置与 `META-INF/versions/9/OSGI-INF/MANIFEST.MF` 冲突已修复 |
 | 内嵌 rish 资源 | Release APK 的 `assets/rish_shizuku.dex` 为 59,720 字节的压缩 release dex；即使 Debug/Release 在同一次 Gradle 调用中构建，顺序也被固定为 Debug → Release |
@@ -284,6 +285,7 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 2027-01-02 真机验证（v0.14.0）：Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0 覆盖安装 versionCode 17 成功。设置页 **“OEM 兼容性提示（只读）”** 卡片显示 `厂商：Xiaomi Xiaomi · 归属：小米 / Redmi / POCO（MIUI / HyperOS）`，并显示 `实测范围`、`无线调试配对`、`CarrierConfig 与运营商覆盖`、`后台与通知` 四条提示；小米提示引用本机已验证的 SIM1 US/AT&T 写入，底部注明只读本机厂商信息不上传。**“解锁”页**重构后正常显示 9 项判定与 `自检：6 / 7 项已对齐`（`syncSystemLocale=false`，系统语言不计入；出口 IP 未检测），无崩溃。测试后停止 VPN/强停应用，无 `tun0`/7890/app pid；恢复锁屏、Sogou 输入法、zh-CN、Asia/Shanghai+自动时区、TikTok locale []、mock GPS 0，应用界面语言保持“跟随系统”。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 25 节与 [docs/OEM_COMPATIBILITY.md](docs/OEM_COMPATIBILITY.md)。
 2027-01-02 真机验证（v0.15.0）：Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0 覆盖安装 versionCode 18 成功。解锁页（自定义 US 档案）从 New York 切到 Los Angeles 后显示 `America/Los_Angeles` 与 `34.0522, -118.2437`；设置页“非英语输入先增强为英文”“目标出口健康守护（日本 / 美国）”“DNS 防泄露（实验）”卡片可见。VPN 运行时出口守护（自定义 US、规则模式）状态为 `守护中 · 当前出口 🇺🇸美国01- Netflix丨OpenAI · 772 ms`；IPv6 默认路由走 `tun0`，IPv4 gstatic 204、example.com 解析并 200、IPv6 连接失败。最终包缓存清理引导弹窗完整显示 3 步、包名与“关闭/打开应用信息”。测试后停止 VPN、强停应用，tun0/7890/app pid 清零；恢复锁屏、Sogou、系统语言中文（`zh-Hans-CN`）、Asia/Shanghai + 自动时区、TikTok 语言清空、mock GPS 0、应用语言跟随系统；仓库 clean。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 26 节。
 2027-01-02 真机验证（v0.16.0）：Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0 安装 versionCode 19 成功（无运行时变更）。城市端到端：特权服务 UID 2000 运行，US 目标 Los Angeles 状态下点“应用目标国家”→ `tz=America/Los_Angeles`、`auto_time_zone=0`、gps/network mock last location `34.052200,-118.243700`；切到 New York 再应用 → `tz=America/New_York`、gps/network mock last location `40.712800,-74.006000`。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 27 节。
+2027-01-02 真机验证（v0.17.0）：Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0 覆盖安装 versionCode 20 成功。解锁页由新 ViewModel 工厂正常创建；`RegionCityPicker` 下拉从 New York 切到 Los Angeles，卡片显示 `America/Los_Angeles`、`34.0522, -118.2437`；点“应用目标国家”后 `persist.sys.timezone=America/Los_Angeles`、`auto_time_zone=0`，gps/network mock 的 last location 均为 `34.052200,-118.243700`（系统/TikTok locale 仍 `en-US`）；切回 New York 再应用后时区 `America/New_York`、gps/network mock 均为 `40.712800,-74.006000`。设置页拆分后的出口守护卡正常渲染（英文 UI 显示 `TARGET EXIT HEALTH GUARD (JAPAN / US)` 与运行状态）。测后恢复 zh-Hans-CN、Asia/Shanghai+自动时区、TikTok locale []、移除 mock GPS、强停应用且无 tun0/7890、锁屏恢复、Sogou 输入法。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 28 节。
 
 历史阶段（v0.2.1 及其测试构建，改动均已并入 v0.3.0）：v0.2.1 真机完成安装、无线调试通知配对、内嵌特权服务 UID 2000、SIM1 覆盖及还原、订阅 URL 导入（57 个节点 / 15 个策略组 / 1559 条规则）和 VPN 海外出口；发现 `system` TUN 栈 TCP 超时后改为 `gvisor` 并在测试构建中验证 TUN IPv4 出口恢复 HK；随后完成大配置摘要 + 局部补丁对话、规则插入 MATCH 前、模式同步（56 项单测）以及 JSON 输出加固（57 项单测）。其中第 11 节那轮真实设备验证因锁屏未完成，已在 v0.3.0 轮次补做。详见第 9–11 节。
 
@@ -298,19 +300,19 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 - **Geodata**：0.3.0 起 APK 内置由 MetaCubeX `meta-rules-dat`（GPL-3.0）提供的 `country.mmdb`、`geoip.dat`、`geosite.dat`，并在首次启动/重载时自动复制到应用私有内核目录，无需用户手工准备；来源、版本与 SHA-256 见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。`rule-providers` 与顶层 `geox-url` 指向的远程文件仍按配置联网下载，网络不可达时仍可能影响启动或规则生效；应用不提供自定义 geodata 导入界面。
 - **校验器不是完整的 Mihomo Schema**：覆盖常见字段、引用、循环与规则格式，但未知类型/新字段会给出警告并交给内核作最终校验；极少数合法的 provider/规则变体可能被提示或保守拒绝（可用 YAML 源码或反馈修正）。
 - **对话兼容性**：需要服务支持 OpenAI Chat Completions；客户端默认请求 `response_format: {"type":"json_object"}`，服务返回 400/422 时自动回退一次为最小请求体；回退时仍需模型自行遵守提示，若输出非 JSON、被截断或被内容策略拒绝，应用会拦截并提示重试。DeepSeek 官方文档支持 JSON Output（响应格式设为 `json_object` 且提示中包含 `json` 字样与示例），本客户端已按此构造请求；本轮真实设备验证因测试机锁屏未完成，需解锁后补做。大配置摘要只列出首尾及 TikTok/解锁相关规则，未列出的规则不能按索引修改；补丁仍需本地校验和用户确认。对话不能直接操作 SIM 覆盖、无线调试配对、内嵌特权服务或 TikTok 登录。
-- **APK 体积与 ABI**：Release v0.16.0 约 73.3 MiB（76,909,871 字节；与 v0.15.0 相同，运行时无变化；含内置 geodata、zxing 扫码库与 2,704 字节系统语言辅助 dex）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
+- **APK 体积与 ABI**：Release v0.17.0 约 73.3 MiB（76,912,971 字节；比 v0.16.0 增加 3,100 字节，来自 ViewModel 注入/工厂、解析器/文案与 UI 组件拆分；含内置 geodata、zxing 扫码库与 2,704 字节系统语言辅助 dex）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
 - **网络隐私（v0.8.0 审计 / v0.9.0 加固）**：v0.9.0 起 Android TUN 同时接管 IPv6 并在运行时 `IP-CIDR6,::/0,REJECT`，避免 IPv6 旁路（默认生效）；DNS 防泄露为可选开关（默认关闭），开启后 DoH 经目标策略组、`respect-rules: true`、移除 fallback/policy/direct 运行时字段——未开启时默认/多数订阅仍存在 DNS 上游直连，且 proxy-server-nameserver 引导解析仍直连 default-nameserver；未做抓包证明 DoH 实际出口。本应用自身无 WebView/WebRTC/STUN 栈；第三方 WebRTC/QUIC 在 IPv6 下的行为未真机抓包。详见 [docs/NETWORK_LEAK_AUDIT.md](docs/NETWORK_LEAK_AUDIT.md)。
 - **诊断边界（0.10.0）**：TikTok 连接诊断只显示当前连接快照、最多 8 条、不保存历史；`host` 为空时以进程包名显示，无法给出具体域名；进程解析依赖 Android 10+ `getConnectionOwnerUid` 与包可见性。刷新会经当前节点访问一次 gstatic generate_204 测延迟；延迟不是 TikTok 实际连接延迟/丢包。策略页延迟仅显示核心已有 `history`，本轮未单独真机复测。
 - **Provider / 出口组边界（0.11.0）**：Provider 卡片依赖核心报告，`count=0` 只是“空/可能不可达”，无法区分网络错误、URL 无效或尚未加载；“刷新远程”会逐个请求远程 provider URL，失败只显示名称+“刷新失败”以保护 URL/token 隐私。当前测试机活跃配置无外部 provider，真实远程 provider 刷新路径未真机复测。TikTok 出口组偏好只接受 select 组；url-test/fallback 等自动组仍由内核自动选、不能手动固定。偏好组需重新应用目标国家/在策略页选择后生效；若配置切换后偏好组不存在则回退自动。当前配置可见部分没有嵌套组，`（组）`标签/说明未在该配置真机观察到；仅在代码/编译层验证。
 - **设备指纹边界（0.12.0）**：默认不伪造 `Build.MODEL/FINGERPRINT`、Android ID、广告 ID；本版“实验”仍指语言/地区/时区对齐（整机系统语言默认关闭、可在解锁页一键恢复；TikTok 应用语言/时区由目标国家流程管理）。Android 13+ 查询其他应用的应用级语言需签名/安装器权限 `READ_APP_SPECIFIC_LOCALES`，本应用未申请，卡片与解锁页会如实显示“未读取/无法读取”，不保证展示 TikTok 的实际应用语言。普通用户若要通过特权 shell 核对：`cmd locale get-app-locales com.ss.android.ugc.trill`。
 - **多语言边界（0.13.0）**：语言是显示层翻译（`LocalizedText` + `UiTranslator` + 词典），不改 `system_locales`、Android 应用级 locale、配置 YAML、VPN 参数或模型请求；支持跟随系统与显式 zh/en/ja，系统为其他语言时回退中文。机器翻译初稿可能有生硬或术语不一致，关键导航/术语已校正，未做完整母语审校。用户内容（聊天/模型输出、配置名、代理/策略组名、规则、草稿摘要）保持原文。英文/日文真机查看了设置、首页、底部导航和 VPN 通知；解锁/策略/配置详情/对话等主要靠统一 Text 包装层与 `UiTranslatorTest` 覆盖，未逐页复核。前台通知在语言切换后需等下一次通知构建才更新；复制诊断信息、无障碍描述未逐项真机验证。系统 VPN 授权弹窗与系统 UI 仍随系统语言。
-- **OEM 兼容性边界（0.14.0）**：真实设备回归仍只有 Xiaomi 13 Ultra / Android 17；OPPO/OnePlus/realme、三星、Pixel/AOSP、华为/荣耀、vivo/iQOO 等条目明确为“未实测”，仅是公开行为/通用步骤提示，不等于“支持”保证。`OemCompatibility` 只读 `Build.MANUFACTURER/BRAND` 与 SDK，不探测 ROM 隐藏 API；CarrierConfig 是否成功以“同步结果”为准。`RegionConsistencyEvaluator` 已抽出并单测，但 `RegionViewModel` 仍保留 Android 依赖，完整依赖注入/拆分与 Compose/Robolectric UI 测试仍是后续项。OEM 卡片的英文/日文文案未在真机逐条查看（词典/语言切换单测覆盖）。
-- **城市与出口守护边界（0.15.0）**：城市只改参考坐标/时区，不改国家码、TikTok 应用语言、SIM 运营商或 VPN 出口；内置主要城市仅覆盖 12 个国家/地区，其余国家仅有默认城市；自定义档案保留自身城市并可叠加同国家主要城市。真机验证了城市档案 UI（New York→Los Angeles）并恢复 New York，未重新点“应用目标国家”验证整机时区/GPS 写入。出口守护仅 JP/US（含自定义档案两位国家码）、规则模式、默认开启；约每 30 秒、延迟 ≤1500 ms、最多 5 候选、单次 3 秒；无健康同国节点时只 REJECT TikTok 域名（纯 IP 可能不命中）；守护循环依赖 App 进程；本轮真机强制 REJECT 分支未触发，仅单测覆盖。DNS 防泄露仍默认关闭，未有 root/tcpdump、纯 IPv6、其他 OEM 抓包证据。
+- **OEM 兼容性边界（0.14.0）**：真实设备回归仍只有 Xiaomi 13 Ultra / Android 17；OPPO/OnePlus/realme、三星、Pixel/AOSP、华为/荣耀、vivo/iQOO 等条目明确为“未实测”，仅是公开行为/通用步骤提示，不等于“支持”保证。`OemCompatibility` 只读 `Build.MANUFACTURER/BRAND` 与 SDK，不探测 ROM 隐藏 API；CarrierConfig 是否成功以“同步结果”为准。`RegionConsistencyEvaluator` 已抽出并单测；v0.17.0 已将 `RegionViewModel` 改为构造函数注入/工厂，并抽出目标解析、同步文案与城市/守护 UI。OEM 卡片的英文/日文文案未在真机逐条查看（词典/语言切换单测覆盖）。
+- **城市与出口守护边界（0.15.0）**：城市只改参考坐标/时区，不改国家码、TikTok 应用语言、SIM 运营商或 VPN 出口；内置主要城市仅覆盖 12 个国家/地区，其余国家仅有默认城市；自定义档案保留自身城市并可叠加同国家主要城市。真机验证了城市档案 UI（New York→Los Angeles）并恢复 New York；v0.16.0 已用最终包补测“应用目标国家”对整机时区与双 mock 坐标的写入，v0.17.0 再次回归。出口守护仅 JP/US（含自定义档案两位国家码）、规则模式、默认开启；约每 30 秒、延迟 ≤1500 ms、最多 5 候选、单次 3 秒；无健康同国节点时只 REJECT TikTok 域名（纯 IP 可能不命中）；守护循环依赖 App 进程；本轮真机强制 REJECT 分支未触发，仅单测覆盖。DNS 防泄露仍默认关闭，未有 root/tcpdump、纯 IPv6、其他 OEM 抓包证据。
 - **P0 验证边界（0.4.1）**：出口 IP 校验只在用户点击按钮时访问 Cloudflare/ipinfo 公共 IP 查询（经当前 VPN 出口），失败会回退/报错；模拟 GPS 重启后仅在特权服务运行且打开解锁页时自动恢复，只恢复 GPS；直接相机扫描实体二维码解码仍未验证（相册二维码已真机验证）；GitHub Actions release workflow 需配置签名 secrets；未配置时给出 warning 并跳过签名构建/上传，本轮未在本机运行 Actions；“附近”推荐因测试 TikTok 客户端无 Nearby 标签且账号/地区不可控，仍未验证。
 - **签名与分发**：release 由本地自签名密钥签名，未上架应用商店；`specialUse` 前台服务类型可能不符合某些应用商店政策。安装时系统可能提示“未知来源”。
 - **后台与开机自启**：前台服务受系统省电策略、厂商后台限制影响；开机广播启动 VPN 是 best-effort，可能被 Android 15+ 或 OEM 策略阻止；本环境未在真机上验证这些场景。
 - **不包含应用内更新**：内核版本、应用版本都需要重新构建/安装；订阅手动刷新，没有定时同步。
-- **界面语言**：目前 UI 文案为简体中文，没有完整英文/多语言资源。
+- **界面语言**：界面文案以简体中文为源，v0.13.0 起提供 English / 日本語 显示层词典与跟随系统；系统语言不在支持范围时回退中文。翻译为机器初稿加关键术语校正，未做完整母语审校。
 - **TikTok 不保证可用**：CarrierConfig 覆盖只改变 SIM 国家码/运营商显示，不修改实体 SIM，也不改变 IP、账号、语言/时区、定位、设备指纹或服务端风控；双卡、部分 ROM（尤其 OPPO/OnePlus 与部分 Android 16/17）可能拒绝覆盖；TikTok 可能仍显示网络错误/区域限制。设备上必须已安装 TikTok；本应用不内置、不分发 TikTok，也不提供节点/账号。
 - **内嵌后端与工具链复杂度**：内嵌 `shizuku-embed` 是较新的社区 fork（单维护者、星标很少），本次 vendored 固定源码并做了小幅授权修改；未独立安全审计。构建需要 JDK 21、SDK 36、NDK 29 与 CMake 3.31.6，APK 体积更大。TCP/Watchdog/开机离线恢复等高级能力保留在内嵌备用管理页，界面上没有默认开启，也未在真机验证。
 - **重启与配对恢复**：重启后无线调试/后端不保证仍可用；即使内嵌库提供恢复能力，也需要设备首次解锁、Wi-Fi/ADB 端点或特定权限，且会被 OEM 后台策略影响。每次重启后可能需要重新打开“解锁”页并启动服务，再重新应用/回写 SIM 覆盖。
@@ -328,7 +330,7 @@ app/src/main/java/io/github/moonlitpages/vergepocket/
 │  └─ screens/  首页、配置列表、配置详情、YAML 编辑器、对话、策略、区域解锁、设置
 ├─ MainActivity.kt
 └─ VergePocketApp.kt
-app/src/test/    JVM 单元测试（129 项）
+app/src/test/    JVM 单元测试（141 项；v0.17.0 起含 Robolectric/Compose 组件级 UI 测试）
 third_party/     vendored shizuku-embed（含 Shizuku-API）与 Nrfr 归属/许可证
 docs/            架构、验收、目标国家改动清单与迭代路线图文档
 ```
@@ -341,12 +343,13 @@ docs/            架构、验收、目标国家改动清单与迭代路线图文
 
 ## 发布物校验
 
-- Release APK：`clash-vergepocket-for-android-0.16.0-release.apk`，76,909,871 字节；versionCode 19 / versionName 0.16.0。v0.15.0 的 76,909,871 字节、v0.14.0 的 76,881,455 字节、v0.13.0 的 76,864,715 字节、v0.12.0 的 76,759,667 字节、v0.11.0 的 76,758,151 字节、v0.10.0 的 76,747,763 字节、v0.9.0 的 76,735,239 字节、v0.8.0 的 76,732,611 字节、v0.7.0 的 76,726,055 字节、v0.6.0 的 76,713,561 字节、v0.5.1 的 76,708,277 字节、v0.5.0 的 76,691,753 字节、v0.4.1 的 76,685,265 字节、v0.4.0 的 76,669,777 字节、v0.3.0 的 76,380,377 字节、v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
-- SHA-256：`a9fd7e3e63dec95a31c237f10a88e9908d012663e754d26489f978b2c46c6c08`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
+- Release APK：`clash-vergepocket-for-android-0.17.0-release.apk`，76,912,971 字节；versionCode 20 / versionName 0.17.0。v0.16.0 的 76,909,871 字节、v0.15.0 的 76,909,871 字节、v0.14.0 的 76,881,455 字节、v0.13.0 的 76,864,715 字节、v0.12.0 的 76,759,667 字节、v0.11.0 的 76,758,151 字节、v0.10.0 的 76,747,763 字节、v0.9.0 的 76,735,239 字节、v0.8.0 的 76,732,611 字节、v0.7.0 的 76,726,055 字节、v0.6.0 的 76,713,561 字节、v0.5.1 的 76,708,277 字节、v0.5.0 的 76,691,753 字节、v0.4.1 的 76,685,265 字节、v0.4.0 的 76,669,777 字节、v0.3.0 的 76,380,377 字节、v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
+- SHA-256：`d13ee19b27361389efbfa02d548605c68b489d114ee3abf616c6903c093a64e5`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
 - 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名；证书 DN 仍为 `CN=VergePocket`，未重新签发）。
 - APK 使用 APK Signature Scheme v2；`apksigner verify` 通过。minSdk 26 不要求 v1 签名。
 - 0.2.1 的 Debug APK（非发布附件，历史）：81,325,199 字节，SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
 - v0.16.0 在 v0.15.0 基础上新增：无运行时功能变更；真机端到端验证 Los Angeles/New York 切换后“应用目标国家”对整机时区与 gps/network mock 坐标生效；`OpenAiClientTest` 新增超时故障注入单测（延迟服务器 + 短 readTimeout，1 秒内失败并隐藏 API Key）；129 项单测。v0.15.0 的旧 APK 保留在其 Release。
+- v0.17.0 在 v0.16.0 基础上新增：RegionViewModel 构造注入与手动 ViewModel 工厂；RegionTargetResolver/RegionSyncMessages 纯对象抽取；RegionCityPicker/ExitGuardCard Compose 组件抽取；Robolectric 4.16.1 + Compose UI 测试 3 项与纯单测 9 项（合计新增 12 项、26 套件 141 项）；Xiaomi 13 Ultra 真机回归城市应用与设置卡渲染。边界：特权同步流程仍由 RegionViewModel 协调，Compose 测试为组件级；v0.16.0 的旧 APK 保留在其 Release。
 - v0.15.0 在 v0.14.0 基础上新增：目标国家主要城市选择（12 个国家/地区，含自定义档案）；日本/美国 TikTok 出口健康守护（同国健康优先→无健康只 REJECT TikTok）；对话增强可选关闭/取消/重试/故障内联提示；TikTok 缓存清理引导弹窗；网络隐私实测与 DNS 默认关闭决策；128 项单测。出口守护/城市/隐私边界见 README 与 [EXIT_HEALTH_GUARD.md](docs/EXIT_HEALTH_GUARD.md)、[NETWORK_LEAK_AUDIT.md](docs/NETWORK_LEAK_AUDIT.md) 第 7 节。v0.14.0 的旧 APK 保留在其 Release。
 - v0.14.0 在 v0.13.0 基础上新增：OEM 兼容性矩阵/回归清单（[docs/OEM_COMPATIBILITY.md](docs/OEM_COMPATIBILITY.md)）与设置页“OEM 兼容性提示（只读）”（厂商族识别 + 实测范围/无线调试/CarrierConfig/后台提示；无网络/权限/上传）；纯 `OemCompatibility` 与 `RegionConsistencyEvaluator`（解锁页 9 项一致性判定移出 UI，修复汇总颜色硬编码），新增 6 项 JVM 单测；词典扩展至 1143 条/语言。其他 OEM 真机、RegionViewModel 完整 DI 与 Compose/Robolectric UI 测试仍待后续。v0.13.0 的旧 APK 保留在其 Release。
 - v0.13.0 在 v0.12.0 基础上新增：设置页“界面语言”（跟随系统 / 简体中文 / English / 日本語，立即生效并持久化）；显示层 `LocalizedText` + `UiTranslator` + 1112 条/语言的 `UiTranslations` 词典（静态、含插值模板、冒号前缀、多行诊断）；底部导航、Snackbar、Toast、无障碍描述、复制诊断与 VPN 前台通知接入；`SectionLabel` 先翻译再大写；用户聊天/配置名/规则等保持原文。未新增权限或依赖；翻译为机器初稿加关键术语人工校正。v0.12.0 的旧 APK 保留在其 Release。

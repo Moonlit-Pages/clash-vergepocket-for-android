@@ -18,6 +18,7 @@ import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.RuntimeConfigBuilder
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
 import io.github.moonlitpages.vergepocket.region.TikTokRules
+import io.github.moonlitpages.vergepocket.region.RegionTargetResolver
 import io.github.moonlitpages.vergepocket.region.data.CountryExitPlanner
 import io.github.moonlitpages.vergepocket.region.data.CountryNodeMatcher
 import io.github.moonlitpages.vergepocket.region.data.ExitGroup
@@ -268,12 +269,7 @@ class VergeVpnService : VpnService() {
      */
     private suspend fun runExitGuardOnce() {
         val settings = container.settingsStore.settings.first()
-        val custom = settings.targetCountry == TargetCountryProfiles.CUSTOM_KEY
-        val code = if (custom) {
-            TargetCountryProfiles.decodeCustom(settings.customTargetProfile)?.code.orEmpty()
-        } else {
-            settings.targetCountry
-        }.trim().uppercase()
+        val code = RegionTargetResolver.countryCode(settings.targetCountry, settings.customTargetProfile)
         val shouldGuard = settings.exitHealthGuardEnabled &&
             settings.mode == "rule" &&
             code in setOf("JP", "US")

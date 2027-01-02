@@ -1,13 +1,13 @@
 # 后续迭代路线图（Roadmap）
 
-> 更新：2027-01-02 · 适用发布：v0.16.0（P0 已发布；P1 对话增强/语言/系统语言/档案/Provider/中英日界面/缓存引导已发布；P2 诊断/指纹/OEM 矩阵/城市选择/JP-US 出口健康守护已发布；v0.16.0 完成城市应用端到端验证与超时故障注入测试；网络隐私已做可见路由验证，tcpdump/纯 IPv6/其他 OEM 仍待后续）
+> 更新：2027-01-02 · 适用发布：v0.17.0（P0/P1 已交付；P2 诊断/指纹/OEM 矩阵/城市选择/JP-US 出口健康守护已发布；v0.16.0 完成城市应用端到端验证与超时故障注入测试；v0.17.0 完成 RegionViewModel 构造注入/工厂、纯对象/UI 组件拆分与 Robolectric/Compose 测试并真机回归；网络隐私已做可见路由验证，tcpdump/纯 IPv6/其他 OEM 仍待后续）
 > 路线图是优先级建议，不是承诺交付日期；实际范围以用户授权和真机验证结果为准。
 
 ## 0. 执行状态（2027-01-02）
 
 - **P0（v0.4.1，已发布）**：7890 监听残留修复（真机 10/10）；模拟 GPS 重启自动恢复（真机模拟丢失→打开解锁页恢复）；经当前 VPN 出口验证真实出口 IP 国家（Cloudflare trace → ipinfo，真机 US 一致）；相册二维码导入 + 确认对话框（真机合成订阅全链路通过）；GitHub Actions CI/发布工作流已写入（本地未运行，release 需配置 secrets（缺失时 warning 并跳过））；TikTok `trill` For You 视频流已加载并见画面变化（**Nearby/附近推荐仍未验证**，该客户端无 Nearby 标签）；**实体二维码相机解码**仍待真机验证。
-- **P1（进行中）**：**v0.5.0** 完成首批（自检汇总/重新检查、首页首次设置引导卡、系统语言设置与 TikTok 应用信息手动入口）；**v0.5.1** 完成自定义目标国家档案（多时区/城市/运营商/别名，真机持久化）；**v0.6.0** 完成订阅下载 429/5xx/网络异常重试一次、重启后自动恢复完整目标国家系统同步；**v0.7.0** 完成可选系统语言/地区自动切换与一键恢复（安装包内置 system-locale.dex 经特权 shell 切换整机语言，重启自动恢复包含系统语言；真机验证）；**v0.8.0** 完成对话配置非英语输入先做提示词增强+英译、留在输入框由用户再次点发送（可“直接发送原文”），并加固模型返回普通文本时的回复解析（不再因非 JSON 失败；真机两步发送通过）；**v0.9.0** 完成 IPv6 防旁路（默认接管+REJECT）与可选 DNS 防泄露开关（默认关闭，实机验证热重载/解析/路由）。**v0.11.0** 完成远程 Provider（规则/代理）状态与“刷新远程”、可自定义 TikTok 出口 select 组、策略页嵌套组“（组）”标记与说明（p1-provider 完成）。**v0.13.0** 完成应用内中英日界面（设置即时切换/跟随系统/词典与动态模板/导航、Snackbar、Toast、无障碍描述、诊断复制、VPN 前台通知；p1-i18n 完成）。**v0.15.0** 完成对话增强可选关闭/取消/重试/故障内联提示与 TikTok 缓存清理引导（p1 体验项完成）。
-- **P2（进行中）**：**v0.6.0** 已交付只读诊断信息卡（版本/内核/Android/Build/目标国家/GPS 期望/向导/当前配置/订阅流量到期，可复制，不含凭据）与订阅流量/到期信息（`subscription-userinfo` 持久化与摘要显示）；**v0.10.0** 已完成 TikTok 当前连接命中（域名/进程、规则、链路）与当前节点延迟（`testDelay` + history）诊断，策略页显示最近延迟；**v0.12.0** 已交付设备指纹只读快照（型号/Build 指纹原值、系统语言/时区、TikTok 应用语言读取结果、整机语言实验状态）与实验边界说明；**v0.13.0** 已交付中英日多语言界面（与 P1 共用显示层词典）；**v0.14.0** 已交付 OEM 兼容矩阵/设置页自检与解锁一致性纯逻辑抽取（p2-oem 完成：真机仅 Xiaomi，其他 OEM 未实测），并新增 6 项 JVM 单测；**v0.15.0** 已交付目标城市选择、日本/美国出口健康守护与可行网络隐私验证/DNS 默认策略决策；**待做**——可选定时刷新、到期提醒、`RegionViewModel` 完整依赖注入/拆分与 Compose/Robolectric UI 测试；如未来模拟 Build 需明示“模拟”并可还原。
+- **P1（已交付）**：**v0.5.0** 完成首批（自检汇总/重新检查、首页首次设置引导卡、系统语言设置与 TikTok 应用信息手动入口）；**v0.5.1** 完成自定义目标国家档案（多时区/城市/运营商/别名，真机持久化）；**v0.6.0** 完成订阅下载 429/5xx/网络异常重试一次、重启后自动恢复完整目标国家系统同步；**v0.7.0** 完成可选系统语言/地区自动切换与一键恢复（安装包内置 system-locale.dex 经特权 shell 切换整机语言，重启自动恢复包含系统语言；真机验证）；**v0.8.0** 完成对话配置非英语输入先做提示词增强+英译、留在输入框由用户再次点发送（可“直接发送原文”），并加固模型返回普通文本时的回复解析（不再因非 JSON 失败；真机两步发送通过）；**v0.9.0** 完成 IPv6 防旁路（默认接管+REJECT）与可选 DNS 防泄露开关（默认关闭，实机验证热重载/解析/路由）。**v0.11.0** 完成远程 Provider（规则/代理）状态与“刷新远程”、可自定义 TikTok 出口 select 组、策略页嵌套组“（组）”标记与说明（p1-provider 完成）。**v0.13.0** 完成应用内中英日界面（设置即时切换/跟随系统/词典与动态模板/导航、Snackbar、Toast、无障碍描述、诊断复制、VPN 前台通知；p1-i18n 完成）。**v0.15.0** 完成对话增强可选关闭/取消/重试/故障内联提示与 TikTok 缓存清理引导（p1 体验项完成）。
+- **P2（进行中）**：**v0.6.0** 已交付只读诊断信息卡（版本/内核/Android/Build/目标国家/GPS 期望/向导/当前配置/订阅流量到期，可复制，不含凭据）与订阅流量/到期信息（`subscription-userinfo` 持久化与摘要显示）；**v0.10.0** 已完成 TikTok 当前连接命中（域名/进程、规则、链路）与当前节点延迟（`testDelay` + history）诊断，策略页显示最近延迟；**v0.12.0** 已交付设备指纹只读快照（型号/Build 指纹原值、系统语言/时区、TikTok 应用语言读取结果、整机语言实验状态）与实验边界说明；**v0.13.0** 已交付中英日多语言界面（与 P1 共用显示层词典）；**v0.14.0** 已交付 OEM 兼容矩阵/设置页自检与解锁一致性纯逻辑抽取（p2-oem 完成：真机仅 Xiaomi，其他 OEM 未实测），并新增 6 项 JVM 单测；**v0.15.0** 已交付目标城市选择、日本/美国出口健康守护与可行网络隐私验证/DNS 默认策略决策；**v0.16.0** 完成城市应用端到端验证与超时故障注入测试；**v0.17.0** 完成 RegionViewModel 构造注入/工厂、目标解析/同步文案与城市/守护 UI 抽取，并新增 JVM/Robolectric Compose 测试与真机回归；**待做**——可选定时刷新、到期提醒；如未来模拟 Build 需明示“模拟”并可还原。
 
 - **P0（2027-01-02 网络隐私审计；v0.9.0 已交付基础加固）**：静态 + 设备接口审计确认：默认/未显式代理 DNS 的配置存在上游 DNS 明文直连泄露（模板/默认 nameserver 223.5.5.5、119.29.29.29；未设 `respect-rules`/代理后缀/DoH）；VPN 只捕获 IPv4，`VpnService.Builder` 无 IPv6 地址/路由，双栈环境下 IPv6 可旁路（影响 DNS/QUIC/第三方 WebRTC）；本应用自身无 WebView/WebRTC/STUN 栈。详细证据与验证计划见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)。v0.9.0 已实现 IPv6 TUN 全接管/REJECT（默认）与 DNS 防泄露可选开关（默认关闭；DoH 经目标策略组/respect-rules），并在 Android 17 真机验证路由、IPv4/IPv6 对照与开关热重载；仍未做 tcpdump 抓包/纯 IPv6 环境/其他 OEM 验证，DNS 防泄露仍默认关闭。
 
@@ -87,7 +87,8 @@
 | **v0.13.0** | P1：中英日界面（跟随系统/中文/English/日本語）、显示层词典与动态模板、导航/Snackbar/Toast/无障碍描述/诊断复制/VPN 通知本地化 | 109 项单测；Release 构建/签名/哈希；Android 17 真机切换并持久化日本語/English、恢复跟随系统中文；`dumpsys notification` 英文通知 `Connected · Imported configuration`/`VPN status`/`Stop`；未做完整母语审校 |
 | **v0.14.0** | P2：OEM 兼容矩阵/设置页只读提示、RegionConsistencyEvaluator 抽取与单测 | 115 项单测；Release 构建/签名/哈希；Android 17 真机 OEM 卡片显示 Xiaomi 四条提示、解锁页 `自检：6 / 7 项已对齐`；其他 OEM 未实测、RegionViewModel DI/Compose 测试仍待后续 |
 | **v0.15.0** | 目标主要城市选择；JP/US 出口健康守护（健康同国优先→只 REJECT TikTok）；对话增强可选关闭/取消/重试；TikTok 缓存引导；IPv6 路由/IPv4/域名实测与 DNS 默认关闭决策 | 128 项单测；Release 构建/签名/哈希；Android 17 真机 New York→Los Angeles 城市档案、出口守护 `772 ms`、缓存引导完整弹窗；IPv4/域名/v6 路由与 REJECT 结果；未抓包/未触发真机 REJECT |
-| **v0.16.0**（本版本） | 验证与测试增强版：无运行时变更；城市→应用目标国家→整机时区/模拟 GPS 真机端到端；对话增强超时故障注入单测 | 129 项单测；Android 17 真机 LA→`America/Los_Angeles`、gps/network mock `34.052200,-118.243700`；切回 NY→`America/New_York`、`40.712800,-74.006000`；超时 <1s 可读失败并隐藏 API Key |
+| **v0.16.0** | 验证与测试增强版：无运行时变更；城市→应用目标国家→整机时区/模拟 GPS 真机端到端；对话增强超时故障注入单测 | 129 项单测；Android 17 真机 LA→`America/Los_Angeles`、gps/network mock `34.052200,-118.243700`；切回 NY→`America/New_York`、`40.712800,-74.006000`；超时 <1s 可读失败并隐藏 API Key |
+| **v0.17.0**（本版本） | 架构与测试：RegionViewModel 构造注入/Factory；抽 RegionTargetResolver、RegionSyncMessages、RegionCityPicker、ExitGuardCard；Robolectric + Compose UI 测试 | 141 项单测 / 26 套件（新增 12 项）；Release 构建/签名/哈希；Android 17 真机 v0.17.0 城市下拉→应用 LA/NY 时区与 gps+network mock 坐标、设置页守护卡渲染；Compose 测试为组件级、RegionViewModel 仍为流程协调者 |
 | **v0.9.1** | 网络隐私验证/打磨：抓包、纯 IPv6/其他 OEM、DNS 防泄露默认开启评估；对话增强故障注入 | tcpdump 证明 DNS 经代理；双栈/纯 IPv6 回归；目标组 DIRECT/1.1.1.1 封锁回退；默认开启决策与文档 |
 | **v0.6+** | P2：诊断增强/兼容矩阵/国际化 | 诊断可展示 TikTok 命中规则与当前节点；隐私审计；至少 2 个 OEM 真机回归通过；测试覆盖关键路径 |
 
@@ -104,23 +105,26 @@
 
 **来源与文件**：目标国家实现见 `app/src/main/java/.../region/data/TargetCountryProfiles.kt`、`LocationConsistency.kt`、`RegionViewModel.kt`、`ui/screens/RegionScreen.kt`、`docs/TARGET_COUNTRY.md`；扫码见 `core/SubscriptionQr.kt`、`ProfilesScreen.kt`；验收见 `docs/ACCEPTANCE.md` 第 13 节。
 
-## 8. v0.15.0 后后续路线图
+## 8. v0.17.0 后后续路线图
 
-> 这是建议顺序，不是承诺日期；每项仍需遵循“实现—测试—构建—真机验证—文档/隐私扫描”的发布门禁。
+> 这是建议顺序，不是承诺日期；每项仍需遵循“实现—测试—构建—真机验证—文档/隐私扫描”的发布门禁。v0.16.0（城市应用端到端、超时故障单测）与 v0.17.0（RegionViewModel 注入/抽取、Robolectric/Compose 组件测试）已完成，以下为剩余工作。
 
-1. **v0.16.0 网络隐私证据与出口守护打磨（优先）**
+1. **网络隐私证据与出口守护真机故障注入（优先）**
    - 找到可行的 root/抓包/独立 DNS 收集器方案，证明系统 resolver 与上游 DNS/DoH 的实际出口；覆盖 `dnsLeakGuard` 开关前后、`default-nameserver` 引导与目标组 `DIRECT`/1.1.1.1 失败回退。
-   - 双栈与纯 IPv6 网络回归；评估 IPv6 REJECT 后 Happy Eyeballs 的体验/回退；其他 Android/OEM 回归。
+   - 双栈与纯 IPv6 网络回归；评估 IPv6 REJECT 后 Happy Eyeballs 的体验/回退；补充其他 Android/OEM 回归。
    - 基于证据复核 DNS 防泄露是否默认开启（或按配置自动启用）；若默认开启，先解决引导解析暴露与显式 DNS 兼容。
-   - 出口守护真机故障注入：强制无健康同国节点/第三国节点，验证只 REJECT TikTok、其他流量继续 VPN、恢复后解除；评估阈值可配置、候选上限与更多国家。
-2. **v0.17.0 架构与测试**
-   - `RegionViewModel` 拆分/依赖注入；`RegionSyncReport` 等纯逻辑继续抽出；Compose/Robolectric UI 测试（城市下拉、出口守护状态、增强取消/重试、缓存引导）。
-   - Provider 真实远程刷新与嵌套策略组集成测试；失败/超时路径的系统化故障注入。
-3. **v0.18.0 体验与提醒**
-   - 订阅到期提醒、可选定时刷新；对话增强超时/取消/重试的真实模型端到端与无障碍/TalkBack 审计；诊断文案/错误边界整理。
+   - 出口守护真机故障注入：强制无健康同国节点/第三国节点，验证只 REJECT TikTok、其他流量继续 VPN、恢复后自动解除；评估阈值可配置、候选上限与更多国家。
+2. **真实路径与故障注入测试**
+   - 真实远程 `rule-providers`/`proxy-providers` 的刷新/可达性、`url-test`/`fallback` 嵌套 select 子组标记与失败回退；当前测试配置没有外部 provider，仍待真机覆盖。
+   - 把超时/HTTP 5xx/空内容故障注入扩展到 Provider 刷新、订阅刷新与目标同步；保持可复现的本地 HTTP 夹具。
+   - 为 RegionViewModel 引入特权桥/同步器接口与假实现，补完整屏幕/状态机集成测试；再评估把轮询/配对与目标同步拆成独立服务类。
+3. **体验与提醒**
+   - 订阅到期提醒、可选定时刷新（当前仅手动刷新与流量/到期摘要）。
+   - 对话增强超时/取消/重试的真实模型端到端；TalkBack/无障碍审计、字体缩放与错误文案整理。
    - 可选“Build/MODEL 指纹模拟”实验（如用户需要；UI 明示“模拟”、可还原、默认不启用）。
-4. **v0.19.0 多 OEM 真机回归**
+4. **多 OEM 真机回归**
    - OPPO/OnePlus/realme、Samsung、Pixel/AOSP、HUAWEI/HONOR、vivo/iQOO 的无线调试/特权服务/CarrierConfig/后台自启动回归；更新 `docs/OEM_COMPATIBILITY.md` 矩阵。
-5. **持续项**
-   - 每次发布：敏感信息扫描、GeoIP/GeoSite 公开数据校验与版本记录、CI/Release workflow 核对；收集用户反馈的 OEM 差异。
-   - 待用户确认：出口守护默认范围/阈值、DNS 防泄露默认策略、以及是否投入 Build 指纹模拟实验。
+   - 实体二维码相机解码、整机系统语言自动切换、双 SIM 场景补验；当前真机仍只有 Xiaomi 13 Ultra / Android 17。
+5. **持续项与发布门禁**
+   - 每次发布：敏感信息扫描、公开 GeoIP/GeoSite 尺寸/哈希校验、CI/Release workflow 核对；收集用户反馈的 OEM 差异。
+   - 待用户确认：出口守护默认范围/阈值、DNS 防泄露默认策略、是否投入 Build 指纹模拟实验。

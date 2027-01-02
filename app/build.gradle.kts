@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.moonlitpages.vergepocket"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.16.0"
+        versionCode = 20
+        versionName = "0.17.0"
         resourceConfigurations += listOf("zh", "en")
     }
 
@@ -79,8 +79,12 @@ android {
             )
         }
     }
+
     testOptions {
-        unitTests.isReturnDefaultValues = true
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+        }
     }
 }
 
@@ -113,6 +117,10 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 configurations.configureEach {

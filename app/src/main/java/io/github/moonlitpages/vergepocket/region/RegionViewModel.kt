@@ -1,10 +1,10 @@
 package io.github.moonlitpages.vergepocket.region
 
-import android.app.Application
 import android.os.Bundle
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.moonlitpages.vergepocket.VergePocketApp
+import io.github.moonlitpages.vergepocket.data.SettingsStore
 import io.github.moonlitpages.vergepocket.region.carrier.CarrierConfigManager
 import io.github.moonlitpages.vergepocket.region.carrier.OperationState
 import io.github.moonlitpages.vergepocket.region.carrier.PrivilegedShell
@@ -53,7 +53,10 @@ data class RegionUiState(
  * Host-side controller for the embedded privileged backend and carrier override.
  * All provider/ADB/Telephony work runs off the main thread.
  */
-class RegionViewModel(application: Application) : AndroidViewModel(application) {
+class RegionViewModel(
+    private val app: VergePocketApp,
+    private val settingsStore: SettingsStore = app.container.settingsStore,
+) : ViewModel() {
     private data class RegionSettingsView(
         val targetCountry: String,
         val targetCityId: String,
@@ -62,7 +65,6 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         val previousSystemLocales: String,
     )
 
-    private val app: VergePocketApp get() = getApplication()
     private val _ui = MutableStateFlow(RegionUiState())
     val ui = _ui.asStateFlow()
 
@@ -75,7 +77,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            app.container.settingsStore.settings
+            settingsStore.settings
                 .map {
                     RegionSettingsView(
                         targetCountry = it.targetCountry,
@@ -89,14 +91,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                 .collect { settings ->
                     val code = settings.targetCountry
                     val customJson = settings.customTargetProfile
-                    val custom = code == TargetCountryProfiles.CUSTOM_KEY
-                    val profile = if (custom) {
-                        TargetCountryProfiles.decodeCustom(customJson)
-                    } else {
-                        TargetCountryProfiles.forCode(code)
-                    }?.let {
-                        TargetCities.apply(it, settings.targetCityId, allowPresets = true, includeOwnCity = custom)
-                    }
+                    val profile = RegionTargetResolver.resolve(code, customJson, settings.targetCityId)
                     _ui.update {
                         it.copy(
                             targetCountry = code,
@@ -195,13 +190,13 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     fun selectTargetCountry(code: String) {
         if (code == TargetCountryProfiles.CUSTOM_KEY) {
             viewModelScope.launch {
-                val settings = app.container.settingsStore.settings.first()
+                val settings = settingsStore.settings.first()
                 val profile = TargetCountryProfiles.decodeCustom(settings.customTargetProfile) ?: run {
                     post("请先编辑自定义目标档案")
                     return@launch
                 }
-                app.container.settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
-                app.container.settingsStore.setTargetCity("")
+                settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
+                settingsStore.setTargetCity("")
                 _ui.update {
                     it.copy(
                         targetCountry = TargetCountryProfiles.CUSTOM_KEY,
@@ -216,8 +211,8 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         }
         val profile = TargetCountryProfiles.forCode(code) ?: return
         viewModelScope.launch {
-            app.container.settingsStore.setTargetCountry(profile.code)
-            app.container.settingsStore.setTargetCity("")
+            settingsStore.setTargetCountry(profile.code)
+            settingsStore.setTargetCity("")
             _ui.update {
                 it.copy(
                     targetCountry = profile.code,
@@ -237,9 +232,9 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
         viewModelScope.launch {
-            app.container.settingsStore.setCustomTargetProfile(TargetCountryProfiles.encode(profile))
-            app.container.settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
-            app.container.settingsStore.setTargetCity("")
+            settingsStore.setCustomTargetProfile(TargetCountryProfiles.encode(profile))
+            settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
+            settingsStore.setTargetCity("")
             _ui.update {
                 it.copy(
                     targetCountry = TargetCountryProfiles.CUSTOM_KEY,
@@ -259,7 +254,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         val custom = state.targetCountry == TargetCountryProfiles.CUSTOM_KEY
         val chosen = TargetCities.selected(base, cityId, allowPresets = true, includeOwnCity = custom)
         viewModelScope.launch {
-            app.container.settingsStore.setTargetCity(chosen.id)
+            settingsStore.setTargetCity(chosen.id)
             _ui.update {
                 it.copy(
                     targetCityId = chosen.id,
@@ -311,7 +306,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                     } else {
                         profile.code
                     }
-                    app.container.settingsStore.setMockGpsCountry(stored)
+                    settingsStore.setMockGpsCountry(stored)
                 }
                 mockRestoreChecked = true
             }
@@ -322,7 +317,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setSyncSystemLocale(enabled: Boolean) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { app.container.settingsStore.setSyncSystemLocale(enabled) }
+            withContext(Dispatchers.IO) { settingsStore.setSyncSystemLocale(enabled) }
             post(
                 if (enabled) {
                     "已开启系统语言/地区自动切换：下次“应用目标国家”会同时切换整机语言（会改变所有应用的界面语言）。"
@@ -338,20 +333,20 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _ui.update { it.copy(syncingTarget = true) }
             val report = withContext(Dispatchers.IO) {
-                val previous = app.container.settingsStore.settings.first().previousSystemLocales
-                if (previous.isBlank()) return@withContext "没有已保存的原系统语言可恢复。"
+                val previous = settingsStore.settings.first().previousSystemLocales
+                if (previous.isBlank()) return@withContext RegionSyncMessages.restoreNoSaved()
                 if (_ui.value.snapshot?.running != true) {
-                    return@withContext "特权服务未运行：请先启动特权服务后再恢复原系统语言/地区。"
+                    return@withContext RegionSyncMessages.restoreServiceNotRunning()
                 }
                 ensureBridge()?.let {
-                    return@withContext "特权服务 Binder 不可用：$it；请重启特权服务后重试。"
+                    return@withContext RegionSyncMessages.restoreBridgeUnavailable(it)
                 }
                 try {
                     val result = SystemLocaleSync.apply(app, previous)
-                    app.container.settingsStore.setPreviousSystemLocales("")
-                    "已恢复原系统语言/地区 → ${result.after}（自动切换开关保持不变）"
+                    settingsStore.setPreviousSystemLocales("")
+                    RegionSyncMessages.restoreSuccess(result.after)
                 } catch (e: Exception) {
-                    "恢复原系统语言/地区失败：${e.message?.take(180)}"
+                    RegionSyncMessages.restoreFailure(e.message?.take(180) ?: "未知错误")
                 }
             }
             _ui.update { it.copy(syncingTarget = false, syncReport = report) }
@@ -362,19 +357,19 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun runTargetSync(profile: TargetCountryProfile): String {
         val lines = mutableListOf<String>()
-        lines += "目标：${profile.code} · ${profile.name}（${profile.timezone} · ${profile.locale}）"
+        lines += RegionSyncMessages.targetHeader(profile)
         val snapshot = _ui.value.snapshot
         if (snapshot?.running != true) {
-            lines += "特权服务未运行：请先完成步骤 1 启动服务，再点“应用目标国家”以同步 SIM / 时区 / TikTok 语言 / 定位权限 / 模拟 GPS。"
+            lines += RegionSyncMessages.targetServiceNotRunning()
             return lines.joinToString("\n")
         }
         val bridgeError = ensureBridge()
         if (bridgeError != null) {
-            lines += "特权服务 Binder 不可用：$bridgeError；请启动/重启特权服务后重试。"
+            lines += RegionSyncMessages.targetBridgeUnavailable(bridgeError)
             return lines.joinToString("\n")
         }
         if (!OperationState.begin()) {
-            lines += "另一个区域配置操作正在进行，请稍候重试。"
+            lines += RegionSyncMessages.targetOperationBusy()
             return lines.joinToString("\n")
         }
         try {
@@ -384,7 +379,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             val apps = withContext(Dispatchers.IO) { LocationConsistencyReader.read(app).tiktokApps }
             lines += syncTiktokApps(profile, apps)
             lines += syncLocationAndGps(profile, snapshot)
-            lines += "设备指纹：硬件/ROM Build 指纹保持真机原值（配置层不可改）；已尝试对齐 TikTok 应用语言、时区、SIM 与 VPN 出口；系统语言/地区在开启自动切换时已设为 ${profile.locale}，未开启时可在系统设置手动设为 ${profile.locale}。"
+            lines += RegionSyncMessages.fingerprintLine(profile)
         } finally {
             OperationState.end()
         }
@@ -394,17 +389,17 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun syncSims(profile: TargetCountryProfile): String {
         return try {
             val sims = CarrierConfigManager.getSimCards(app)
-            if (sims.isEmpty()) return "SIM：未检测到活动 SIM，未写入运营商覆盖（需先插入/启用 SIM）。"
+            if (sims.isEmpty()) return RegionSyncMessages.simsEmpty()
             for (sim in sims) {
                 CarrierConfigManager.setCarrierConfig(app, sim.subId, profile.code, profile.defaultCarrier)
             }
             delay(300)
             val refreshed = CarrierConfigManager.getSimCards(app)
             _ui.update { it.copy(sims = refreshed, simsError = null) }
-            val carrierNote = profile.defaultCarrier?.let { " · $it" } ?: "（该国家无预设运营商名，仅覆盖国家码）"
-            "SIM ${sims.joinToString("/") { "SIM${it.slot}" }} → ${profile.code}$carrierNote"
+            val carrierNote = RegionSyncMessages.simsCarrierNote(profile)
+            RegionSyncMessages.simsApplied(sims.joinToString("/") { "SIM${it.slot}" }, profile.code, carrierNote)
         } catch (e: Exception) {
-            "SIM 覆盖失败：${e.toRegionMessage()}；可在步骤 2 手动保存目标国家码与运营商名。"
+            RegionSyncMessages.simsFailed(e.toRegionMessage())
         }
     }
 
@@ -419,7 +414,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun syncSystemLocale(profile: TargetCountryProfile): String {
-        val settings = withContext(Dispatchers.IO) { app.container.settingsStore.settings.first() }
+        val settings = withContext(Dispatchers.IO) { settingsStore.settings.first() }
         if (!settings.syncSystemLocale) {
             val current = withContext(Dispatchers.IO) { LocationConsistencyReader.read(app).systemLocale }
             return "系统语言/地区：未启用自动切换（当前 ${current.ifBlank { "未知" }}；可手动设置或打开“同时切换系统语言/地区”）"
@@ -428,7 +423,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             val result = SystemLocaleSync.apply(app, profile.locale)
             val changed = !result.before.equals(result.after, ignoreCase = true)
             if (changed && settings.previousSystemLocales.isBlank()) {
-                app.container.settingsStore.setPreviousSystemLocales(result.before)
+                settingsStore.setPreviousSystemLocales(result.before)
             }
             if (changed) {
                 "系统语言/地区 → ${result.after}（原值 ${result.before}；可用“恢复原系统语言”还原）"
@@ -517,7 +512,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                 post("移除模拟 GPS 失败；请确认特权服务仍在运行后重试")
                 return@launch
             }
-            withContext(Dispatchers.IO) { app.container.settingsStore.setMockGpsCountry("") }
+            withContext(Dispatchers.IO) { settingsStore.setMockGpsCountry("") }
             mockRestoreChecked = true
             _ui.update { it.copy(syncReport = "已移除模拟 GPS 测试提供者，系统恢复真实/网络定位。") }
             refreshConsistency()
@@ -536,25 +531,14 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         mockRestoreInFlight = true
         try {
             val settings = withContext(Dispatchers.IO) {
-                runCatching { app.container.settingsStore.settings.first() }.getOrNull()
+                runCatching { settingsStore.settings.first() }.getOrNull()
             } ?: return
             val desired = settings.mockGpsCountry
             if (desired.isBlank()) {
                 mockRestoreChecked = true
                 return
             }
-            val profile = if (desired == TargetCountryProfiles.CUSTOM_KEY) {
-                TargetCountryProfiles.decodeCustom(settings.customTargetProfile)
-            } else {
-                TargetCountryProfiles.forCode(desired)
-            }?.let {
-                TargetCities.apply(
-                    it,
-                    settings.targetCityId,
-                    allowPresets = true,
-                    includeOwnCity = desired == TargetCountryProfiles.CUSTOM_KEY,
-                )
-            }
+            val profile = RegionTargetResolver.resolve(desired, settings.customTargetProfile, settings.targetCityId)
             if (profile == null) {
                 mockRestoreChecked = true
                 return

@@ -313,13 +313,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **23 套件 / 128 项**全部通过（新增 `TargetCitiesTest` 4、`ExitHealthGuardTest` 5、`RuntimeTikTokRejectTest` 2；`OpenAiClientTest`/`UiTranslatorTest` 各增强）；最终构建 2 分 08 秒。
 - 发布说明：[release/RELEASE_NOTES_v0.15.0.md](../release/RELEASE_NOTES_v0.15.0.md)；出口守护：[EXIT_HEALTH_GUARD.md](EXIT_HEALTH_GUARD.md)；隐私决策：[NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md) 第 7 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.15.0>。
 
-### 7.19 v0.16.0（当前；城市应用端到端验证与超时故障注入测试）
+### 7.19 v0.16.0（版本历史；城市应用端到端验证与超时故障注入测试）
 
 - Release APK：`clash-vergepocket-for-android-0.16.0-release.apk`；大小 **76,909,871 字节**（与 v0.15.0 相同，运行时无改动）；versionCode **19**、versionName **0.16.0**。
 - Release SHA-256：`a9fd7e3e63dec95a31c237f10a88e9908d012663e754d26489f978b2c46c6c08`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 19 / versionName 0.16.0；无新增权限/依赖。
 - 单测 **23 套件 / 129 项**全部通过；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 12 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.16.0.md](../release/RELEASE_NOTES_v0.16.0.md)；验收见第 27 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.16.0>。
+
+### 7.20 v0.17.0（当前；RegionViewModel 注入/拆分与 Robolectric/Compose 测试）
+
+- Release APK：`clash-vergepocket-for-android-0.17.0-release.apk`；大小 **76,912,971 字节**（比 v0.16.0 增加 3,100 字节）；versionCode **20**、versionName **0.17.0**。
+- Release SHA-256：`d13ee19b27361389efbfa02d548605c68b489d114ee3abf616c6903c093a64e5`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 20 / versionName 0.17.0；无新增运行时权限；测试/debug 配置新增 Robolectric 4.16.1 与 Compose `ui-test-junit4`/`ui-test-manifest`。
+- 单测 **26 套件 / 141 项**全部通过（v0.16.0 为 23 套件 / 129 项；本版新增 `RegionTargetResolverTest` 5、`RegionSyncMessagesTest` 4、`RegionControlsUiTest` 3）；`:app:testDebugUnitTest :app:assembleRelease` 成功（5 分 08 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.17.0.md](../release/RELEASE_NOTES_v0.17.0.md)；验收见第 28 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.17.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -1275,10 +1283,68 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 城市应用仅验证 Xiaomi 13 Ultra/Android 17；其他 OEM、双 SIM、整机语言同步、GPS 消费端真实定位刷新未在本轮重复验证。
 - 超时为本地延迟 HTTP + 短 readTimeout 的 JVM 故障注入，不是实际模型服务超时；测试服务器延迟 1200ms，断言超时 <1s。
-- 既有 v0.15.0 边界仍在：无 root/tcpdump、纯 IPv6/其他 OEM 隐私验证未完成；出口守护 REJECT 分支未真机强制；`RegionViewModel` 完整拆分仍待 v0.17.0。
+- 既有 v0.15.0 边界仍在：无 root/tcpdump、纯 IPv6/其他 OEM 隐私验证未完成；出口守护 REJECT 分支未真机强制；`RegionViewModel` 构造注入/拆分与 Compose/Robolectric 测试已在 v0.17.0 完成（见第 28 节）。
 - 设备当前状态（完成端到端后）：US 目标、New York 城市、整机 tz America/New_York、auto_time_zone=0、system/TikTok locale en-US、gps/network mock 40.7128,-74.006；特权服务运行。测试收尾时由后续 v0.17.0 回归再恢复环境。
 
 ### 27.5 收尾
 
-- 发布 v0.16.0：提交、tag、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.16.0.md`）；CI 与 release workflow 需核对。
-- 继续 v0.17.0（RegionViewModel 拆分/依赖注入、Compose/Robolectric UI 测试）；完成后统一清理临时文件、Gradle/V 盘与设备。
+- 发布 v0.16.0：commit `c8ca85d`、tag `v0.16.0`、GitHub Release（APK + SHA256SUMS）；Android CI（2m57s）与 Release workflow（39s）均成功。
+- v0.17.0 紧接着完成（RegionViewModel 构造注入/工厂、纯对象/UI 组件拆分、Compose/Robolectric 测试与真机回归），见第 28 节。
+
+
+## 28. 2027-01-02 v0.17.0：RegionViewModel 依赖注入/拆分与 Robolectric/Compose UI 测试
+
+### 28.1 实现范围
+
+- `RegionViewModel` 从 `AndroidViewModel` 改为 `ViewModel`，构造函数注入 `VergePocketApp` 与 `SettingsStore`（默认取 `app.container.settingsStore`）；新增 `RegionViewModelFactory : ViewModelProvider.Factory`，`RegionScreen` 使用 `viewModel(factory = remember(appContext) { RegionViewModelFactory(appContext) })`。保留显式工厂以继续使用现有 DataStore/特权后端初始化路径。
+- 新增纯对象 `RegionTargetResolver`：`resolve(targetCountry, customTargetProfile, targetCityId)` 统一内置/自定义目标档案 + `TargetCities` 主要城市解析；`countryCode(...)` 解析自定义档案两位国家码。解锁页初始目标映射、模拟 GPS 恢复和 `VergeVpnService` 出口守护国家码均复用。
+- 新增纯对象 `RegionSyncMessages`：抽出 14 类目标同步/恢复报告文本（目标头、服务未运行、Binder 不可用、操作繁忙、指纹说明、恢复原语言、SIM 结果/运营商说明等）。
+- 新增 Compose 组件 `ui/RegionControls.kt`：`RegionCityPicker`（参考城市下拉与说明）和 `ExitGuardCard`（出口健康守护卡：开关、说明、守护中/REJECT/等待/关闭状态）；解锁页与设置页复用。
+- **保留边界**：特权服务轮询/配对与 SIM/时区/系统语言/TikTok/定位/模拟 GPS 的具体同步仍由 `RegionViewModel` 协调，未进一步拆成多个服务类；本版 DI 覆盖 App 与 SettingsStore，及上述纯对象/组件。
+
+### 28.2 新增测试
+
+- `RegionTargetResolverTest` **5 项**：内置 US+洛杉矶与 JP+大阪、默认城市与未知城市回退、自定义档案保留身份并可叠加主要城市、未知国家/非法自定义档案返回 null、内置/自定义国家码。
+- `RegionSyncMessagesTest` **4 项**：目标头国家/时区/locale；服务/恢复错误文案；SIM 空、应用/失败与运营商说明；指纹说明保留真机 Build 原值与目标语言。
+- `RegionControlsUiTest` **3 项**（`@RunWith(RobolectricTestRunner)`、SDK 35、`@GraphicsMode(NATIVE)`、Compose `createComposeRule`）：
+  - 打开城市下拉并点击“纽约”，断言选择回调收到“纽约”；
+  - 渲染守护卡（当前出口“日本01”、620ms），断言状态文本，点击 Switch 回调 false；
+  - 渲染 REJECT 状态，关闭后断言显示“状态：已关闭”。
+- 测试依赖：`testImplementation(platform(androidx.compose.bom))`、`androidx.compose.ui:ui-test-junit4`、`org.robolectric:robolectric:4.16.1`、`debugImplementation(androidx.compose.ui:ui-test-manifest)`；`testOptions.unitTests.isIncludeAndroidResources=true`。Robolectric 首次运行耗时约 15.6s，本轮新增测试均在本地 JVM 执行。
+- 总计 **26 套件 / 141 项，0 失败/错误/跳过**（v0.16.0 的 23/129 + 12 项）。
+
+### 28.3 构建与打包校验
+
+- `:app:testDebugUnitTest :app:assembleRelease` 成功（5 分 08 秒）。
+- APK **76,912,971 字节**；SHA-256 `d13ee19b27361389efbfa02d548605c68b489d114ee3abf616c6903c093a64e5`；versionCode 20 / versionName 0.17.0；`apksigner` 证书不变；无新增运行时权限。
+- GeoData 保持：`country.mmdb` 7,671,268 / `geoip.dat` 16,876,236 / `geosite.dat` 4,410,457 字节；`system-locale.dex` 2,704 字节。
+- 发布前敏感信息扫描无真实订阅 URL/API Key/token/keystore 密码；`release/SHA256SUMS` 已更新。
+
+### 28.4 Xiaomi 13 Ultra 真机回归
+
+环境：Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0 / 1080x2400；覆盖安装 versionCode 20 / versionName 0.17.0 成功。内嵌特权服务通过解锁页启动，UID 2000（ADB shell）。测试时系统/应用语言为 en-US，解锁页与设置页显示英文；系统语言恢复后应用跟随系统中文。
+
+1. **新 ViewModel 工厂与解锁页**：覆盖安装启动后进入“解锁”页，正常显示目标卡片与参考城市下拉，无崩溃（替代原先的 `viewModel()` 无参工厂路径）。
+2. **New York → Los Angeles**：打开 `RegionCityPicker` 下拉并选 Los Angeles（英文 UI 中城市名由显示层词典本地化，底层仍存中文 `洛杉矶` / `US-LAX`），卡片显示 `Time zone America/Los_Angeles`、`Reference coordinates Los Angeles (34.0522, -118.2437)`。
+3. **应用目标国家（洛杉矶）**：点击“Apply target country (sync device with VPN exit)”并等待约 16s，ADB 回读：
+   - `getprop persist.sys.timezone` = `America/Los_Angeles`；
+   - `settings get global auto_time_zone` = `0`；
+   - `dumpsys location`：`gps provider [mock]` last location `Location[gps 34.052200,-118.243700 hAcc=30.0 ... mock]`；`network provider [mock]` last location `Location[network 34.052200,-118.243700 hAcc=50.0 ... mock]`；
+   - `system_locales=en-US`、`cmd locale get-app-locales com.ss.android.ugc.trill` = `[en-US]`（未开启系统语言自动切换，TikTok 应用语言保持目标值）。
+4. **Los Angeles → New York 并应用**：下拉切回 New York 并再次点击应用，回读：
+   - `persist.sys.timezone` = `America/New_York`；
+   - `auto_time_zone` = `0`；
+   - gps mock `40.712800,-74.006000 hAcc=30.0 mock`；network mock `40.712800,-74.006000 hAcc=50.0 mock`；
+   - system/TikTok locale 仍 `en-US`。
+5. **设置页拆分卡**：设置页显示 `TARGET EXIT HEALTH GUARD (JAPAN / US)`、说明文本与 `Status: guarding · current exit 🇺🇸美国01- Netflix丨OpenAI · 739 ms`（英文 UI，由 `ExitGuardCard` 渲染），无崩溃。
+6. **收尾**：恢复系统语言 `zh-Hans-CN`、时区 `Asia/Shanghai`、`auto_time_zone=1`、TikTok 应用 locale 清空 `[]`、移除 gps/network 测试提供者；强停应用后 `pidof` 为空、`tun0` 不存在、7890 无监听；`locksettings set-disabled false`；输入法 Sogou。
+
+真机证据文件（主机 `.tmp/dl`，未提交）：`ui-v0170-*`、`v0170-loc-la.txt`、`v0170-loc-ny.txt`、`v0170-loc-clean.txt`、`v0170-package.txt`。
+
+### 28.5 未验证 / 限制
+
+- Compose/Robolectric 测试是**组件级**，用固定输入状态测 `RegionCityPicker` 与 `ExitGuardCard` 渲染/回调；未覆盖完整 `RegionScreen`、真实 `RegionViewModel` 状态机、DataStore、Shizuku 后端或工厂创建。工厂+新 UI 路径由上述真机解锁页/设置页回归验证。
+- Robolectric SDK 35 NATIVE 图形模式与真机 Android 17 渲染并非等价；未做 TalkBack、字体缩放、深浅主题逐项视觉审计。
+- `RegionViewModel` 仍为特权同步流程协调者，未拆分为多个服务类；不宣称“完全模块化”。
+- 既有边界不变：无 root/tcpdump，DNS/DoH 实际出口、纯 IPv6、其他 OEM 未验证；出口守护 REJECT 分支未真机强制；真机仅 Xiaomi 13 Ultra / Android 17。
+- 城市切换与应用只在上述设备、US 档案与 en-US 系统语言下回归；其他 OEM、双 SIM、整机语言自动切换未在本轮重复验证。

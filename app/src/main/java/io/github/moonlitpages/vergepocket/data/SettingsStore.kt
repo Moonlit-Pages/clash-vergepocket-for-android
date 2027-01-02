@@ -28,6 +28,10 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     /** JSON of a user-authored TargetCountryProfile; used when targetCountry == CUSTOM. */
     val customTargetProfile: String = "",
+    /** Opt-in: also change the whole-device language/region to the target profile. */
+    val syncSystemLocale: Boolean = false,
+    /** System locale list captured before the first automatic switch, for one-tap restore. */
+    val previousSystemLocales: String = "",
 )
 
 class SettingsStore(context: Context) {
@@ -44,6 +48,8 @@ class SettingsStore(context: Context) {
             mockGpsCountry = prefs[MOCK_GPS_COUNTRY] ?: "",
             onboardingDone = prefs[ONBOARDING_DONE] ?: false,
             customTargetProfile = prefs[CUSTOM_TARGET_PROFILE] ?: "",
+            syncSystemLocale = prefs[SYNC_SYSTEM_LOCALE] ?: false,
+            previousSystemLocales = prefs[PREVIOUS_SYSTEM_LOCALES] ?: "",
         )
     }
 
@@ -82,6 +88,16 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[CUSTOM_TARGET_PROFILE] = json }
     }
 
+    suspend fun setSyncSystemLocale(enabled: Boolean) {
+        appContext.dataStore.edit { it[SYNC_SYSTEM_LOCALE] = enabled }
+    }
+
+    suspend fun setPreviousSystemLocales(tags: String) {
+        appContext.dataStore.edit {
+            if (tags.isBlank()) it.remove(PREVIOUS_SYSTEM_LOCALES) else it[PREVIOUS_SYSTEM_LOCALES] = tags.trim()
+        }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -92,5 +108,7 @@ class SettingsStore(context: Context) {
         private val MOCK_GPS_COUNTRY = stringPreferencesKey("mock_gps_country")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val CUSTOM_TARGET_PROFILE = stringPreferencesKey("custom_target_profile")
+        private val SYNC_SYSTEM_LOCALE = booleanPreferencesKey("sync_system_locale")
+        private val PREVIOUS_SYSTEM_LOCALES = stringPreferencesKey("previous_system_locales")
     }
 }

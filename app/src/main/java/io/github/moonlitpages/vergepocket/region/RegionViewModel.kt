@@ -40,6 +40,8 @@ data class RegionUiState(
     val message: String? = null,
     val targetCountry: String = "",
     val targetProfile: TargetCountryProfile? = null,
+    val syncSystemLocale: Boolean = false,
+    val previousSystemLocales: String = "",
     val consistency: LocationConsistencySnapshot = LocationConsistencySnapshot(),
     val syncingTarget: Boolean = false,
     val syncReport: String? = null,
@@ -50,6 +52,13 @@ data class RegionUiState(
  * All provider/ADB/Telephony work runs off the main thread.
  */
 class RegionViewModel(application: Application) : AndroidViewModel(application) {
+    private data class RegionSettingsView(
+        val targetCountry: String,
+        val customTargetProfile: String,
+        val syncSystemLocale: Boolean,
+        val previousSystemLocales: String,
+    )
+
     private val app: VergePocketApp get() = getApplication()
     private val _ui = MutableStateFlow(RegionUiState())
     val ui = _ui.asStateFlow()
@@ -64,9 +73,18 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             app.container.settingsStore.settings
-                .map { it.targetCountry to it.customTargetProfile }
+                .map {
+                    RegionSettingsView(
+                        targetCountry = it.targetCountry,
+                        customTargetProfile = it.customTargetProfile,
+                        syncSystemLocale = it.syncSystemLocale,
+                        previousSystemLocales = it.previousSystemLocales,
+                    )
+                }
                 .distinctUntilChanged()
-                .collect { (code, customJson) ->
+                .collect { settings ->
+                    val code = settings.targetCountry
+                    val customJson = settings.customTargetProfile
                     val profile = if (code == TargetCountryProfiles.CUSTOM_KEY) {
                         TargetCountryProfiles.decodeCustom(customJson)
                     } else {
@@ -76,6 +94,8 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                         it.copy(
                             targetCountry = code,
                             targetProfile = profile,
+                            syncSystemLocale = settings.syncSystemLocale,
+                            previousSystemLocales = settings.previousSystemLocales,
                         )
                     }
                     refreshConsistency()
@@ -267,6 +287,46 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun setSyncSystemLocale(enabled: Boolean) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { app.container.settingsStore.setSyncSystemLocale(enabled) }
+            post(
+                if (enabled) {
+                    "已开启系统语言/地区自动切换：下次“应用目标国家”会同时切换整机语言（会改变所有应用的界面语言）。"
+                } else {
+                    "已关闭系统语言/地区自动切换；已经切换过的语言可用“恢复原系统语言”还原。"
+                }
+            )
+        }
+    }
+
+    fun restoreSystemLocale() {
+        if (_ui.value.syncingTarget) return
+        viewModelScope.launch {
+            _ui.update { it.copy(syncingTarget = true) }
+            val report = withContext(Dispatchers.IO) {
+                val previous = app.container.settingsStore.settings.first().previousSystemLocales
+                if (previous.isBlank()) return@withContext "没有已保存的原系统语言可恢复。"
+                if (_ui.value.snapshot?.running != true) {
+                    return@withContext "特权服务未运行：请先启动特权服务后再恢复原系统语言/地区。"
+                }
+                ensureBridge()?.let {
+                    return@withContext "特权服务 Binder 不可用：$it；请重启特权服务后重试。"
+                }
+                try {
+                    val result = SystemLocaleSync.apply(app, previous)
+                    app.container.settingsStore.setPreviousSystemLocales("")
+                    "已恢复原系统语言/地区 → ${result.after}（自动切换开关保持不变）"
+                } catch (e: Exception) {
+                    "恢复原系统语言/地区失败：${e.message?.take(180)}"
+                }
+            }
+            _ui.update { it.copy(syncingTarget = false, syncReport = report) }
+            mockRestoreChecked = true
+            refreshConsistency()
+        }
+    }
+
     private suspend fun runTargetSync(profile: TargetCountryProfile): String {
         val lines = mutableListOf<String>()
         lines += "目标：${profile.code} · ${profile.name}（${profile.timezone} · ${profile.locale}）"
@@ -287,10 +347,11 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         try {
             lines += syncSims(profile)
             lines += syncTimezone(profile)
+            lines += syncSystemLocale(profile)
             val apps = withContext(Dispatchers.IO) { LocationConsistencyReader.read(app).tiktokApps }
             lines += syncTiktokApps(profile, apps)
             lines += syncLocationAndGps(profile, snapshot)
-            lines += "设备指纹：硬件/ROM Build 指纹保持真机原值（配置层不可改）；已尝试对齐 TikTok 应用语言、时区、SIM 与 VPN 出口，系统语言可手动设为 ${profile.locale}。"
+            lines += "设备指纹：硬件/ROM Build 指纹保持真机原值（配置层不可改）；已尝试对齐 TikTok 应用语言、时区、SIM 与 VPN 出口；系统语言/地区在开启自动切换时已设为 ${profile.locale}，未开启时可在系统设置手动设为 ${profile.locale}。"
         } finally {
             OperationState.end()
         }
@@ -321,6 +382,28 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
             "时区 → ${profile.timezone}（已关闭自动时区，避免网络时间再次改回）"
         } catch (e: Exception) {
             "时区同步失败：${e.message?.take(140)}；可在系统设置 → 日期和时间手动设为 ${profile.timezone}"
+        }
+    }
+
+    private suspend fun syncSystemLocale(profile: TargetCountryProfile): String {
+        val settings = withContext(Dispatchers.IO) { app.container.settingsStore.settings.first() }
+        if (!settings.syncSystemLocale) {
+            val current = withContext(Dispatchers.IO) { LocationConsistencyReader.read(app).systemLocale }
+            return "系统语言/地区：未启用自动切换（当前 ${current.ifBlank { "未知" }}；可手动设置或打开“同时切换系统语言/地区”）"
+        }
+        return try {
+            val result = SystemLocaleSync.apply(app, profile.locale)
+            val changed = !result.before.equals(result.after, ignoreCase = true)
+            if (changed && settings.previousSystemLocales.isBlank()) {
+                app.container.settingsStore.setPreviousSystemLocales(result.before)
+            }
+            if (changed) {
+                "系统语言/地区 → ${result.after}（原值 ${result.before}；可用“恢复原系统语言”还原）"
+            } else {
+                "系统语言/地区 → ${result.after}（已对齐）"
+            }
+        } catch (e: Exception) {
+            "系统语言/地区切换失败：${e.message?.take(180)}；可在系统设置 → 系统 → 语言和输入法手动设为 ${profile.locale}"
         }
     }
 

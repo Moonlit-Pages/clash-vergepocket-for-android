@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -264,7 +265,7 @@ private fun TargetCountryCard(
         Text("TikTok 定位一致性", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "选定目标国家后点“应用目标国家”：应用会尽量把 SIM 运营商覆盖、系统时区、TikTok 应用语言、TikTok 定位权限、模拟 GPS 与该国的 VPN 出口节点对齐。需要先启动特权服务；VPN 需处于已连接状态才能自动切换出口。",
+            "选定目标国家后点“应用目标国家”：应用会尽量把 SIM 运营商覆盖、系统时区、TikTok 应用语言、TikTok 定位权限、模拟 GPS 与该国的 VPN 出口节点对齐。打开下方“同时切换系统语言/地区”后，还会切换整机语言（默认关闭）。需要先启动特权服务；VPN 需处于已连接状态才能自动切换出口。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -312,6 +313,20 @@ private fun TargetCountryCard(
                 target = profile.timezone,
                 status = if (timezoneOk) "已对齐" else "待同步",
                 ok = timezoneOk,
+            )
+
+            val systemLocaleOk = consistency.systemLocale.equals(profile.locale, ignoreCase = true)
+            ConsistencyLine(
+                label = "系统语言/地区",
+                current = consistency.systemLocale.ifBlank { "未知" } +
+                    if (region.syncSystemLocale) "" else "（自动切换未开启）",
+                target = profile.locale,
+                status = when {
+                    systemLocaleOk -> "已对齐"
+                    region.syncSystemLocale -> "待同步"
+                    else -> "未启用自动切换"
+                },
+                ok = systemLocaleOk,
             )
 
             val appLocaleText = if (apps.isEmpty()) {
@@ -426,13 +441,14 @@ private fun TargetCountryCard(
                 ok = false,
             )
 
-            val alignedCount = listOf(
+            val alignmentChecks = listOf(
                 timezoneOk, languageOk, permissionOk, gpsOk, simsOk, exitMatches, exitCountryOk,
-            ).count { it }
+            ) + if (region.syncSystemLocale) listOf(systemLocaleOk) else emptyList()
+            val alignedCount = alignmentChecks.count { it }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "自检：$alignedCount / 7 项已对齐",
+                    "自检：$alignedCount / ${alignmentChecks.size} 项已对齐",
                     style = MaterialTheme.typography.titleSmall,
                     color = if (alignedCount == 7) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
                 )
@@ -451,6 +467,32 @@ private fun TargetCountryCard(
                 shape = RoundedCornerShape(14.dp),
             ) {
                 Text(if (region.syncingTarget) "正在同步设备…" else "应用目标国家（同步设备与 VPN 出口）")
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("同时切换系统语言/地区", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "实验：会改变整机语言与所有应用的界面语言；默认关闭。开启后“应用目标国家”和重启自动恢复都会重设系统语言。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Switch(
+                    checked = region.syncSystemLocale,
+                    onCheckedChange = { vm.setSyncSystemLocale(it) },
+                    enabled = !region.syncingTarget,
+                )
+            }
+            if (region.previousSystemLocales.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = { vm.restoreSystemLocale() },
+                    enabled = !region.syncingTarget,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("恢复原系统语言/地区（${region.previousSystemLocales}）") }
             }
             Spacer(Modifier.height(6.dp))
             OutlinedButton(
@@ -478,7 +520,7 @@ private fun TargetCountryCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "模拟 GPS 使用系统测试提供者（gps + network）。重启后系统测试提供者会失效；在特权服务可用时打开本页，会自动重新应用上次的目标国家系统同步（SIM 覆盖、时区、TikTok 应用语言、定位权限与模拟 GPS；需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。",
+                "模拟 GPS 使用系统测试提供者（gps + network）。重启后系统测试提供者会失效；在特权服务可用时打开本页，会自动重新应用上次的目标国家系统同步（SIM 覆盖、时区、系统语言/地区（若开启自动切换）、TikTok 应用语言、定位权限与模拟 GPS；需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -495,7 +537,7 @@ private fun TargetCountryCard(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "手动项（配置层无法可靠代替）：系统语言/地区在“设置 → 系统 → 语言和输入法”；硬件设备指纹（型号、Build 指纹）保持真机原值，应用不伪造；TikTok 登录、账号地区与服务端风控无法由本应用改变。时区、定位权限与模拟 GPS 依赖特权服务，失败时会在“同步结果”里给出原因与手动值。出口验证仅在点击按钮时访问 Cloudflare/ipinfo 的公开 IP 查询接口（经当前代理），不上传订阅信息。",
+            "手动项（配置层无法可靠代替）：未开启“同时切换系统语言/地区”时，系统语言/地区在“设置 → 系统 → 语言和输入法”；硬件设备指纹（型号、Build 指纹）保持真机原值，应用不伪造；TikTok 登录、账号地区与服务端风控无法由本应用改变。时区、系统语言切换、定位权限与模拟 GPS 依赖特权服务，失败时会在“同步结果”里给出原因与手动值。出口验证仅在点击按钮时访问 Cloudflare/ipinfo 的公开 IP 查询接口（经当前代理），不上传订阅信息。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -516,7 +558,7 @@ private fun TargetCountryCard(
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            "手动设置提示：系统语言在系统设置中修改；TikTok 应用信息页可强停、授予定位权限或清除缓存（清除数据会丢失本地草稿/登录态，请谨慎）。",
+            "手动设置提示：系统语言可在系统设置中修改，或开启“同时切换系统语言/地区”自动切换；TikTok 应用信息页可强停、授予定位权限或清除缓存（清除数据会丢失本地草稿/登录态，请谨慎）。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

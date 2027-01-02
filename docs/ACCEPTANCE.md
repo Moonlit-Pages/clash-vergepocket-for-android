@@ -233,13 +233,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **86 项（12 套件）**全部通过（新增 3 项自定义档案测试）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 26 秒；后续增量 1 分 15–23 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.5.1.md](../release/RELEASE_NOTES_v0.5.1.md)；验收见第 16 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.5.1>。
 
-### 7.9 v0.6.0（当前；P1/P2 增量：订阅重试、重启完整恢复、订阅流量/到期、只读诊断）
+### 7.9 v0.6.0（版本历史；P1/P2 增量：订阅重试、重启完整恢复、订阅流量/到期、只读诊断）
 
 - Release APK：`clash-vergepocket-for-android-0.6.0-release.apk`；大小 **76,713,561 字节**（约 73.2 MiB）；versionCode **9**、versionName **0.6.0**。
 - Release SHA-256：`359a024a931f4676f9daab17be4e4bae4d4010c8824cf66bdb790365f61193a1`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 9 / versionName 0.6.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 **90 项（13 套件）**全部通过（新增 `SubscriptionInfoTest` 3 项与 `ConfigRepositoryTest` 1 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 1 分 17–21 秒；首次 2 分 17 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.6.0.md](../release/RELEASE_NOTES_v0.6.0.md)；验收见第 17 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.6.0>。
+
+### 7.10 v0.7.0（当前；P1 系统语言/地区自动切换与恢复）
+
+- Release APK：`clash-vergepocket-for-android-0.7.0-release.apk`；大小 **76,726,055 字节**（约 73.2 MiB）；versionCode **10**、versionName **0.7.0**。
+- Release SHA-256：`bfdb997fb9d31500385b9b12df6c04d371accd7c53db4781a641b69a22fc1f40`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 10 / versionName 0.7.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖；APK 含 `assets/system-locale.dex`（2,704 字节，SHA-256 `d99e1a70a5f0cfdbed7dad08b76060af06c3f4359f35595905750035e93dac48`）。
+- 单测 **14 套件 / 93 项**全部通过（新增 `SystemLocaleResultTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 23 秒；修复设置刷新后增量 2 分 33 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.7.0.md](../release/RELEASE_NOTES_v0.7.0.md)；验收见第 18 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.7.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -731,3 +739,45 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.6.0：提交、tag `v0.6.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.6.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 验证后：强停应用/VPN、移除模拟 GPS 提供者、恢复系统时区 `Asia/Shanghai`/自动时区开、清空 TikTok 应用 locale；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK。
+
+## 18. 2027-01-02 v0.7.0：P1 系统语言/地区自动切换、一键恢复与重启恢复
+
+### 18.1 变更
+
+- `AppSettings` 新增 `syncSystemLocale: Boolean = false`（DataStore `sync_system_locale`，默认关闭以免静默改变整机语言）与 `previousSystemLocales: String = ""`（`previous_system_locales`，首次实际切换前由 helper 返回的完整 before 列表；恢复后清空）；`SettingsStore` 新增 `setSyncSystemLocale(enabled)`、`setPreviousSystemLocales(tags)`（空串时 `remove`）。
+- `RegionUiState` 新增 `syncSystemLocale`、`previousSystemLocales`；`RegionViewModel` 的设置收集改为 `RegionSettingsView(targetCountry, customTargetProfile, syncSystemLocale, previousSystemLocales)` 并 `distinctUntilChanged()`，修复 MainViewModel 只在启动时读一次设置导致开关/恢复按钮不即时刷新的问题。
+- `RegionViewModel`：新增 `setSyncSystemLocale(enabled)`（写入 DataStore 并提示整机影响/去留）；新增 `restoreSystemLocale()`（需服务运行且桥接就绪；调用 `SystemLocaleSync.apply(previous)`，成功后清空 `previousSystemLocales`，报告“已恢复原系统语言/地区 → zh-CN（自动切换开关保持不变）”；失败保留保存值）；`runTargetSync()` 在 `syncTimezone()` 之后调用 `syncSystemLocale(profile)`，开启时调用 helper，实际改变且尚无保存值时保存 `before`，报告“系统语言/地区 → en-US（原值 zh-CN；可用‘恢复原系统语言’还原）”；关闭时报告“未启用自动切换（当前 zh-CN…）”；异常被捕获为“系统语言/地区切换失败：…”，不中断后续步骤。`maybeRestoreMockGps()` 调用的完整 `runTargetSync()` 因而自动包含系统语言。
+- 新增 `region/SystemLocaleSync.kt`：从 `assets/system-locale.dex` 读取字节并 Base64 编码，特权 shell（`PrivilegedShell.run`）执行 `mkdir -p /data/local/tmp/dalvik-cache; printf '%s' '<b64>' | base64 -d > /data/local/tmp/vergepocket-system-locale.dex`，再 `ANDROID_DATA=/data/local/tmp app_process -Djava.class.path=<dex> /system/bin VergePocketLocale '<tags>'`，最后 `cat /data/local/tmp/vergepocket-locale.out`；严格校验 tags 字符集，结果必须 `after` 等于目标。新增纯 Kotlin `region/SystemLocaleResult.kt` 解析 `before=`/`after=`/`error=`/`cause=`。
+- 新增 `tools/system-locale/VergePocketLocale.java`（编译产物 `app/src/main/assets/system-locale.dex`）：反射 `ActivityManager.getService()` → `getConfiguration()` → `Configuration.setLocales(LocaleList.forLanguageTags(tags))` → `updatePersistentConfiguration(conf)`（等价 AOSP `LocaleManager.setSystemLocales` 的实现）；从 `getConfiguration()` 回读 before/after 写入 `/data/local/tmp/vergepocket-locale.out`；异常捕获后写 `error=`/`cause=` 链并正常退出。
+- `RegionScreen`：在“应用目标国家”按钮下新增“同时切换系统语言/地区”开关（`Switch`，`checked = region.syncSystemLocale`，`onCheckedChange = vm.setSyncSystemLocale`，`enabled = !syncingTarget`）与说明；当 `region.previousSystemLocales` 非空时显示“恢复原系统语言/地区（<tags>）”按钮；新增“系统语言/地区”当前/目标行；开启开关时自检加入该项（共 8 项），关闭时不计入（共 7 项）；同步/说明/手动提示文案更新。
+- 版本 versionCode 9→10、versionName 0.6.0→0.7.0；README、ACC 7.9/7.10/18、ROADMAP、TARGET_COUNTRY、`release/RELEASE_NOTES_v0.7.0.md`、`release/SHA256SUMS` 更新。
+
+### 18.2 自动化测试与构建
+
+- 单测 **14 套件 93 项，0 失败 / 0 错误 / 0 跳过**；新增 `SystemLocaleResultTest` 3 项：before/after 成功解析（含 `applied("en-US")` 与 `applied("ja-JP")` 区分）；error+cause 链解析；空/部分输出不 ok。
+- 最终 `:app:testDebugUnitTest :app:assembleRelease` **BUILD SUCCESSFUL**（首次 2 分 23 秒；修复设置即时刷新后增量 2 分 33 秒）。最终 APK **76,726,055 字节**、SHA-256 `bfdb997fb9d31500385b9b12df6c04d371accd7c53db4781a641b69a22fc1f40`；`apksigner` 证书不变；`aapt2` versionCode 10 / versionName 0.7.0。
+- APK 内 `assets/system-locale.dex` 2,704 字节（SHA-256 `d99e1a70a5f0cfdbed7dad08b76060af06c3f4359f35595905750035e93dac48`）与源码编译产物一致；`assets/geodata/country.mmdb` 7,671,268、`geoip.dat` 16,876,236、`geosite.dat` 4,410,457 字节未变（公开 MetaCubeX 数据）。
+
+### 18.3 真机验证（Xiaomi 13 Ultra / Android 16 / HyperOS 3.0）
+
+- **系统命令调研**：重启后系统语言实验：`cmd locale help` 在 Android 16 仅提供 `set-app-locales`/`get-app-locales`/`set-app-localeconfig`/`get-app-localeconfig`，无 `set-system-locales`（执行返回 `Unknown command`）；`settings put system system_locales en-US` 后 `cmd activity get-config` 仍为 `zh-rCN`，重启后 `system_locales` 又回到 `zh-CN`（被 `persist.sys.locale=zh-CN` 覆盖）；adb shell `setprop persist.sys.locale en-US` 报 `Failed to set property`（shell 无权限）。
+- **helper 方案验证**：shell UID 2000 具有 `android.permission.CHANGE_CONFIGURATION`（`dumpsys package com.android.shell` 确认）。直接 `app_process` 运行临时 dex 时遇到：不带 `ANDROID_DATA` 会 `Error changing dalvik-cache ownership : Permission denied`；`-Xint` 在 Android 16 报 `-Xusejit:true and -Xint cannot be specified together`；最终 `ANDROID_DATA=/data/local/tmp app_process -Djava.class.path=...`（无 `-Xint`）成功。最终 helper 实测 `before=zh-CN` → `after=en-US`，`settings get system system_locales=en-US`、`cmd activity get-config` 立即 `en-rUS`；再切回 `before=en-US` → `after=zh-CN`，配置 `zh-rCN`，无需重启。
+- **App 内验证**：安装 v0.7.0（versionCode 10）成功。设备重启后停在图案锁屏（提示“手机重启后，第一次需要输入密码”），`adb install` 曾报 `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`；用户解锁后安装成功。由于锁屏再次出现，为完成自动化 UI 操作临时 `locksettings set-disabled true`，收尾恢复 `false`（未清除图案/密码）。
+  - 初始开关默认关闭；打开后界面立即勾选、提示“已开启系统语言/地区自动切换…”。首版发现开关虽已写入 DataStore、提示已出现，但界面仍显示未勾选、恢复按钮不出现（`MainViewModel.settings` 启动后不再收集）；随后改为 `RegionViewModel` 持续收集并重建，最终版确认开关即时刷新、自检分母由 7 变 8。
+  - 点“应用目标国家”（目标 US，开关开启）：报告出现 **“系统语言/地区 → en-US（原值 zh-CN；可用‘恢复原系统语言’还原）”**；系统 `system_locales=en-US`、配置 `en-rUS`、时区 `America/New_York`、`auto_time_zone=0`、TikTok locale `[en-US]`；自检 `6 / 8`；卡片出现“恢复原系统语言/地区（zh-CN）”。
+  - 点恢复按钮：系统立即回 `zh-CN`（配置 `zh-rCN`），TikTok locale 仍 `[en-US]`，报告“已恢复原系统语言/地区 → zh-CN（自动切换开关保持不变）”，恢复按钮消失；之后再次打开开关（测试时曾关闭后再开启/最终收尾关闭）即时刷新正常。
+  - **模拟重启后自动恢复**：adb 移除 `gps`/`network` 测试提供者、时区设回 `Asia/Shanghai` + `auto_time_zone=1`、清空 TikTok locale、关闭开关后重新开启（保留已保存原值的行为另测），`am force-stop` 应用并重开、进解锁页（此时服务未运行）；点“启动特权服务（使用无线调试）”后出现报告 **“已自动恢复目标国家系统同步（目标 US · 美国）”**，逐项含 **“系统语言/地区 → en-US（原值 zh-CN；可用‘恢复原系统语言’还原）”**、时区、SIM、TikTok 语言/权限、定位总开关与 GPS。ADB 复核 `system_locales=en-US`、配置 `en-rUS`、时区 `America/New_York`、`auto_time_zone=0`、TikTok locale `[en-US]`；`dumpsys location` 含 `gps provider [mock]` 与 `network provider [mock]`；自检 `7 / 8`。
+  - 验证后收尾：点恢复按钮回到 `zh-CN` 并清空保存值，关闭开关（显示未勾选与提示），强停应用、移除 mock 提供者、时区恢复 `Asia/Shanghai`+`auto_time_zone=1`、清空 TikTok locale；`locksettings set-disabled false`、`svc power stayon false`、`screen_off_timeout` 设 60000；`/data/local/tmp` 下 helper 测试文件清理。
+
+### 18.4 未验证 / 已知限制
+
+- 系统语言切换在 Android 16 / HyperOS 3.0 真机验证；Android 13 以下或其它 OEM 的 `ActivityManager.updatePersistentConfiguration`、`app_process`、dalvik-cache 可写性未验证；失败时应用给出原因，可手动在系统设置改语言。helper 需要特权服务运行且 shell 可写 `/data/local/tmp`；不自动启动服务。
+- 切换把系统 LocaleList 替换为单一 `profile.locale`；原多语言列表的 `before` 会完整保存/回写，但“多语言列表顺序细节”未在本轮构造实测。
+- 关闭开关不会自动恢复系统语言；用户需点“恢复原系统语言/地区”或手动改回。若用户先关闭开关再重启自动恢复，其他信号仍按 mockGpsCountry 恢复，但系统语言保持关闭状态不动。
+- 中英日多语言 UI（当前界面仍为简体中文文案，切换系统语言后本应用界面仍是中文）、远程 provider 可达性/嵌套策略组、设备指纹实验、多 OEM 矩阵仍待做；既有 TikTok 附近推荐、实体相机二维码、自定义非内置值逐项系统同步边界仍保留。
+- 设置页诊断卡仍不展示系统语言自动切换开关/原值（只显示目标国家与 mock GPS 期望等 v0.6.0 字段）。
+
+### 18.5 收尾
+
+- 发布 v0.7.0：提交、tag `v0.7.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.7.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 收尾后：测试机恢复原语言/时区/TikTok locale 与锁屏（`locksettings set-disabled false`）、强停应用/VPN、移除模拟 GPS；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

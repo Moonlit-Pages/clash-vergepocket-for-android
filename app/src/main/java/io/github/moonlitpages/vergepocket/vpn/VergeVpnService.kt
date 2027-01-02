@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -26,6 +27,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.contentOrNull
+import java.net.InetSocketAddress
 
 class VpnStartException(message: String) : Exception(message)
 
@@ -44,10 +46,50 @@ class VergeVpnService : VpnService() {
             this@VergeVpnService.protect(fd)
         }
 
-        override fun resolverProcess(protocol: Int, source: String, target: String, uid: Int): String = ""
+        override fun resolverProcess(protocol: Int, source: String, target: String, uid: Int): String =
+            resolveProcess(protocol, source, target, uid)
     }
 
     private val container get() = (application as VergePocketApp).container
+
+    /**
+     * Lets the core attribute new TUN connections to Android UIDs/packages.
+     * Without this, getConnections reports uid=0 and no process for every
+     * connection, so a TUN connection with an empty host cannot be linked to
+     * TikTok. The callback runs on a Go worker thread; keep it best-effort.
+     */
+    private fun resolveProcess(protocol: Int, source: String, target: String, uid: Int): String {
+        val resolvedUid = if (uid >= 0) {
+            uid
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val src = parseSocketAddress(source)
+            val dst = parseSocketAddress(target)
+            if (src != null && dst != null) {
+                runCatching {
+                    getSystemService(ConnectivityManager::class.java)
+                        ?.getConnectionOwnerUid(protocol, src, dst)
+                        ?: -1
+                }.getOrDefault(-1)
+            } else -1
+        } else -1
+        if (resolvedUid < 0) return ""
+        val packages = runCatching { packageManager.getPackagesForUid(resolvedUid)?.toList().orEmpty() }
+            .getOrDefault(emptyList())
+        val known = packages.firstOrNull {
+            it in TIKTOK_PACKAGES || it.contains("tiktok", ignoreCase = true) || it.contains("trill", ignoreCase = true)
+        }
+        val pkg = known ?: packages.firstOrNull().orEmpty()
+        return "$resolvedUid\n$pkg"
+    }
+
+    private fun parseSocketAddress(value: String): InetSocketAddress? {
+        val index = value.lastIndexOf(':')
+        if (index <= 0) return null
+        val host = value.substring(0, index).removePrefix("[").removeSuffix("]")
+        val port = value.substring(index + 1).toIntOrNull() ?: return null
+        if (host.isBlank()) return null
+        return runCatching { InetSocketAddress(host, port) }.getOrNull()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -242,5 +284,10 @@ class VergeVpnService : VpnService() {
         const val ACTION_RELOAD = "io.github.moonlitpages.vergepocket.action.RELOAD_VPN"
         private const val CHANNEL_ID = "vpn_status"
         private const val NOTIFICATION_ID = 1001
+        private val TIKTOK_PACKAGES = setOf(
+            "com.ss.android.ugc.trill",
+            "com.zhiliaoapp.musically",
+            "com.zhiliaoapp.musically.go",
+        )
     }
 }

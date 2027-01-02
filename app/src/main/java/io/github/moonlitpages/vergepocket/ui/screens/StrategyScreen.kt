@@ -128,6 +128,15 @@ private fun StrategyGroupCard(
                 )
             }
         }
+        if (group.selected != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                group.selectedDelayMs?.let { "最近延迟：$it ms（内核记录）" }
+                    ?: if (running) "延迟：暂无内核测速记录（等待内核探测）" else "延迟：启动 VPN 后显示",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { member ->

@@ -8,6 +8,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -171,6 +172,24 @@ object MihomoEngine {
         )
     }
 
+    /** Tests one node through the core; returns null when the core reports no usable delay. */
+    suspend fun testDelay(
+        proxyName: String,
+        testUrl: String = "https://www.gstatic.com/generate_204",
+        timeoutMs: Long = 5_000L,
+    ): Int? = withContextIo {
+        if (!initialized || !Clash.isLoaded()) return@withContextIo null
+        val payload = buildJsonObject {
+            put("proxy-name", proxyName)
+            put("test-url", testUrl)
+            put("timeout", timeoutMs)
+        }.toString()
+        runCatching {
+            val data = action("testDelay", payload)
+            (data as? JsonPrimitive)?.contentOrNull?.toIntOrNull()?.takeIf { it > 0 }
+        }.getOrNull()
+    }
+
     /** Returns the core's view of proxies and groups, keyed by name. */
     fun queryProxies(): Map<String, JsonObject> {
         if (!initialized || !Clash.isLoaded()) return emptyMap()
@@ -185,6 +204,23 @@ object MihomoEngine {
             proxies.mapNotNull { (name, value) -> (value as? JsonObject)?.let { name to it } }.toMap()
         } catch (t: Throwable) {
             emptyMap()
+        }
+    }
+
+    /** Current connections as reported by the core (in-memory; no history is persisted). */
+    fun queryConnections(): List<JsonObject> {
+        if (!initialized || !Clash.isLoaded()) return emptyList()
+        return try {
+            val data = actionBlocking("getConnections", null)
+            val obj = when (data) {
+                is JsonPrimitive -> json.parseToJsonElement(data.content).jsonObject
+                is JsonObject -> data
+                else -> return emptyList()
+            }
+            val connections = obj["connections"] as? JsonArray ?: return emptyList()
+            connections.mapNotNull { it as? JsonObject }
+        } catch (t: Throwable) {
+            emptyList()
         }
     }
 

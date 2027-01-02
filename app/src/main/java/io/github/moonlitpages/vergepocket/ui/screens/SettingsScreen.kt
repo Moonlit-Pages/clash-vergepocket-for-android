@@ -22,6 +22,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,10 +45,15 @@ import io.github.moonlitpages.vergepocket.ui.ScreenHeader
 import io.github.moonlitpages.vergepocket.ui.SectionLabel
 import io.github.moonlitpages.vergepocket.ui.UiState
 import io.github.moonlitpages.vergepocket.ui.VergeCard
+import io.github.moonlitpages.vergepocket.vpn.VpnPhase
 
 @Composable
 fun SettingsScreen(vm: MainViewModel, state: UiState) {
     val settings = state.settings
+    val running = state.phase is VpnPhase.Running
+    LaunchedEffect(running) {
+        if (running) vm.refreshTiktokDiagnostics()
+    }
     val clipboard = LocalClipboardManager.current
     var baseUrl by remember(settings.apiBaseUrl) { mutableStateOf(settings.apiBaseUrl) }
     var model by remember(settings.apiModel) { mutableStateOf(settings.apiModel) }
@@ -268,6 +274,64 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "VPN 运行时会显示低优先级前台通知，以便系统保留连接并提供“停止”操作。若状态栏没有通知，请到系统设置允许本应用发送通知。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            val diag = state.tiktokDiagnostics
+            VergeCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel("TikTok 连接诊断（只读）")
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = { vm.refreshTiktokDiagnostics() },
+                        enabled = running && !diag.loading,
+                    ) { Text(if (diag.loading) "正在读取…" else "刷新") }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("目标策略组：${diag.targetGroup ?: "未找到"}", style = MaterialTheme.typography.bodySmall)
+                Text("当前节点：${diag.selectedNode ?: "未选择 / 未连接"}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "当前节点延迟：" + (diag.delayMs?.let { "$it ms（刚刚探测）" } ?: "探测失败 / 暂无"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(6.dp))
+                when {
+                    diag.error != null -> Text(
+                        "说明：${diag.error}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    !running -> Text(
+                        "启动 VPN 后可读取当前 TikTok 连接；只读本地内存快照，不保存历史。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    diag.connections.isEmpty() -> Text(
+                        "当前连接共 ${diag.totalConnections} 条，其中没有 TikTok 连接。先打开 TikTok 产生流量后再点“刷新”。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    else -> {
+                        diag.connections.forEach { connection ->
+                            Text(
+                                "• ${connection.host} · ${connection.network} · ${connection.rule} · ${connection.chains.joinToString(" / ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Text(
+                            "显示前 ${diag.connections.size} 条（当前共 ${diag.totalConnections} 条连接）。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "仅展示 TikTok 域名/规则/进程命中的当前连接；不保存历史、不显示订阅 URL/API Key、不读取其他应用连接详情。刷新时会经当前节点请求一次 https://www.gstatic.com/generate_204 测延迟（不携带配置或订阅信息）。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

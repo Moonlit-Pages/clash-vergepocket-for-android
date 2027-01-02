@@ -31,6 +31,7 @@ import io.github.moonlitpages.vergepocket.data.AppSettings
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
 import io.github.moonlitpages.vergepocket.engine.TrafficSample
 import io.github.moonlitpages.vergepocket.region.TikTokRules
+import io.github.moonlitpages.vergepocket.region.TikTokConnectionDiagnostics
 import io.github.moonlitpages.vergepocket.region.data.CountryExitPlanner
 import io.github.moonlitpages.vergepocket.region.data.ExitGroup
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
@@ -50,6 +51,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import okhttp3.OkHttpClient
@@ -1121,15 +1123,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val coreMembers = (coreGroup?.get("all") as? JsonArray)
                     ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
                 val selected = (coreGroup?.get("now") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                val selectedLeaf = resolveSelectedLeaf(core, selected)
                 GroupView(
                     name = name,
                     type = type,
                     members = coreMembers.ifEmpty { yamlMembers },
                     selected = selected,
                     selectable = type == "select",
+                    selectedDelayMs = proxyDelayMs(core, selectedLeaf),
                 )
             }.filter { it.name.isNotBlank() }
             _ui.update { it.copy(groups = views) }
+        }
+    }
+
+    private fun resolveSelectedLeaf(core: Map<String, JsonObject>, selected: String?): String? {
+        var current = selected?.takeIf { it.isNotBlank() } ?: return null
+        val seen = mutableSetOf<String>()
+        while (seen.add(current)) {
+            val node = core[current] ?: break
+            val next = (node["now"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: break
+            current = next
+        }
+        return current
+    }
+
+    private fun proxyDelayMs(core: Map<String, JsonObject>, name: String?): Int? {
+        if (name.isNullOrBlank()) return null
+        val history = core[name]?.get("history") as? JsonArray ?: return null
+        val last = history.lastOrNull() as? JsonObject ?: return null
+        return (last["delay"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()?.takeIf { it > 0 }
+    }
+
+    /** Read-only, on-demand snapshot of current TikTok connections and the selected node's last known delay. */
+    fun refreshTiktokDiagnostics() {
+        if (_ui.value.tiktokDiagnostics.loading) return
+        _ui.update { it.copy(tiktokDiagnostics = it.tiktokDiagnostics.copy(loading = true, error = null)) }
+        viewModelScope.launch {
+            val config = ConfigValidator.validateText(_ui.value.activeYaml).config
+            val targetGroup = config?.let { TikTokRules.targetGroup(it) }
+            if (VpnRuntime.phase.value !is VpnPhase.Running) {
+                _ui.update {
+                    it.copy(
+                        tiktokDiagnostics = TikTokDiagnosticsState(
+                            targetGroup = targetGroup,
+                            error = "VPN 未连接",
+                            refreshedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
+                return@launch
+            }
+            val core = withContext(Dispatchers.IO) { MihomoEngine.queryProxies() }
+            val raw = withContext(Dispatchers.IO) { MihomoEngine.queryConnections() }
+            val selected = resolveSelectedLeaf(core, targetGroup)
+            val delay = withContext(Dispatchers.IO) { if (selected != null) MihomoEngine.testDelay(selected) else null }
+                ?: proxyDelayMs(core, selected)
+            val tiktok = raw.mapNotNull { TikTokConnectionDiagnostics.parse(it) }
+                .filter { it.isTikTok }
+                .take(8)
+                .map { TikTokConnectionView(it.host, it.network, it.rule, it.chains) }
+            _ui.update {
+                it.copy(
+                    tiktokDiagnostics = TikTokDiagnosticsState(
+                        targetGroup = targetGroup,
+                        selectedNode = selected,
+                        delayMs = delay,
+                        connections = tiktok,
+                        totalConnections = raw.size,
+                        error = if (targetGroup == null) "当前配置没有 TikTok 目标策略组" else null,
+                        refreshedAt = System.currentTimeMillis(),
+                    ),
+                )
+            }
         }
     }
 

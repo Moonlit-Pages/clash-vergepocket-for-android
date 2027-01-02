@@ -14,6 +14,26 @@ data class GroupView(
     val members: List<String>,
     val selected: String?,
     val selectable: Boolean,
+    /** Last delay recorded by the core for the selected leaf, if any. */
+    val selectedDelayMs: Int? = null,
+)
+
+data class TikTokConnectionView(
+    val host: String,
+    val network: String,
+    val rule: String,
+    val chains: List<String>,
+)
+
+data class TikTokDiagnosticsState(
+    val loading: Boolean = false,
+    val error: String? = null,
+    val targetGroup: String? = null,
+    val selectedNode: String? = null,
+    val delayMs: Int? = null,
+    val connections: List<TikTokConnectionView> = emptyList(),
+    val totalConnections: Int = 0,
+    val refreshedAt: Long = 0L,
 )
 
 data class OpenedProfile(
@@ -44,6 +64,7 @@ data class UiState(
     val phase: VpnPhase = VpnPhase.Stopped,
     val traffic: TrafficSample = TrafficSample(),
     val groups: List<GroupView> = emptyList(),
+    val tiktokDiagnostics: TikTokDiagnosticsState = TikTokDiagnosticsState(),
     val opened: OpenedProfile? = null,
     val apiKeyStored: Boolean = false,
     val apiKeyAvailable: Boolean = false,

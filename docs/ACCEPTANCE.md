@@ -257,13 +257,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **15 套件 / 97 项**全部通过（新增 `ChatPromptEnhancerTest` 3 项、`OpenAiClientTest.completeTextOmitsJsonModeAndReturnsPlainContent` 1 项；更新 `AiProtocolTest`）；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 7 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.8.0.md](../release/RELEASE_NOTES_v0.8.0.md)；验收见第 19 节；漏洞/泄露审计见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.8.0>。
 
-### 7.12 v0.9.0（当前；IPv6 防旁路 + 可选 DNS 防泄露）
+### 7.12 v0.9.0（版本历史；IPv6 防旁路 + 可选 DNS 防泄露）
 
 - Release APK：`clash-vergepocket-for-android-0.9.0-release.apk`；大小 **76,735,239 字节**（约 73.2 MiB）；versionCode **12**、versionName **0.9.0**。
 - Release SHA-256：`8218f4a070a3dcb182dbbf7e52958a40bb81e3e73bac9a6084d35a9aa8f352b7`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 12 / versionName 0.9.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 **15 套件 / 98 项**全部通过（`ConfigEditingTest` 新增 DNS 防泄露测试并扩展 IPv6 REJECT 断言）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 1 分 42 秒；最终增量 1 分 23 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.9.0.md](../release/RELEASE_NOTES_v0.9.0.md)；验收见第 20 节；审计更新见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.9.0>。
+
+### 7.13 v0.10.0（当前；P2 TikTok 连接诊断与当前节点延迟）
+
+- Release APK：`clash-vergepocket-for-android-0.10.0-release.apk`；大小 **76,747,763 字节**（约 73.2 MiB）；versionCode **13**、versionName **0.10.0**。
+- Release SHA-256：`da3ea81ae1e117caaafbca51e31e9bc27b5543a9e432a33f969b2d70f4dc8779`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 13 / versionName 0.10.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 **16 套件 / 101 项**全部通过（新增 `TikTokConnectionDiagnosticsTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 1 分 32 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.10.0.md](../release/RELEASE_NOTES_v0.10.0.md)；验收见第 21 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.10.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -887,3 +895,42 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.9.0：提交、tag `v0.9.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.9.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 收尾：测试机恢复锁屏/输入法/系统状态、强停应用并停止 VPN；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 21. 2027-01-02 v0.10.0：P2 TikTok 连接诊断与当前节点延迟
+
+### 21.1 变更
+
+- `engine/MihomoEngine.kt`：新增 `queryConnections(): List<JsonObject>`，调用核心 `getConnections` action（处理 `data` 为 JSON 字符串或对象，读取 `connections` 数组，失败/内核未运行返回空）；新增 `suspend fun testDelay(proxyName, testUrl="https://www.gstatic.com/generate_204", timeoutMs=5000): Int?`，调用 `testDelay` action（payload `proxy-name`/`test-url`/`timeout`），核心返回正整数延迟才采用。
+- `vpn/VergeVpnService.kt`：`TunInterface.resolverProcess(protocol, source, target, uid)` 从返回空改为 `resolveProcess(...)`。Android 10+（API 29）通过 `ConnectivityManager.getConnectionOwnerUid(protocol, parsedSource, parsedTarget)` 查 UID；`PackageManager.getPackagesForUid(uid)` 解析包名（优先已知 TikTok 包，否则首个包名）；返回 `"uid\n包名"` 给 libmihomo 的 process resolver（Go 侧据此设置 metadata.uid 与进程名）；失败/UID<0 返回空，不阻断连接。旧系统使用核心传入的 UID。`parseSocketAddress` 处理 `host:port`/`[v6]:port`。
+- `region/TikTokConnectionDiagnostics.kt`：新增纯解析器 `TikTokConnectionInfo(host, network, rule, chains, process, uid)` 与 `TikTokConnectionDiagnostics.parse/isTikTokHost/isTikTokProcess`。host 取 `metadata.host` → `sniffHost` → `process/processPath` → `destinationIP`；rule 由 `rule` + `rulePayload`（括号）拼成，缺失显示“未知”；chains 取字符串数组；按 TikTok 域名后缀、规则含 tiktok、或进程含 tiktok/trill/musically 识别 TikTok。
+- `ui/UiState.kt`：`GroupView` 新增 `selectedDelayMs: Int? = null`；新增 `TikTokConnectionView(host, network, rule, chains)` 与 `TikTokDiagnosticsState(loading, error, targetGroup, selectedNode, delayMs, connections, totalConnections, refreshedAt)`；`UiState` 新增 `tiktokDiagnostics`。
+- `ui/MainViewModel.kt`：`refreshGroups()` 用 `resolveSelectedLeaf` 沿嵌套组 `now` 解析叶子，用 `proxyDelayMs` 从核心 `history` 读取最近延迟；新增 `refreshTiktokDiagnostics()`：若 VPN 未连接记录错误；连接时读取 `queryProxies` + `queryConnections`，解析目标策略组（`TikTokRules.targetGroup`）→ 叶子 → 调用 `testDelay(leaf)`（失败回退 history），解析当前 TikTok 连接并最多展示 8 条，记录当前连接总数与刷新时间。保持原 `selected` 字段与所有已有逻辑。
+- `ui/screens/SettingsScreen.kt`：新增“TikTok 连接诊断（只读）”卡片（位于网络隐私与后台/诊断卡之间）；显示目标策略组、当前节点、`当前节点延迟：N ms（刚刚探测）/探测失败 / 暂无`、当前连接总数与最多 8 条 TikTok 连接的 host · network · rule · chains；`LaunchedEffect(running)` 进入且 VPN 运行时自动刷新，另有“刷新”按钮（VPN 运行时可用）；注明只读、内存快照、刷新时经当前节点请求一次 gstatic generate_204、不显示订阅 URL/API Key/其他应用连接详情。
+- `ui/screens/StrategyScreen.kt`：已选出口下方显示 `最近延迟：N ms（内核记录）` 或 `延迟：暂无内核测速记录（等待内核探测）`（`GroupView.selectedDelayMs`，来自核心 history；不额外发请求）。
+- 版本 versionCode 12→13、versionName 0.9.0→0.10.0；README、ACC 7.12/7.13/21、ROADMAP、`release/RELEASE_NOTES_v0.10.0.md`、`release/SHA256SUMS` 更新。
+
+### 21.2 自动化测试与构建
+
+- 单测 **16 套件 101 项，0 失败/错误/跳过**；新增 `TikTokConnectionDiagnosticsTest` 3 项：TikTok 域名/规则/链路解析（含 `DomainSuffix (tiktok.com)`、chains 顺序）；非 TikTok 连接过滤与 `sniffHost` 回退、空 metadata 返回 null；进程/UID 识别（host 为空、process=com.ss.android.ugc.trill、uid=10281 时 isTikTok=true，host 回退进程名）。既有 98 项（含 v0.9.0 ConfigEditingTest 的 DNS 防泄露/IPv6 断言、v0.8.0 Prompt 测试）保持通过。
+- 构建过程：首次仅 `:app:testDebugUnitTest` 遇到 `JsonObject` 导入缺失与 `listOf` 可空类型编译错误，修复后 47 秒通过；`:app:assembleRelease` 首次 2 分、带进程解析/testDelay 调试构建 1 分 50 秒、移除调试日志并改延迟文案后的最终增量构建 1 分 32 秒成功。
+- 最终 APK **76,747,763 字节**、SHA-256 `da3ea81ae1e117caaafbca51e31e9bc27b5543a9e432a33f969b2d70f4dc8779`；`apksigner` 证书不变；`aapt2` versionCode 13 / versionName 0.10.0；无新增依赖/权限。
+
+### 21.3 真机验证（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 安装 versionCode 13 成功（调试包与最终包均安装）。启动 VPN 后进入设置页，“TikTok 连接诊断（只读）”卡片自动刷新；最终包显示 `目标策略组：Proxy`、`当前节点：🇺🇸美国01- Netflix丨OpenAI`、`当前节点延迟：1062 ms（刚刚探测）`、`显示前 8 条（当前共 25 条连接）`；TikTok 列表展示 8 条：`com.ss.android.ugc.trill · udp/tcp · Match · 🇺🇸美国01- Netflix丨OpenAI / Proxy / Others`（调试包另一次刷新显示 652 ms、当前共 28 条连接）。
+- **根因与修复验证**：初始调试日志显示所有连接 `metadata.uid=0, process="", host=""`（当时 56 条连接中无 TikTok）；实现 `resolveProcess` 后调试日志出现 `metadata.uid=10281, process=com.ss.android.ugc.trill, host="", destinationIP=142.251.150.120/146.75.114.73, network=tcp/udp`，诊断卡据此显示 TikTok 连接。最终包移除调试日志；`host` 仍可为空（由包名回退显示），规则为 `Match`、链路含 `Proxy` 与 `Others`；说明当前配置的 TikTok 流量走 `MATCH,Others` 兜底而非 TikTok 专用规则，诊断如实呈现。
+- 诊断卡在 VPN 运行且进入设置页时自动刷新，手动“刷新”按钮可用；刷新会经当前节点请求 gstatic 测延迟；关闭 VPN 后卡片逻辑显示未连接/刷新按钮禁用（代码路径）。
+- 测试后：停止代理（首页“停止代理”）、强停应用；`tun0` 计数 0、`:7890` 监听 0、app pid 空、mock providers 0；恢复 `locksettings set-disabled false`、Sogou 输入法、系统语言 zh-CN、时区 Asia/Shanghai+自动时区 1、TikTok locale []；仓库 clean。测试中临时调试日志已移除。
+
+### 21.4 未验证 / 限制
+
+- 未独立真机验证策略页“最近延迟”（`getProxies` 的 history 解析）——本轮只验证设置页诊断卡的 `testDelay` 当前节点延迟；`selectedDelayMs` 在核心 `history` 无记录时显示“暂无内核测速记录”。
+- `getConnections` 只显示当前活跃连接快照（最多 8 条 TikTok 连接），不保存历史/不自动轮询；`host` 为空时显示进程包名而非域名；进程解析依赖 Android 10+ `getConnectionOwnerUid` 与包可见性；共享 UID/多包名只取一个已知/首个包。
+- `testDelay` 仅测试当前选中节点（叶子），失败/不可测时回退 history/“探测失败 / 暂无”；延迟依赖 gstatic generate_204 可达性与当时网络，并非 TikTok 实际连接延迟或丢包。设置页自动刷新与手动刷新都会经当前节点发一次 gstatic HTTPS 请求。
+- 当前配置实际 TikTok 命中 `Match`（链路经 `Others`）而不是 Proxy 目标组；未自动改配置，用户可在配置/对话中补充或调整 TikTok 规则（p1-provider 仍待做远程 provider/嵌套策略组说明与手动选节点入口）。
+- 既有无验证项（DNS 抓包/纯 IPv6/其他 OEM 与 Android 版本、TikTok “附近”、实体相机二维码、系统语言低版本、中英日 UI、可选指纹等）不变；目标国家出口健康守护仍未实现。
+
+### 21.5 收尾
+
+- 发布 v0.10.0：提交、tag `v0.10.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.10.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 收尾：测试机恢复锁屏/输入法/系统状态，停止 VPN、强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

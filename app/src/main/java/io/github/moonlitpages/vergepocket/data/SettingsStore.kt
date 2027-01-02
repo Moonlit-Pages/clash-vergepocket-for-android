@@ -38,6 +38,12 @@ data class AppSettings(
     val tiktokExitGroup: String = "",
     /** In-app UI language: "system", "zh", "en" or "ja". */
     val uiLanguage: String = "system",
+    /** Selected major city id within targetCountry; blank means the country's default city. */
+    val targetCityId: String = "",
+    /** JP/US TikTok target-group health guard (same-country nodes first, else reject TikTok only). */
+    val exitHealthGuardEnabled: Boolean = true,
+    /** Enhance non-English chat prompts to English before sending (default on). */
+    val enhancePromptBeforeSend: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -59,6 +65,9 @@ class SettingsStore(context: Context) {
             dnsLeakGuard = prefs[DNS_LEAK_GUARD] ?: false,
             tiktokExitGroup = prefs[TIKTOK_EXIT_GROUP] ?: "",
             uiLanguage = prefs[UI_LANGUAGE] ?: "system",
+            targetCityId = prefs[TARGET_CITY] ?: "",
+            exitHealthGuardEnabled = prefs[EXIT_HEALTH_GUARD] ?: true,
+            enhancePromptBeforeSend = prefs[ENHANCE_PROMPT] ?: true,
         )
     }
 
@@ -119,6 +128,18 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[UI_LANGUAGE] = language.trim().lowercase() }
     }
 
+    suspend fun setTargetCity(cityId: String) {
+        appContext.dataStore.edit { it[TARGET_CITY] = cityId.trim() }
+    }
+
+    suspend fun setExitHealthGuard(enabled: Boolean) {
+        appContext.dataStore.edit { it[EXIT_HEALTH_GUARD] = enabled }
+    }
+
+    suspend fun setEnhancePromptBeforeSend(enabled: Boolean) {
+        appContext.dataStore.edit { it[ENHANCE_PROMPT] = enabled }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -134,5 +155,8 @@ class SettingsStore(context: Context) {
         private val DNS_LEAK_GUARD = booleanPreferencesKey("dns_leak_guard")
         private val TIKTOK_EXIT_GROUP = stringPreferencesKey("tiktok_exit_group")
         private val UI_LANGUAGE = stringPreferencesKey("ui_language")
+        private val TARGET_CITY = stringPreferencesKey("target_city")
+        private val EXIT_HEALTH_GUARD = booleanPreferencesKey("exit_health_guard")
+        private val ENHANCE_PROMPT = booleanPreferencesKey("enhance_prompt_before_send")
     }
 }

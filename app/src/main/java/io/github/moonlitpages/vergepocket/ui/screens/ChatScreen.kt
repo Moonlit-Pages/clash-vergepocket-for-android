@@ -48,6 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -190,7 +193,11 @@ fun ChatScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     val trimmedDraft = draft.trim()
-                    val needsEnhance = ChatPromptEnhancer.needsEnglish(trimmedDraft) && lastEnhanced != trimmedDraft
+                    val enhanceEnabled = state.settings.enhancePromptBeforeSend
+                    val enhanceError = opened.enhanceError
+                    val needsEnhance = enhanceEnabled &&
+                        ChatPromptEnhancer.needsEnglish(trimmedDraft) &&
+                        lastEnhanced != trimmedDraft
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Bottom,
@@ -200,6 +207,7 @@ fun ChatScreen(
                             onValueChange = {
                                 draft = it
                                 lastEnhanced = null
+                                if (opened.enhanceError != null) vm.clearEnhanceError()
                             },
                             modifier = Modifier.weight(1f),
                             enabled = !opened.chatBusy && !opened.chatEnhancing,
@@ -212,7 +220,7 @@ fun ChatScreen(
                             onClick = {
                                 val text = draft.trim()
                                 if (text.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing) {
-                                    if (ChatPromptEnhancer.needsEnglish(text) && lastEnhanced != text) {
+                                    if (enhanceEnabled && ChatPromptEnhancer.needsEnglish(text) && lastEnhanced != text) {
                                         vm.enhanceChatPrompt(text)
                                     } else {
                                         draft = ""
@@ -234,12 +242,50 @@ fun ChatScreen(
                         }
                     }
                     when {
-                        opened.chatEnhancing -> Text(
-                            "正在增强并翻译为英文…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                        opened.chatEnhancing -> Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "正在增强并翻译为英文…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f).padding(top = 4.dp),
+                            )
+                            TextButton(onClick = { vm.cancelChatEnhance() }) { Text("取消") }
+                        }
+                        enhanceEnabled && needsEnhance && enhanceError != null -> Column(
+                            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                        ) {
+                            Text(
+                                enhanceError,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = {
+                                        val text = draft.trim()
+                                        if (text.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing) {
+                                            vm.enhanceChatPrompt(text)
+                                        }
+                                    },
+                                ) { Text("重试增强") }
+                                TextButton(
+                                    onClick = {
+                                        val text = draft.trim()
+                                        if (text.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing) {
+                                            draft = ""
+                                            lastEnhanced = null
+                                            vm.sendChat(text)
+                                        }
+                                    },
+                                ) { Text("直接发送原文") }
+                            }
+                        }
                         needsEnhance && !opened.chatBusy -> Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -262,6 +308,12 @@ fun ChatScreen(
                                 enabled = draft.isNotBlank() && !opened.chatBusy && !opened.chatEnhancing,
                             ) { Text("直接发送原文") }
                         }
+                        !enhanceEnabled -> Text(
+                            "提示词增强已关闭：非英语输入将直接发送（可在设置中开启）。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                         else -> Text(
                             "非英语输入会先在模型服务中增强并转为英文；结果只填入输入框，确认后再次点发送才会进入对话。",
                             style = MaterialTheme.typography.bodySmall,

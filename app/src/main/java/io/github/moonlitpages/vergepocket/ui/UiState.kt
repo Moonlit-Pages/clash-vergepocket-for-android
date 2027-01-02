@@ -7,6 +7,7 @@ import io.github.moonlitpages.vergepocket.core.ValidationReport
 import io.github.moonlitpages.vergepocket.data.AppSettings
 import io.github.moonlitpages.vergepocket.engine.TrafficSample
 import io.github.moonlitpages.vergepocket.vpn.VpnPhase
+import io.github.moonlitpages.vergepocket.vpn.ExitGuardStatus
 
 data class GroupView(
     val name: String,
@@ -62,6 +63,8 @@ data class OpenedProfile(
     val chatEnhancing: Boolean = false,
     /** Enhanced English prompt waiting to be placed in the composer for user review. */
     val enhancedPrompt: String? = null,
+    /** Last enhancement failure shown inline on the chat composer (retry or send original). */
+    val enhanceError: String? = null,
 )
 
 data class ExitProbeState(
@@ -78,6 +81,7 @@ data class UiState(
     val activeReport: ValidationReport? = null,
     val settings: AppSettings = AppSettings(),
     val phase: VpnPhase = VpnPhase.Stopped,
+    val exitGuard: ExitGuardStatus = ExitGuardStatus(),
     val traffic: TrafficSample = TrafficSample(),
     val groups: List<GroupView> = emptyList(),
     val tiktokDiagnostics: TikTokDiagnosticsState = TikTokDiagnosticsState(),

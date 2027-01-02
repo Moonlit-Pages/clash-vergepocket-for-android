@@ -297,13 +297,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **18 套件 / 109 项**全部通过（新增 `UiTranslatorTest` 5 项）；`:app:testDebugUnitTest :app:assembleRelease` 最终成功（2 分 50 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.13.0.md](../release/RELEASE_NOTES_v0.13.0.md)；验收见第 24 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.13.0>。
 
-### 7.17 v0.14.0（当前；P2 OEM 兼容矩阵、设置页自检与一致性评估抽取）
+### 7.17 v0.14.0（版本历史；P2 OEM 兼容矩阵、设置页自检与一致性评估抽取）
 
 - Release APK：`clash-vergepocket-for-android-0.14.0-release.apk`；大小 **76,881,455 字节**（约 73.3 MiB）；versionCode **17**、versionName **0.14.0**。
 - Release SHA-256：`6026b4ae4f1ce8bb509da1c909dc81b89fd6786676bea260ead72413f6c0e5ed`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 17 / versionName 0.14.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
 - 单测 **20 套件 / 115 项**全部通过（新增 `OemCompatibilityTest` 3 项、`RegionConsistencyTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 32 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.14.0.md](../release/RELEASE_NOTES_v0.14.0.md)；兼容矩阵：[OEM_COMPATIBILITY.md](OEM_COMPATIBILITY.md)；验收见第 25 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.14.0>。
+
+### 7.18 v0.15.0（当前；城市选择、JP/US 出口守护、对话增强与隐私验证）
+
+- Release APK：`clash-vergepocket-for-android-0.15.0-release.apk`；大小 **76,909,871 字节**（约 73.3 MiB）；versionCode **18**、versionName **0.15.0**。
+- Release SHA-256：`d18d19eb86951ba85f41764c24a5e307522cd9b81df74ce00681418ff2ac8996`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 18 / versionName 0.15.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
+- 单测 **23 套件 / 128 项**全部通过（新增 `TargetCitiesTest` 4、`ExitHealthGuardTest` 5、`RuntimeTikTokRejectTest` 2；`OpenAiClientTest`/`UiTranslatorTest` 各增强）；最终构建 2 分 08 秒。
+- 发布说明：[release/RELEASE_NOTES_v0.15.0.md](../release/RELEASE_NOTES_v0.15.0.md)；出口守护：[EXIT_HEALTH_GUARD.md](EXIT_HEALTH_GUARD.md)；隐私决策：[NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md) 第 7 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.15.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -1151,3 +1159,70 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.14.0：提交、tag `v0.14.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.14.0.md`）；CI 与 release workflow 需核对。
 - 收尾：测试机恢复锁屏/输入法/系统状态、停止 VPN/强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 26. 2027-01-02 v0.15.0：城市选择、日本/美国出口健康守护、对话增强与隐私验证
+
+### 26.1 用户所列 P1/P2 遗留核对
+
+| 项目 | v0.15.0 后状态 | 证据/边界 |
+|---|---|---|
+| 对话增强失败/超时/“直接发送原文”故障注入 | **已实现并补强** | v0.8.0 起非英语增强失败可“直接发送原文”；v0.15.0 增加 HTTP 503/空结果故障注入测试（`OpenAiClientTest` 新增 1 项）、内联错误 + 重试/直接发送 + `liveRegion`。超时共用同一失败路径，未单独注入超时；真实模型取消/重试未在真机逐项触发。 |
+| 增强取消/重试 | **已实现** | `MainViewModel.cancelChatEnhance` 取消协程；失败内联显示“重试增强/直接发送原文”；聊天增强中显示“取消”按钮（真机未用真实模型触发）。 |
+| 可选关闭 & 文案无障碍 | **已实现（基本）** | `enhancePromptBeforeSend`（DataStore `enhance_prompt_before_send`，默认开）设置页开关；可见文案/按钮，增强进度与错误 `liveRegion = Polite`；未做 TalkBack 全量审计。 |
+| 远程 rule/proxy provider 可达性与嵌套策略组 | **已实现（有边界）** | v0.11.0 设置页 Provider 状态/刷新与嵌套组“（组）”说明；当前配置无外部 provider/嵌套组，真实远程刷新未真机验证。 |
+| TikTok 缓存清理引导 | **v0.15.0 已实现** | 解锁页“TikTok 缓存清理引导”三步弹窗（只清缓存、不清数据、打开应用详情）；最终包真机弹窗显示 3 步、包名和按钮。 |
+| 诊断卡 TikTok 命中规则/当前节点延迟 | **已实现** | v0.10.0 TikTok 连接诊断（规则/链路/进程）与当前节点延迟；已真机验证。 |
+| 可选设备指纹实验（默认不伪造） | **按既有口径实现** | v0.12.0 只读设备指纹快照 + 可选语言/地区/时区对齐；未伪造 Build.MODEL/FINGERPRINT。 |
+| 多 OEM 矩阵 | **已实现文档+应用内自检** | v0.14.0 矩阵/`OemCompatibility`/设置页卡；真机仅 Xiaomi，其他 OEM 未实测。 |
+| RegionViewModel 拆分与 Compose/Robolectric 测试 | **部分完成** | v0.14.0 抽出 `RegionConsistencyEvaluator` 纯逻辑并单测；`RegionViewModel` 仍依赖 Android，完整依赖注入/拆分与 Compose/Robolectric UI 测试未完成（保留后续）。 |
+
+### 26.2 变更
+
+- `region/data/TargetCities.kt`（新增）：`TargetCity` 与策展城市表（US 10、JP 5、GB/CA/AU/DE/FR 各 5、IT/ES/KR/TW 各 4、CN 5）；`forProfile(profile, allowPresets, includeOwnCity)`、`selected`、`apply`。自定义档案保留自身城市（`OWN-<code>`）并可在同国家码下选择主要城市；仅改参考坐标/时区，其他档案字段不变。
+- `data/SettingsStore.kt`：新增 `targetCityId`（`target_city`）、`exitHealthGuardEnabled`（`exit_health_guard`，默认 true）、`enhancePromptBeforeSend`（`enhance_prompt_before_send`，默认 true）及 setter。
+- `region/RegionViewModel.kt`：`RegionUiState.targetCityId`、`RegionSettingsView.targetCityId`；settings 流对目标档案应用城市、mock GPS 恢复应用城市；`setTargetCity(cityId)`；切换国家/保存自定义档案清空 `targetCityId`；自定义档案城市逻辑按上。
+- `ui/screens/RegionScreen.kt`：目标卡新增“参考城市（定位 / 时区）”下拉（含自定义档案）；缓存引导弹窗三步 + 包名 + 打开应用信息/关闭；一致性评估继续使用 `RegionConsistencyEvaluator`。
+- `region/data/TargetCountryProfiles.kt`：`CountryExitPlanner.plans(...)` 返回根组与嵌套 select 子组的全部同国候选切换计划；原有 `plan` 委托首个。
+- `region/data/ExitHealthGuard.kt`（新增）：纯 `ExitGuardDecision`/`resolveLeaf`/`candidateLeaves`/`decide`；阈值 1500 ms、最多 5 候选；当前同国健康保持、否则最低延迟同国、否则 REJECT TikTok。
+- `core/ClashConfig.kt`：`RuntimeConfigBuilder.forVpn(..., rejectTikTokDomains: List<String> = emptyList())`；为真时在最前插入各 `DOMAIN-SUFFIX,<domain>,REJECT`，再是 IPv6 REJECT，原始配置不变。
+- `vpn/VpnRuntime.kt`：`ExitGuardStatus` 流与 `@Volatile exitGuardRejectTikTok`。`vpn/VergeVpnService.kt`：VPN 运行后启动 30 秒守护协程；查询 proxies、最多 5 个 `testDelay`（3 秒）、`changeProxy`、必要时热重载；`reloadProxy` 增加 pending 队列；目标码解析支持自定义档案（按档案两位国家码）并用内置 JP/US profile 匹配节点；状态写 `VpnRuntime.exitGuardStatus`；start/stop 清理状态；通知/channel 逻辑不变。
+- `ui/MainViewModel.kt`/`UiState.kt`：收集 `exitGuardStatus`；`setExitHealthGuardEnabled`（关闭时清 flag 并 reloadIfRunning）；`enhanceChatPrompt` 保存 job、内联 `enhanceError`、`cancelChatEnhance`、`clearEnhanceError`、`setEnhancePromptBeforeSend`。`OpenedProfile.enhanceError`。
+- `ui/screens/ChatScreen.kt`：设置开关驱动 `needsEnhance`；增强中“取消”；内联错误 + “重试增强/直接发送原文”；失败输入 `liveRegion`；关闭增强提示文案。
+- `ui/screens/SettingsScreen.kt`：API 卡新增“非英语输入先增强为英文”开关；网络隐私卡后新增“目标出口健康守护（日本 / 美国）”开关与实时状态。
+- `ui/i18n/UiTranslations.kt`：补城市名与守护/增强/缓存引导文案；每语言 1213 条（源模板 1200 条 + 旧键）；关键文案人工校对，其余机器初稿。
+- `docs/OEM_COMPATIBILITY.md` 保持；新增 `docs/EXIT_HEALTH_GUARD.md`；`docs/NETWORK_LEAK_AUDIT.md` 追加第 7 节（DNS 默认策略决策）；README/ACC/ROADMAP/SHA256SUMS/`RELEASE_NOTES_v0.15.0.md` 更新。
+
+### 26.3 自动化测试与构建
+
+- 单测 **23 套件 128 项，0 失败/错误/跳过**。新增/增强：
+  - `TargetCitiesTest` 4 项：US 10 城市含 NY/LA；仅参考时区/坐标变化；未知国家/城市回退；自定义 US 档案保留自身城市并可切换 LA。
+  - `ExitHealthGuardTest` 5 项：候选计划/嵌套组；健康同国保持；不健康或第三国切换最低延迟；无健康节点（JP/US）只 REJECT；嵌套/环解析。
+  - `RuntimeTikTokRejectTest` 2 项：REJECT 只进运行时副本且原配置不变；不激活不加规则。
+  - `OpenAiClientTest` 新增 1 项：HTTP 503/空内容触发增强失败路径；`UiTranslatorTest` 新增 1 项：缓存引导多行翻译。
+- 最终 `:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 08 秒）；APK **76,909,871 字节**，SHA-256 `d18d19eb86951ba85f41764c24a5e307522cd9b81df74ce00681418ff2ac8996`；versionCode 18 / 0.15.0；`apksigner` 证书不变；无新增权限/依赖；GeoData 大小仍为 country.mmdb 7,671,268 / geoip.dat 16,876,236 / geosite.dat 4,410,457 字节，system-locale.dex 2,704 字节。
+- 发布前敏感信息扫描无命中。
+
+### 26.4 真机验证（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 安装 versionCode 18 成功。解锁页（自定义 US 档案，城市 New York → Los Angeles）显示 `America/Los_Angeles` 与 `34.0522, -118.2437`；恢复城市回 New York。未重新点“应用目标国家”做系统时区/GPS 写入复测。
+- 设置页显示“非英语输入先增强为英文”开关与长说明；显示“DNS 防泄露（实验）”卡；显示“目标出口健康守护（日本 / 美国）”开关与状态。
+- 出口守护：自定义 US 档案、规则模式、VPN 运行时，设置页状态显示 `守护中 · 当前出口 🇺🇸美国01- Netflix丨OpenAI · 772 ms`。无健康同国节点的 REJECT 分支本轮未在真机强制触发（由 `ExitHealthGuardTest` 与 `RuntimeTikTokRejectTest` 覆盖）。
+- 缓存清理引导：最终包弹窗完整显示 3 条步骤、`当前包：com.ss.android.ugc.trill…`、`关闭`、`打开应用信息`（真机中间构建曾只显示末尾；通过拆分短步骤后最终包显示完整）。
+- 网络隐私（v0.15.0 构建运行时代码）：VPN 运行时 `ip -6 route get 2001:4860:4860::8888` → `tun0`；IPv4 gstatic 204；example.com 域名 200；IPv6 curl 失败/TLS connect error（与 REJECT 一致）。测试后停止 VPN/强停应用，tun0/7890/app pid=0。
+- 收尾：恢复锁屏、Sogou、系统语言中文 `zh-Hans-CN`、时区 Asia/Shanghai、自动时区开、TikTok 应用语言清空、mock GPS 0、界面语言跟随系统；仓库 clean。系统语言由外部测试设为 en-US 后恢复为 zh-Hans-CN（`cmd locale set-device-locale`），与旧记录 zh-CN 的 BCP-47 表示不同，仍为中文。
+
+### 26.5 DNS 默认策略决策
+
+- **`dnsLeakGuard` 保持默认关闭（opt-in）**。理由：无 root/tcpdump 证据；开启会覆盖显式 DNS 并依赖目标组/1.1.1.1 可达；`default-nameserver` 引导仍直连；纯 IPv6/其他 OEM 未验证。详见 `NETWORK_LEAK_AUDIT.md` 第 7 节。要求在抓包、纯 IPv6、其他 OEM 回归后再评估默认开启。
+
+### 26.6 未验证 / 限制
+
+- 真机只 Xiaomi 13 Ultra/Android 17；其他 OEM、纯 IPv6 网络、真实 tcpdump 抓包未完成。
+- 城市切换未在真机再次执行整机时区/GPS 写入；出口守护 REJECT 分支未真实机触发；增强取消/重试/超时未用真实模型逐项测试；DNS 防泄露开启后的 DoH 实际出口仍未抓包。
+- 出口守护范围限 JP/US、规则模式，健康标准为 generate_204 ≤1500 ms，候选最多 5，REJECT 仅域名规则；守护循环依赖 App 进程；自定义档案节点匹配在守护中改用内置 JP/US 档案。
+- `RegionViewModel` 完整拆分/依赖注入、Compose/Robolectric UI 测试仍未完成；多 OEM 真机、TikTok “附近”、实体相机二维码、Android 13 以下系统语言、可选定时刷新/到期提醒仍待后续。
+
+### 26.7 收尾
+
+- 发布 v0.15.0：提交、tag、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.15.0.md`）；CI 与 release workflow 需核对。
+- 收尾：清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 与 `dist/` APK；仓库 clean。

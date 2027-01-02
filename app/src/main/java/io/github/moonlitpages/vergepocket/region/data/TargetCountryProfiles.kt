@@ -208,15 +208,23 @@ object CountryExitPlanner {
         targetGroupName: String,
         groups: Map<String, ExitGroup>,
         profile: TargetCountryProfile,
-    ): ExitPlan? {
-        val root = groups[targetGroupName] ?: return null
-        if (root.type != SELECTOR_TYPE) return null
+    ): ExitPlan? = plans(targetGroupName, groups, profile).firstOrNull()
+
+    /** All same-country selectable leaf plans in stable preference order. */
+    fun plans(
+        targetGroupName: String,
+        groups: Map<String, ExitGroup>,
+        profile: TargetCountryProfile,
+    ): List<ExitPlan> {
+        val root = groups[targetGroupName] ?: return emptyList()
+        if (root.type != SELECTOR_TYPE) return emptyList()
         fun isGroup(name: String): Boolean = groups[name]?.members?.isNotEmpty() == true
         fun matchingLeaves(group: ExitGroup): List<String> =
             group.members.filter { !isGroup(it) && CountryNodeMatcher.matches(it, profile) }
 
-        matchingLeaves(root).firstOrNull()?.let { leaf ->
-            return ExitPlan(listOf(ExitSwitch(root.name, leaf)), leaf)
+        val result = mutableListOf<ExitPlan>()
+        matchingLeaves(root).forEach { leaf ->
+            result += ExitPlan(listOf(ExitSwitch(root.name, leaf)), leaf)
         }
 
         val subGroups = buildList {
@@ -226,15 +234,16 @@ object CountryExitPlanner {
         for (subName in subGroups) {
             val sub = groups[subName] ?: continue
             if (sub.type != SELECTOR_TYPE) continue
-            val leaf = matchingLeaves(sub).firstOrNull() ?: continue
-            return ExitPlan(
-                switches = listOf(
-                    ExitSwitch(sub.name, leaf),
-                    ExitSwitch(root.name, sub.name),
-                ),
-                selectedNode = leaf,
-            )
+            matchingLeaves(sub).forEach { leaf ->
+                result += ExitPlan(
+                    switches = listOf(
+                        ExitSwitch(sub.name, leaf),
+                        ExitSwitch(root.name, sub.name),
+                    ),
+                    selectedNode = leaf,
+                )
+            }
         }
-        return null
+        return result
     }
 }

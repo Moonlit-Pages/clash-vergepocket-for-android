@@ -207,6 +207,23 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                 )
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("非英语输入先增强为英文", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "默认开启：中文、日文等非英语输入会先经模型增强并译为英文，填入输入框由你确认后再发送。可取消或重试；失败时可直接发送原文。关闭后非英语输入将直接发送。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.enhancePromptBeforeSend,
+                        onCheckedChange = { vm.setEnhancePromptBeforeSend(it) },
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 if (state.busy) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -306,6 +323,42 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                         onCheckedChange = { vm.setDnsLeakGuard(it) },
                     )
                 }
+            }
+        }
+        item {
+            VergeCard {
+                SectionLabel("目标出口健康守护（日本 / 美国）")
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("线路不佳时只暂停 TikTok", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "仅在规则模式、VPN 已连接且目标国家为日本或美国时生效。约每 30 秒检测 TikTok 目标策略组：优先保留当前同国且延迟 ≤1500 ms 的节点；否则切换到延迟最低的健康同国节点。若没有健康同国节点，只在运行时规则中 REJECT TikTok 域名，其他流量继续走 VPN；健康节点恢复后自动解除。不改保存的 YAML；每次最多探测 5 个候选，单次 3 秒超时。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.exitHealthGuardEnabled,
+                        onCheckedChange = { vm.setExitHealthGuardEnabled(it) },
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                val guard = state.exitGuard
+                val guardText = when {
+                    !settings.exitHealthGuardEnabled -> "状态：已关闭"
+                    guard.active && guard.rejectingTikTok -> "状态：无健康同国出口，已暂停 TikTok（其他流量继续走 VPN）"
+                    guard.active -> "状态：守护中 · 当前出口 ${guard.currentLeaf ?: "未知"}" +
+                        guard.currentDelayMs?.let { " · $it ms" }.orEmpty()
+                    else -> "状态：等待 VPN 连接（仅规则模式 / 日本或美国目标生效）"
+                }
+                Text(
+                    guardText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (guard.active && guard.rejectingTikTok) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         item {

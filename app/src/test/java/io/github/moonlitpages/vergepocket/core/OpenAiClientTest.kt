@@ -73,6 +73,14 @@ class OpenAiClientTest {
                         """{"choices":[{"message":{"role":"assistant","content":"Please add a rule for example.com via PROXY."}}]}""",
                     )
                 }
+                "/empty/chat/completions" -> MiniResponse(
+                    200,
+                    """{"choices":[{"message":{"role":"assistant","content":""}}]}""",
+                )
+                "/fail/chat/completions" -> MiniResponse(
+                    503,
+                    """{"error":{"message":"upstream unavailable"}}""",
+                )
                 else -> MiniResponse(404, """{"error":{"message":"not found"}}""")
             }
         }
@@ -125,6 +133,30 @@ class OpenAiClientTest {
         assertTrue(body.contains("\"role\":\"system\""))
         assertTrue(body.contains("plain ASCII"))
         assertTrue(body.contains("给 example.com 添加走 PROXY 的规则"))
+    }
+
+    @Test
+    fun completeTextFailureAndEmptyOutputFeedTheEnhancementFallback() = runBlocking {
+        val empty = client.completeText(
+            baseUrl = "http://127.0.0.1:$port/empty",
+            model = "unit-test-model",
+            apiKey = "unit-test-key-123456",
+            messages = ChatPromptEnhancer.buildMessages("给 example.com 添加规则"),
+        )
+        assertTrue(empty.isFailure)
+        assertTrue((empty.exceptionOrNull()?.message ?: "").contains("空内容"))
+
+        val failed = client.completeText(
+            baseUrl = "http://127.0.0.1:$port/fail",
+            model = "unit-test-model",
+            apiKey = "unit-test-key-123456",
+            messages = ChatPromptEnhancer.buildMessages("给 example.com 添加规则"),
+        )
+        assertTrue(failed.isFailure)
+        val message = failed.exceptionOrNull()?.message ?: ""
+        assertTrue(message.contains("HTTP 503"))
+        assertTrue(message.contains("upstream unavailable"))
+        assertFalse(message.contains("unit-test-key-123456"))
     }
 
     @Test

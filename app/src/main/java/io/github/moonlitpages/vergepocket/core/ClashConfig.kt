@@ -121,7 +121,12 @@ class ClashConfig(root: Map<String, Any?>) {
 object RuntimeConfigBuilder {
     private const val IPV6_REJECT_RULE = "IP-CIDR6,::/0,REJECT,no-resolve"
 
-    fun forVpn(config: ClashConfig, mode: String, dnsLeakGuard: Boolean = false): ClashConfig {
+    fun forVpn(
+        config: ClashConfig,
+        mode: String,
+        dnsLeakGuard: Boolean = false,
+        rejectTikTokDomains: List<String> = emptyList(),
+    ): ClashConfig {
         val root = deepCopyMap(config.root)
         // The Android app owns the TUN fd and the controller is not needed.
         root.remove("tun")
@@ -152,7 +157,11 @@ object RuntimeConfigBuilder {
         val defaultDns = dns["default-nameserver"]
         if (defaultDns !is List<*> || defaultDns.isEmpty()) dns["default-nameserver"] = arrayListOf("223.5.5.5", "119.29.29.29")
         root["dns"] = dns
-        val extraRules = mutableListOf(IPV6_REJECT_RULE)
+        val extraRules = mutableListOf<String>()
+        if (rejectTikTokDomains.isNotEmpty()) {
+            extraRules += rejectTikTokDomains.map { "DOMAIN-SUFFIX,$it,REJECT" }
+        }
+        extraRules += IPV6_REJECT_RULE
         if (dnsLeakGuard) {
             val group = targetProxyGroup(root)
             if (group != null) {

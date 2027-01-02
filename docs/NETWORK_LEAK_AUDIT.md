@@ -103,3 +103,30 @@
 - **DNS 防泄露（可选，默认关闭）**：设置页“网络隐私”开关（`AppSettings.dnsLeakGuard`，DataStore `dns_leak_guard`）；开启时 `RuntimeConfigBuilder` 运行时把 `nameserver` 换为 `https://1.1.1.1/dns-query`、`https://1.0.0.1/dns-query`，设 `respect-rules: true`、`proxy-server-nameserver`（来自 `default-nameserver`），移除 `fallback`/`fallback-filter`/`nameserver-policy`/`direct-nameserver`，并在规则最前加入 `IP-CIDR,1.1.1.1/32,<目标组>,no-resolve` 与 `1.0.0.1/32,<目标组>,no-resolve`（目标组：`PROXY` → 首个 `select` → 首个策略组）。只改运行时副本，保存的 YAML 不变。真机开启后诊断显示“已开启（DoH 经目标策略组）”，VPN 热重载，`ping example.com` 解析为 IPv4 并成功、IPv4 HTTPS 仍 301；关闭后恢复。**未抓包**确认 DoH 实际出口；`proxy-server-nameserver` 的引导解析仍直连 `default-nameserver`（代理服务器域名可能暴露）；目标组选 `DIRECT` 或 1.1.1.1 被封锁时可能仍直连/解析失败，可关闭开关。
 - **WebRTC**：本应用仍无 WebView/WebRTC/STUN 依赖；第三方应用的 IPv4 UDP 仍进 TUN，IPv6 路径现被 TUN 接管并 REJECT（影响 WebRTC/QUIC 的 IPv6 候选）；未做 TikTok/浏览器 WebRTC 抓包。
 - **仍未做**：双栈与纯 IPv6 网络的 tcpdump/抓包证明 DNS 实际出口；其他 Android 16 及 OEM 回归；DNS 防泄露默认开启的决策；应用自身 OkHttp 流量是否也走代理的选项。
+
+## 7. v0.15.0 网络隐私验证与 DNS 默认策略决策（2027-01-02）
+
+### 7.1 真机可见证据（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- VPN 运行（TUN IPv4+IPv6 + 运行时 `IP-CIDR6,::/0,REJECT,no-resolve`）时：
+  - `ip -6 route get 2001:4860:4860::8888` → `dev tun0 ... src fd00:1:2:3::1`；
+  - `curl -4 -I https://www.gstatic.com/generate_204` → `HTTP/1.1 204 No Content`；
+  - `curl -4 -I https://example.com` → `HTTP/1.1 200 OK`（域名解析成功，说明系统 resolver → Mihomo DNS 链路在本配置下可用）；
+  - `curl -6 -I https://[2606:4700:4700::1111]/` → TLS connect error / 无响应（与 IPv6 流量在 TUN 中被 REJECT 一致，不是 IPv6 直连成功）。
+- VPN 停止后 `tun0`/7890/app pid 清零；`locksettings`、Sogou 输入法、时区、TikTok 应用语言、mock GPS 均恢复。
+
+### 7.2 仍未取得的关键证据
+
+- 未安装可用 `tcpdump`、无 root；本轮没有抓到系统 resolver/上游 DNS 数据包，因此**没有证明** DNS 查询最终经哪个代理出口、是否仍有明文 UDP/53 去往默认名称服务器。
+- 未在纯 IPv6 网络、其他 OEM/ROM 或蜂窝 IPv6-only 环境回归；`curl -6` 失败只说明 TUN 捕获/REJECT 生效，不证明纯 IPv6 网络可正常回退到 IPv4。
+- `default-nameserver` 引导（223.5.5.5 / 119.29.29.29）在 DNS 防泄露开启时仍可能直连；代理节点域名/DoH 域名引导仍是潜在暴露点。
+
+### 7.3 决策
+
+**v0.15.0 保持 `dnsLeakGuard` 默认关闭（opt-in）**，不把 DoH 防泄露强行设为默认。理由：
+
+1. 缺少抓包证明；默认开启会在无实测依据下改变所有配置的 DNS 路径。
+2. 该模式会覆盖用户显式 `nameserver`/`fallback`/`nameserver-policy`/`direct-nameserver`，并依赖 TikTok 目标策略组与 1.1.1.1/1.0.0.1 可达；默认开启可能破坏自定义/内网 DNS 配置。
+3. 引导解析仍直连 `default-nameserver`，即使开启也不是“零 DNS 暴露”方案；需先解决/验证引导暴露与纯 IPv6，再评估默认化。
+
+建议需要严格 DNS 隐私的用户手动开启（设置 → 网络隐私）；在抓包、纯 IPv6 与其他 OEM 回归完成后，下一轮再决定是否改为默认开启或按配置类型自动启用。

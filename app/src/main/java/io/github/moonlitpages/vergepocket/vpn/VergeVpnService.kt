@@ -17,6 +17,12 @@ import io.github.moonlitpages.vergepocket.VergePocketApp
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.RuntimeConfigBuilder
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
+import io.github.moonlitpages.vergepocket.region.TikTokRules
+import io.github.moonlitpages.vergepocket.region.data.CountryExitPlanner
+import io.github.moonlitpages.vergepocket.region.data.CountryNodeMatcher
+import io.github.moonlitpages.vergepocket.region.data.ExitGroup
+import io.github.moonlitpages.vergepocket.region.data.ExitHealthGuard
+import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import io.github.oviron.libmihomo.TunInterface
 import kotlinx.coroutines.CancellationException
@@ -25,8 +31,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.net.InetSocketAddress
 
@@ -41,6 +51,8 @@ class VergeVpnService : VpnService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var startJob: Job? = null
     private var reloadJob: Job? = null
+    private var guardJob: Job? = null
+    private var pendingReload = false
     private var running = false
     private val tunCallback = object : TunInterface {
         override fun protect(fd: Int) {
@@ -109,6 +121,7 @@ class VergeVpnService : VpnService() {
 
     private fun startProxy() {
         if (running || startJob?.isActive == true) return
+        VpnRuntime.exitGuardRejectTikTok = false
         VpnRuntime.phase.value = VpnPhase.Starting
         ServiceCompat.startForeground(
             this,
@@ -132,7 +145,12 @@ class VergeVpnService : VpnService() {
                 if (prepare(this@VergeVpnService) != null) {
                     throw VpnStartException("尚未授予 VPN 权限，请在应用内重新点击启动并同意系统弹窗")
                 }
-                val runtime = RuntimeConfigBuilder.forVpn(config, settings.mode, settings.dnsLeakGuard)
+                val runtime = RuntimeConfigBuilder.forVpn(
+                    config,
+                    settings.mode,
+                    settings.dnsLeakGuard,
+                    rejectTikTokDomains = if (VpnRuntime.exitGuardRejectTikTok) TikTokRules.DOMAIN_SUFFIXES else emptyList(),
+                )
                 MihomoEngine.startSession(this@VergeVpnService, runtime.toYaml())?.let { throw VpnStartException(it) }
 
                 val builder = Builder()
@@ -168,6 +186,7 @@ class VergeVpnService : VpnService() {
                     NOTIFICATION_ID,
                     buildNotification("已连接 · ${active.name}", ongoing = true),
                 )
+                startGuardLoop()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -186,8 +205,12 @@ class VergeVpnService : VpnService() {
     }
 
     private fun reloadProxy() {
-        if (!running || reloadJob?.isActive == true) return
-        reloadJob = scope.launch {
+        if (!running) return
+        if (reloadJob?.isActive == true) {
+            pendingReload = true
+            return
+        }
+        val job = scope.launch {
             try {
                 val settings = container.settingsStore.settings.first()
                 val profiles = container.configRepository.ensureInitialized()
@@ -198,7 +221,12 @@ class VergeVpnService : VpnService() {
                 if (config == null || !outcome.report.ok) {
                     throw VpnStartException("配置校验失败，继续使用上一份已生效配置")
                 }
-                val runtime = RuntimeConfigBuilder.forVpn(config, settings.mode, settings.dnsLeakGuard)
+                val runtime = RuntimeConfigBuilder.forVpn(
+                    config,
+                    settings.mode,
+                    settings.dnsLeakGuard,
+                    rejectTikTokDomains = if (VpnRuntime.exitGuardRejectTikTok) TikTokRules.DOMAIN_SUFFIXES else emptyList(),
+                )
                 val selections = MihomoEngine.queryProxies().mapNotNull { (name, value) ->
                     val now = (value["now"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
                     if (!now.isNullOrBlank()) name to now else null
@@ -213,11 +241,124 @@ class VergeVpnService : VpnService() {
                 VpnRuntime.notice.value = e.message?.take(240) ?: "配置未能热重载"
             }
         }
+        reloadJob = job
+        job.invokeOnCompletion {
+            if (pendingReload && running) {
+                pendingReload = false
+                reloadProxy()
+            }
+        }
+    }
+
+    private fun startGuardLoop() {
+        guardJob?.cancel()
+        guardJob = scope.launch {
+            while (isActive && running) {
+                runCatching { runExitGuardOnce() }
+                delay(EXIT_GUARD_INTERVAL_MS)
+            }
+        }
+    }
+
+    /**
+     * JP/US TikTok target-group guard. It probes at most five same-country
+     * leaves every 30s, switches to the lowest-latency healthy one, and when
+     * none exists sets the runtime-only TikTok REJECT flag. Saved YAML and
+     * non-TikTok traffic are untouched.
+     */
+    private suspend fun runExitGuardOnce() {
+        val settings = container.settingsStore.settings.first()
+        val custom = settings.targetCountry == TargetCountryProfiles.CUSTOM_KEY
+        val code = if (custom) {
+            TargetCountryProfiles.decodeCustom(settings.customTargetProfile)?.code.orEmpty()
+        } else {
+            settings.targetCountry
+        }.trim().uppercase()
+        val shouldGuard = settings.exitHealthGuardEnabled &&
+            settings.mode == "rule" &&
+            code in setOf("JP", "US")
+        if (!shouldGuard) {
+            applyGuardReject(false)
+            VpnRuntime.exitGuardStatus.value = ExitGuardStatus(active = false, country = code)
+            return
+        }
+        // Use the built-in country profile for node matching even when the
+        // target is a custom profile whose display name differs ("USA").
+        val profile = TargetCountryProfiles.forCode(code) ?: return
+        val profiles = container.configRepository.ensureInitialized()
+        val active = profiles.firstOrNull { it.id == settings.activeProfileId } ?: profiles.first()
+        val yaml = container.configRepository.readYaml(active.id) ?: return
+        val config = ConfigValidator.validateText(yaml).config ?: return
+        val targetGroup = TikTokRules.targetGroup(config, settings.tiktokExitGroup) ?: return
+
+        val core = MihomoEngine.queryProxies()
+        val groups = core.mapValues { (name, value) ->
+            val type = (value["type"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val members = (value["all"] as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+            val selected = (value["now"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+            ExitGroup(name, type, members, selected)
+        }
+        val current = ExitHealthGuard.resolveLeaf(groups, groups[targetGroup]?.selected)
+        val candidates = ExitHealthGuard.candidateLeaves(targetGroup, groups, profile, current)
+        if (candidates.isEmpty()) {
+            applyGuardReject(true)
+            VpnRuntime.exitGuardStatus.value = ExitGuardStatus(
+                active = true,
+                rejectingTikTok = VpnRuntime.exitGuardRejectTikTok,
+                country = code,
+                currentLeaf = current,
+            )
+            return
+        }
+
+        val delays = LinkedHashMap<String, Int?>()
+        for (leaf in candidates) {
+            delays[leaf] = MihomoEngine.testDelay(leaf, timeoutMs = 3_000)
+        }
+        val decision = ExitHealthGuard.decide(
+            targetGroupName = targetGroup,
+            groups = groups,
+            profile = profile,
+            currentLeaf = current,
+            delaysMs = delays,
+        )
+        var switchFailed = false
+        decision.chosenPlan?.let { plan ->
+            for (switch in plan.switches) {
+                val error = MihomoEngine.changeProxy(switch.group, switch.member)
+                if (error != null) {
+                    switchFailed = true
+                    break
+                }
+            }
+        }
+        val reject = decision.rejectTikTok || (switchFailed && !(decision.currentMatchesCountry && decision.currentHealthy))
+        applyGuardReject(reject)
+        val chosen = decision.chosenPlan?.selectedNode
+        VpnRuntime.exitGuardStatus.value = ExitGuardStatus(
+            active = true,
+            rejectingTikTok = VpnRuntime.exitGuardRejectTikTok,
+            country = code,
+            currentLeaf = if (switchFailed) current else (chosen ?: current),
+            chosenLeaf = chosen,
+            currentDelayMs = if (switchFailed) delays[current] else (decision.chosenDelayMs ?: delays[current]),
+        )
+    }
+
+    private fun applyGuardReject(reject: Boolean) {
+        if (VpnRuntime.exitGuardRejectTikTok == reject) return
+        VpnRuntime.exitGuardRejectTikTok = reject
+        reloadProxy()
     }
 
     fun stopProxy() {
         startJob?.cancel()
         reloadJob?.cancel()
+        guardJob?.cancel()
+        pendingReload = false
+        VpnRuntime.exitGuardRejectTikTok = false
+        VpnRuntime.exitGuardStatus.value = ExitGuardStatus()
         running = false
         MihomoEngine.stopTun()
         VpnRuntime.phase.value = VpnPhase.Stopped
@@ -296,6 +437,7 @@ class VergeVpnService : VpnService() {
         const val ACTION_RELOAD = "io.github.moonlitpages.vergepocket.action.RELOAD_VPN"
         private const val CHANNEL_ID = "vpn_status"
         private const val NOTIFICATION_ID = 1001
+        private const val EXIT_GUARD_INTERVAL_MS = 30_000L
         private val TIKTOK_PACKAGES = setOf(
             "com.ss.android.ugc.trill",
             "com.zhiliaoapp.musically",

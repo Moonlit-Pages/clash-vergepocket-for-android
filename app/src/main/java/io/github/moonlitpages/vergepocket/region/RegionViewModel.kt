@@ -12,6 +12,7 @@ import io.github.moonlitpages.vergepocket.region.carrier.ShizukuHelper
 import io.github.moonlitpages.vergepocket.region.carrier.toSimCardsUserMessage
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
+import io.github.moonlitpages.vergepocket.region.data.TargetCities
 import io.github.moonlitpages.vergepocket.region.model.SimCardInfo
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ data class RegionUiState(
     val message: String? = null,
     val targetCountry: String = "",
     val targetProfile: TargetCountryProfile? = null,
+    val targetCityId: String = "",
     val syncSystemLocale: Boolean = false,
     val previousSystemLocales: String = "",
     val consistency: LocationConsistencySnapshot = LocationConsistencySnapshot(),
@@ -54,6 +56,7 @@ data class RegionUiState(
 class RegionViewModel(application: Application) : AndroidViewModel(application) {
     private data class RegionSettingsView(
         val targetCountry: String,
+        val targetCityId: String,
         val customTargetProfile: String,
         val syncSystemLocale: Boolean,
         val previousSystemLocales: String,
@@ -76,6 +79,7 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                 .map {
                     RegionSettingsView(
                         targetCountry = it.targetCountry,
+                        targetCityId = it.targetCityId,
                         customTargetProfile = it.customTargetProfile,
                         syncSystemLocale = it.syncSystemLocale,
                         previousSystemLocales = it.previousSystemLocales,
@@ -85,15 +89,19 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                 .collect { settings ->
                     val code = settings.targetCountry
                     val customJson = settings.customTargetProfile
-                    val profile = if (code == TargetCountryProfiles.CUSTOM_KEY) {
+                    val custom = code == TargetCountryProfiles.CUSTOM_KEY
+                    val profile = if (custom) {
                         TargetCountryProfiles.decodeCustom(customJson)
                     } else {
                         TargetCountryProfiles.forCode(code)
+                    }?.let {
+                        TargetCities.apply(it, settings.targetCityId, allowPresets = true, includeOwnCity = custom)
                     }
                     _ui.update {
                         it.copy(
                             targetCountry = code,
                             targetProfile = profile,
+                            targetCityId = settings.targetCityId,
                             syncSystemLocale = settings.syncSystemLocale,
                             previousSystemLocales = settings.previousSystemLocales,
                         )
@@ -193,10 +201,12 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                     return@launch
                 }
                 app.container.settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
+                app.container.settingsStore.setTargetCity("")
                 _ui.update {
                     it.copy(
                         targetCountry = TargetCountryProfiles.CUSTOM_KEY,
                         targetProfile = profile,
+                        targetCityId = "",
                         syncReport = null,
                     )
                 }
@@ -207,10 +217,12 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         val profile = TargetCountryProfiles.forCode(code) ?: return
         viewModelScope.launch {
             app.container.settingsStore.setTargetCountry(profile.code)
+            app.container.settingsStore.setTargetCity("")
             _ui.update {
                 it.copy(
                     targetCountry = profile.code,
                     targetProfile = profile,
+                    targetCityId = "",
                     syncReport = null,
                 )
             }
@@ -227,10 +239,31 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             app.container.settingsStore.setCustomTargetProfile(TargetCountryProfiles.encode(profile))
             app.container.settingsStore.setTargetCountry(TargetCountryProfiles.CUSTOM_KEY)
+            app.container.settingsStore.setTargetCity("")
             _ui.update {
                 it.copy(
                     targetCountry = TargetCountryProfiles.CUSTOM_KEY,
                     targetProfile = profile,
+                    targetCityId = "",
+                    syncReport = null,
+                )
+            }
+            refreshConsistency()
+        }
+    }
+
+    /** Applies a major-city preset within the current country; no-op for a custom profile. */
+    fun setTargetCity(cityId: String) {
+        val state = _ui.value
+        val base = state.targetProfile ?: return
+        val custom = state.targetCountry == TargetCountryProfiles.CUSTOM_KEY
+        val chosen = TargetCities.selected(base, cityId, allowPresets = true, includeOwnCity = custom)
+        viewModelScope.launch {
+            app.container.settingsStore.setTargetCity(chosen.id)
+            _ui.update {
+                it.copy(
+                    targetCityId = chosen.id,
+                    targetProfile = TargetCities.apply(base, chosen.id, allowPresets = true, includeOwnCity = custom),
                     syncReport = null,
                 )
             }
@@ -514,6 +547,13 @@ class RegionViewModel(application: Application) : AndroidViewModel(application) 
                 TargetCountryProfiles.decodeCustom(settings.customTargetProfile)
             } else {
                 TargetCountryProfiles.forCode(desired)
+            }?.let {
+                TargetCities.apply(
+                    it,
+                    settings.targetCityId,
+                    allowPresets = true,
+                    includeOwnCity = desired == TargetCountryProfiles.CUSTOM_KEY,
+                )
             }
             if (profile == null) {
                 mockRestoreChecked = true

@@ -65,6 +65,20 @@ class UiTranslatorTest {
     }
 
     @Test
+    fun translatesTheMultilineTikTokCacheCleanupGuide() {
+        val content = "1. 点下方“打开应用信息”进入系统应用详情页。\n" +
+            "2. 找到“存储”或“存储和缓存”。\n" +
+            "3. 只点“清除缓存”；不要点“清除存储 / 清除数据”，否则可能丢失登录态和本地草稿。\n" +
+            "4. 返回桌面重新打开 TikTok。\n" +
+            "当前包：com.ss.android.ugc.trill。若应用详情页布局因 OEM 不同，请按系统实际按钮文字操作。"
+        val english = UiTranslator.translate(content, "en")
+        assertTrue(english.startsWith("1. Tap \"Open app info\""))
+        assertTrue(english.contains("Current package: com.ss.android.ugc.trill."))
+        assertEquals(5, english.split("\n").size)
+        assertTrue(UiTranslator.translate(content, "ja").startsWith("1. 下の"))
+    }
+
+    @Test
     fun dictionariesHaveMatchingKeysAndPlaceholders() {
         val placeholders = Regex("<(\\d+)>")
         assertTrue(UiTranslations.en.size > 1000)

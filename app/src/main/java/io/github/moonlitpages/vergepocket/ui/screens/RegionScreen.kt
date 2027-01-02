@@ -78,6 +78,7 @@ import io.github.moonlitpages.vergepocket.region.data.CountryPresets
 import io.github.moonlitpages.vergepocket.region.data.PresetCarriers
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfile
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
+import io.github.moonlitpages.vergepocket.region.data.TargetCities
 import io.github.moonlitpages.vergepocket.region.model.SimCardInfo
 import io.github.moonlitpages.vergepocket.region.operationLabel
 import io.github.moonlitpages.vergepocket.region.privilegedErrorLabel
@@ -251,9 +252,16 @@ private fun TargetCountryCard(
         profile?.let { "${it.code} · ${it.name}" }.orEmpty()
     }
     var showCustomDialog by remember { mutableStateOf(false) }
+    var showCacheGuide by remember { mutableStateOf(false) }
     val groupName = activeConfig?.let { TikTokRules.targetGroup(it, state.settings.tiktokExitGroup) }
     val exitNode = state.groups.firstOrNull { it.name == groupName }?.selected
     val exitMatches = profile != null && exitNode != null && CountryNodeMatcher.matches(exitNode, profile)
+    val cityOptions = profile?.let {
+        TargetCities.forProfile(it, allowPresets = true, includeOwnCity = customSelected)
+    }.orEmpty()
+    val selectedCity = profile?.let {
+        TargetCities.selected(it, region.targetCityId, allowPresets = true, includeOwnCity = customSelected)
+    }
 
     VergeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -290,6 +298,24 @@ private fun TargetCountryCard(
                     vm.saveCustomProfile(custom)
                     showCustomDialog = false
                 },
+            )
+        }
+        if (profile != null) {
+            Spacer(Modifier.height(6.dp))
+            LabeledDropdown(
+                label = "参考城市（定位 / 时区）",
+                value = selectedCity?.name.orEmpty(),
+                options = cityOptions.map { it.name },
+                enabled = !region.syncingTarget,
+                onSelected = { cityName ->
+                    cityOptions.firstOrNull { it.name == cityName }?.let { vm.setTargetCity(it.id) }
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "城市只影响参考坐标与时区；国家码、TikTok 应用语言、SIM 运营商与 VPN 出口不变。已列主要城市，其他国家保留默认城市。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (profile == null) {
@@ -446,10 +472,37 @@ private fun TargetCountryCard(
             }
         }
         Spacer(Modifier.height(4.dp))
+        if (apps.isNotEmpty()) {
+            TextButton(onClick = { showCacheGuide = true }) { Text("TikTok 缓存清理引导") }
+        }
         Text(
             "手动设置提示：系统语言可在系统设置中修改，或开启“同时切换系统语言/地区”自动切换；TikTok 应用信息页可强停、授予定位权限或清除缓存（清除数据会丢失本地草稿/登录态，请谨慎）。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (showCacheGuide && apps.isNotEmpty()) {
+        val tiktokPackage = apps.first().packageName
+        AlertDialog(
+            onDismissRequest = { showCacheGuide = false },
+            title = { Text("TikTok 缓存清理引导") },
+            text = {
+                Column(Modifier.fillMaxWidth()) {
+                    Text("1. 打开应用信息，找到“存储”或“存储和缓存”。")
+                    Text("2. 只点“清除缓存”；不要点“清除存储 / 清除数据”（可能丢失登录态和本地草稿）。")
+                    Text("3. 返回桌面，重新打开 TikTok。")
+                    Text("当前包：$tiktokPackage。若应用详情页布局因 OEM 不同，请按系统实际按钮文字操作。")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCacheGuide = false
+                    openAppDetails(context, tiktokPackage)
+                }) { Text("打开应用信息") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCacheGuide = false }) { Text("关闭") }
+            },
         )
     }
 }

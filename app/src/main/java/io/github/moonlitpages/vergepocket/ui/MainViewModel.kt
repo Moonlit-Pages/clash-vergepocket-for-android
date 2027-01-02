@@ -76,6 +76,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var openToken = 0
     private val pendingChats = HashSet<String>()
     private var trafficJob: Job? = null
+    private var enhanceJob: Job? = null
 
     private val downloadClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -121,6 +122,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.settings.collect { stored ->
                 _ui.update { it.copy(settings = stored) }
+            }
+        }
+        viewModelScope.launch {
+            VpnRuntime.exitGuardStatus.collect { status ->
+                _ui.update { it.copy(exitGuard = status) }
             }
         }
         viewModelScope.launch {
@@ -810,12 +816,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val profileId = opened.meta.id
         _ui.update { s ->
             if (s.opened?.meta?.id == profileId) {
-                s.copy(opened = s.opened.copy(chatEnhancing = true, enhancedPrompt = null))
+                s.copy(opened = s.opened.copy(chatEnhancing = true, enhancedPrompt = null, enhanceError = null))
             } else {
                 s
             }
         }
-        viewModelScope.launch {
+        enhanceJob?.cancel()
+        enhanceJob = viewModelScope.launch {
             var prompt: String? = null
             var error: String? = null
             try {
@@ -849,13 +856,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 _ui.update { s ->
                     if (s.opened?.meta?.id == profileId) {
-                        s.copy(opened = s.opened.copy(chatEnhancing = false, enhancedPrompt = prompt))
+                        s.copy(
+                            opened = s.opened.copy(
+                                chatEnhancing = false,
+                                enhancedPrompt = prompt,
+                                enhanceError = error,
+                            ),
+                        )
                     } else {
                         s
                     }
                 }
-                error?.let { post(it) }
             }
+        }
+    }
+
+    fun cancelChatEnhance() {
+        val opened = _ui.value.opened ?: return
+        if (!opened.chatEnhancing) return
+        enhanceJob?.cancel()
+        enhanceJob = null
+        _ui.update { s ->
+            if (s.opened?.meta?.id == opened.meta.id) {
+                s.copy(opened = s.opened.copy(chatEnhancing = false, enhancedPrompt = null, enhanceError = null))
+            } else {
+                s
+            }
+        }
+        post("已取消提示词增强，输入内容已保留。")
+    }
+
+    fun clearEnhanceError() {
+        _ui.update { s ->
+            val current = s.opened ?: return@update s
+            if (current.enhanceError == null) s else s.copy(opened = current.copy(enhanceError = null))
+        }
+    }
+
+    fun setEnhancePromptBeforeSend(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setEnhancePromptBeforeSend(enabled)
+            _ui.update { it.copy(settings = it.settings.copy(enhancePromptBeforeSend = enabled)) }
+            post(if (enabled) "非英语输入会先增强并转为英文。" else "已关闭提示词增强：非英语输入将直接发送。")
         }
     }
 
@@ -1046,6 +1088,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _ui.update { it.copy(settings = it.settings.copy(dnsLeakGuard = enabled)) }
             reloadIfRunning()
             post(if (enabled) "DNS 防泄露已开启；如 VPN 已连接，正在热重载运行时 DNS（保存的 YAML 不变）。" else "DNS 防泄露已关闭；运行时 DNS 恢复为配置值。")
+        }
+    }
+
+    fun setExitHealthGuardEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setExitHealthGuard(enabled)
+            _ui.update { it.copy(settings = it.settings.copy(exitHealthGuardEnabled = enabled)) }
+            if (!enabled) {
+                VpnRuntime.exitGuardRejectTikTok = false
+                reloadIfRunning()
+            }
+            post(
+                if (enabled) "出口健康守护已开启（仅日本/美国目标、规则模式生效；约每 30 秒检测）。"
+                else "出口健康守护已关闭；如 VPN 已连接，正在恢复 TikTok 路由。"
+            )
         }
     }
 

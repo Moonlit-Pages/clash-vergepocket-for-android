@@ -43,26 +43,14 @@ class OpenAiClient(private val http: OkHttpClient = defaultHttpClient()) {
             require(model.isNotBlank()) { "模型名未填写" }
             require(messages.isNotEmpty()) { "消息为空" }
             withContext(Dispatchers.IO) {
-                val url = chatCompletionsUrl(baseUrl)
-                fun requestContent(jsonMode: Boolean): String {
-                    val payload = buildChatPayload(model, messages, jsonMode)
-                    val request = Request.Builder()
-                        .url(url)
-                        .header("Authorization", "Bearer ${apiKey.trim()}")
-                        .header("Accept", "application/json")
-                        .post(payload.toRequestBody(JSON_MEDIA))
-                        .build()
-                    val text = execute(request, apiKey)
-                    return extractMessageContent(text)
-                }
                 try {
-                    requestContent(jsonMode = true)
+                    requestContent(baseUrl, model, apiKey, messages, jsonMode = true)
                 } catch (e: OpenAiException) {
                     // response_format is optional on OpenAI-compatible servers.
                     // If a provider rejects it as an unknown/invalid field, keep
                     // compatibility by retrying once with the original payload.
                     if (e.httpStatus == 400 || e.httpStatus == 422) {
-                        requestContent(jsonMode = false)
+                        requestContent(baseUrl, model, apiKey, messages, jsonMode = false)
                     } else {
                         throw e
                     }
@@ -71,6 +59,43 @@ class OpenAiClient(private val http: OkHttpClient = defaultHttpClient()) {
         }.recoverCatching { error ->
             throw OpenAiException(redact(error.message ?: "对话接口请求失败", apiKey))
         }
+
+    /**
+     * Same endpoint without JSON mode or the JSON fallback. Used for plain-text
+     * tasks such as translating/enhancing a prompt before the user sends it.
+     */
+    suspend fun completeText(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        messages: List<ApiMessage>,
+    ): Result<String> = runCatching {
+        require(apiKey.isNotBlank()) { "API key 未填写" }
+        require(model.isNotBlank()) { "模型名未填写" }
+        require(messages.isNotEmpty()) { "消息为空" }
+        withContext(Dispatchers.IO) {
+            requestContent(baseUrl, model, apiKey, messages, jsonMode = false)
+        }
+    }.recoverCatching { error ->
+        throw OpenAiException(redact(error.message ?: "对话接口请求失败", apiKey))
+    }
+
+    private fun requestContent(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        messages: List<ApiMessage>,
+        jsonMode: Boolean,
+    ): String {
+        val payload = buildChatPayload(model, messages, jsonMode)
+        val request = Request.Builder()
+            .url(chatCompletionsUrl(baseUrl))
+            .header("Authorization", "Bearer ${apiKey.trim()}")
+            .header("Accept", "application/json")
+            .post(payload.toRequestBody(JSON_MEDIA))
+            .build()
+        return extractMessageContent(execute(request, apiKey))
+    }
 
     suspend fun listModels(baseUrl: String, apiKey: String): Result<List<String>> = runCatching {
         require(apiKey.isNotBlank()) { "API key 未填写" }

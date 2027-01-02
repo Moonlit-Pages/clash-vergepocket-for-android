@@ -12,6 +12,7 @@ import io.github.moonlitpages.vergepocket.core.AiProtocolException
 import io.github.moonlitpages.vergepocket.core.AiProtocol
 import io.github.moonlitpages.vergepocket.core.ApplyMode
 import io.github.moonlitpages.vergepocket.core.ChatMessage
+import io.github.moonlitpages.vergepocket.core.ChatPromptEnhancer
 import io.github.moonlitpages.vergepocket.core.ClashConfig
 import io.github.moonlitpages.vergepocket.core.ConfigMerger
 import io.github.moonlitpages.vergepocket.core.ConfigPatch
@@ -675,7 +676,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (text.isEmpty()) return
         val state = _ui.value
         val opened = state.opened ?: return
-        if (opened.chatBusy) return
+        if (opened.chatBusy || opened.chatEnhancing) return
         if (!state.apiKeyAvailable) {
             post("请先在“设置”中保存 API Key")
             return
@@ -774,6 +775,83 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sendChat("上一次的配置草稿未通过校验，错误如下：\n$errors\n请修复这些错误，保留仍然有效的内容，并重新返回完整 JSON（$format）。")
     }
 
+    /**
+     * Enhances a non-English draft into an English prompt and puts it in the
+     * composer. It deliberately does not send the chat: the user reviews (and
+     * may edit) the result, then taps Send again.
+     */
+    fun enhanceChatPrompt(rawText: String) {
+        val text = rawText.trim()
+        if (text.isEmpty()) return
+        val state = _ui.value
+        val opened = state.opened ?: return
+        if (opened.chatBusy || opened.chatEnhancing) return
+        if (!state.apiKeyAvailable) {
+            post("请先在“设置”中保存 API Key")
+            return
+        }
+        if (state.settings.apiBaseUrl.isBlank() || state.settings.apiModel.isBlank()) {
+            post("请先在“设置”中填写 Base URL 与模型名")
+            return
+        }
+        val profileId = opened.meta.id
+        _ui.update { s ->
+            if (s.opened?.meta?.id == profileId) {
+                s.copy(opened = s.opened.copy(chatEnhancing = true, enhancedPrompt = null))
+            } else {
+                s
+            }
+        }
+        viewModelScope.launch {
+            var prompt: String? = null
+            var error: String? = null
+            try {
+                val apiKey = withContext(Dispatchers.IO) { secretStore.loadApiKey() }
+                if (apiKey == null) {
+                    error = "无法读取已保存的 API Key，请在设置中重新保存"
+                } else {
+                    val settings = _ui.value.settings
+                    val result = container.openAiClient.completeText(
+                        settings.apiBaseUrl,
+                        settings.apiModel,
+                        apiKey,
+                        ChatPromptEnhancer.buildMessages(text),
+                    )
+                    result.fold(
+                        onSuccess = { content ->
+                            val normalized = ChatPromptEnhancer.normalize(content)
+                            if (normalized.isBlank()) {
+                                error = "提示词增强结果为空，请重试或直接发送原文"
+                            } else {
+                                prompt = normalized
+                            }
+                        },
+                        onFailure = { error = "提示词增强失败：${it.message?.take(220) ?: "未知错误"}" },
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = "提示词增强失败：${e.message?.take(220) ?: "未知错误"}"
+            } finally {
+                _ui.update { s ->
+                    if (s.opened?.meta?.id == profileId) {
+                        s.copy(opened = s.opened.copy(chatEnhancing = false, enhancedPrompt = prompt))
+                    } else {
+                        s
+                    }
+                }
+                error?.let { post(it) }
+            }
+        }
+    }
+
+    fun consumeEnhancedPrompt() {
+        _ui.update { s ->
+            if (s.opened?.enhancedPrompt == null) s else s.copy(opened = s.opened.copy(enhancedPrompt = null))
+        }
+    }
+
     fun applyProposal(index: Int, mode: ApplyMode) {
         val state = _ui.value
         val opened = state.opened ?: return
@@ -844,8 +922,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearChat() {
         val opened = _ui.value.opened ?: return
-        if (opened.chatBusy) {
-            post("请等待当前回复完成后再清空")
+        if (opened.chatBusy || opened.chatEnhancing) {
+            post("请等待当前回复或提示词增强完成后再清空")
             return
         }
         _ui.update { s ->

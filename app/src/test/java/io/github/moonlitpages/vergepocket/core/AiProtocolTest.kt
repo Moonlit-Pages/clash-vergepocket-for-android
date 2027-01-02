@@ -31,13 +31,14 @@ class AiProtocolTest {
     }
 
     @Test
-    fun rejectsNonJsonAndNonStringYaml() {
-        try {
-            AiProtocol.parseReply("这是普通文本，不是 JSON")
-            throw AssertionError("expected AiProtocolException")
-        } catch (e: AiProtocolException) {
-            assertTrue(e.message!!.contains("JSON"))
-        }
+    fun acceptsPlainTextFallbackAndRejectsNonStringYaml() {
+        val plain = AiProtocol.parseReply("这是普通文本，不是 JSON")
+        assertEquals("这是普通文本，不是 JSON", plain.reply)
+        assertNull(plain.yaml)
+        assertNull(plain.patch)
+        val fenced = AiProtocol.parseReply("```text\n只有解释，没有 JSON。\n```")
+        assertEquals("只有解释，没有 JSON。", fenced.reply)
+        assertNull(fenced.yaml)
         try {
             AiProtocol.parseReply("""{"reply":"x","yaml":{"a":1}}""")
             throw AssertionError("expected AiProtocolException")

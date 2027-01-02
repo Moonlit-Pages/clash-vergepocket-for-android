@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.moonlitpages.vergepocket.core.ApplyMode
 import io.github.moonlitpages.vergepocket.core.ChatMessage
+import io.github.moonlitpages.vergepocket.core.ChatPromptEnhancer
 import io.github.moonlitpages.vergepocket.core.ConfigMerger
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.MergeSummary
@@ -84,11 +85,18 @@ fun ChatScreen(
     }
 
     var draft by remember(profileId) { mutableStateOf("") }
+    var lastEnhanced by remember(profileId) { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val itemCount = opened.messages.size + if (opened.chatBusy) 1 else 0
     LaunchedEffect(itemCount) {
         if (itemCount > 0) listState.animateScrollToItem(itemCount - 1)
+    }
+    LaunchedEffect(opened.enhancedPrompt) {
+        val prompt = opened.enhancedPrompt ?: return@LaunchedEffect
+        draft = prompt
+        lastEnhanced = prompt
+        vm.consumeEnhancedPrompt()
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -100,7 +108,7 @@ fun ChatScreen(
                 actions = {
                     IconButton(
                         onClick = { confirmClear = true },
-                        enabled = opened.messages.isNotEmpty() && !opened.chatBusy,
+                        enabled = opened.messages.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing,
                     ) { Icon(Icons.Default.Delete, contentDescription = "清空对话") }
                 },
             )
@@ -176,35 +184,88 @@ fun ChatScreen(
             }
         } else {
             Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.Bottom,
                 ) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        modifier = Modifier.weight(1f),
-                        enabled = !opened.chatBusy,
-                        placeholder = { Text("描述要生成或修改的配置…") },
-                        maxLines = 4,
-                        shape = RoundedCornerShape(18.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(
-                        onClick = {
-                            val text = draft.trim()
-                            if (text.isNotEmpty() && !opened.chatBusy) {
-                                draft = ""
-                                vm.sendChat(text)
-                            }
-                        },
-                        enabled = draft.isNotBlank() && !opened.chatBusy,
+                    val trimmedDraft = draft.trim()
+                    val needsEnhance = ChatPromptEnhancer.needsEnglish(trimmedDraft) && lastEnhanced != trimmedDraft
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
                     ) {
-                        if (opened.chatBusy) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.Send, contentDescription = "发送")
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = {
+                                draft = it
+                                lastEnhanced = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = !opened.chatBusy && !opened.chatEnhancing,
+                            placeholder = { Text("描述要生成或修改的配置…") },
+                            maxLines = 4,
+                            shape = RoundedCornerShape(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        IconButton(
+                            onClick = {
+                                val text = draft.trim()
+                                if (text.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing) {
+                                    if (ChatPromptEnhancer.needsEnglish(text) && lastEnhanced != text) {
+                                        vm.enhanceChatPrompt(text)
+                                    } else {
+                                        draft = ""
+                                        lastEnhanced = null
+                                        vm.sendChat(text)
+                                    }
+                                }
+                            },
+                            enabled = draft.isNotBlank() && !opened.chatBusy && !opened.chatEnhancing,
+                        ) {
+                            if (opened.chatBusy || opened.chatEnhancing) {
+                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(
+                                    Icons.Default.Send,
+                                    contentDescription = if (needsEnhance) "增强并翻译为英文" else "发送",
+                                )
+                            }
                         }
+                    }
+                    when {
+                        opened.chatEnhancing -> Text(
+                            "正在增强并翻译为英文…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        needsEnhance && !opened.chatBusy -> Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "发送前会先增强并转为英文，填入输入框；确认后再次点发送。会调用设置中的模型服务。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f).padding(top = 4.dp),
+                            )
+                            TextButton(
+                                onClick = {
+                                    val text = draft.trim()
+                                    if (text.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing) {
+                                        draft = ""
+                                        lastEnhanced = null
+                                        vm.sendChat(text)
+                                    }
+                                },
+                                enabled = draft.isNotBlank() && !opened.chatBusy && !opened.chatEnhancing,
+                            ) { Text("直接发送原文") }
+                        }
+                        else -> Text(
+                            "非英语输入会先在模型服务中增强并转为英文；结果只填入输入框，确认后再次点发送才会进入对话。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                 }
             }

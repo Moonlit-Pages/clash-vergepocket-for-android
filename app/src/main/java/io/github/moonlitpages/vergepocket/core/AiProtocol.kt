@@ -212,7 +212,17 @@ object AiProtocol {
     }
 
     fun parseReply(content: String): AiReply {
-        val obj = parseJsonObject(content)
+        val obj = runCatching { parseJsonObject(content) }.getOrNull()
+        if (obj == null) {
+            // Some OpenAI-compatible models occasionally answer with plain
+            // prose instead of the requested JSON. Keep that prose as the
+            // assistant reply (with no config proposal) instead of failing the
+            // whole turn; a missing/empty answer is still an error below.
+            val plain = stripOuterFence(content.trim())
+            if (plain.isBlank()) throw AiProtocolException("模型返回了空内容")
+            if (plain.length > 500_000) throw AiProtocolException("模型回复过大")
+            return AiReply(plain, null, null)
+        }
         val reply = (obj["reply"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
         val yamlElement = obj["yaml"]
         val yaml = when (yamlElement) {

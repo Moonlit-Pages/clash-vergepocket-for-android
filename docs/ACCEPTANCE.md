@@ -241,13 +241,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **90 项（13 套件）**全部通过（新增 `SubscriptionInfoTest` 3 项与 `ConfigRepositoryTest` 1 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 1 分 17–21 秒；首次 2 分 17 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.6.0.md](../release/RELEASE_NOTES_v0.6.0.md)；验收见第 17 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.6.0>。
 
-### 7.10 v0.7.0（当前；P1 系统语言/地区自动切换与恢复）
+### 7.10 v0.7.0（版本历史；P1 系统语言/地区自动切换与恢复）
 
 - Release APK：`clash-vergepocket-for-android-0.7.0-release.apk`；大小 **76,726,055 字节**（约 73.2 MiB）；versionCode **10**、versionName **0.7.0**。
 - Release SHA-256：`bfdb997fb9d31500385b9b12df6c04d371accd7c53db4781a641b69a22fc1f40`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 10 / versionName 0.7.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖；APK 含 `assets/system-locale.dex`（2,704 字节，SHA-256 `d99e1a70a5f0cfdbed7dad08b76060af06c3f4359f35595905750035e93dac48`）。
 - 单测 **14 套件 / 93 项**全部通过（新增 `SystemLocaleResultTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 23 秒；修复设置刷新后增量 2 分 33 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.7.0.md](../release/RELEASE_NOTES_v0.7.0.md)；验收见第 18 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.7.0>。
+
+### 7.11 v0.8.0（当前；对话非英语提示词增强+英译两步发送、普通文本回复兜底）
+
+- Release APK：`clash-vergepocket-for-android-0.8.0-release.apk`；大小 **76,732,611 字节**（约 73.2 MiB）；versionCode **11**、versionName **0.8.0**。
+- Release SHA-256：`402668a957661e1b69022490c8d58314309576e8dde3740632f6bb67298256b6`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 11 / versionName 0.8.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 **15 套件 / 97 项**全部通过（新增 `ChatPromptEnhancerTest` 3 项、`OpenAiClientTest.completeTextOmitsJsonModeAndReturnsPlainContent` 1 项；更新 `AiProtocolTest`）；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 7 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.8.0.md](../release/RELEASE_NOTES_v0.8.0.md)；验收见第 19 节；漏洞/泄露审计见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.8.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -781,3 +789,51 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.7.0：提交、tag `v0.7.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.7.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 收尾后：测试机恢复原语言/时区/TikTok locale 与锁屏（`locksettings set-disabled false`）、强停应用/VPN、移除模拟 GPS；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 19. 2027-01-02 v0.8.0：对话非英语提示词增强/英译与普通文本回复兜底
+
+### 19.1 变更
+
+- 新增 `core/ChatPromptEnhancer.kt`：`needsEnglish(input)` 判断输入是否含非 ASCII 字母（中文/日文/韩文/俄文/带音标拉丁等）；`SYSTEM_PROMPT` 指示模型把用户请求改写为清晰、自包含的英文提示词，保留全部要求/数量/名称/域名/策略组/节点/顺序/限制，保留 YAML 键/专有名称，不臆造内容，优先 ASCII 标点便于复制/ADB 输入，无 Markdown 围栏/前言，只输出改写提示词本身；`buildMessages(input)` 生成 system+user 两条 `ApiMessage`；`normalize(raw)` 去掉包裹代码围栏/语言标签与常见 “English prompt:” 前缀。
+- `OpenAiClient.kt`：抽取私有 `requestContent(...)`；新增 `completeText(baseUrl, model, apiKey, messages)`，与 `chat()` 使用同一 `/chat/completions` 端点与鉴权/限长/错误脱敏，但**不发送 `response_format`**、不做 JSON 模式的 400/422 回退；`chat()` 原 JSON 模式与 400/422 回退保持不变。
+- `ui/UiState.kt` `OpenedProfile` 新增 `chatEnhancing: Boolean = false`、`enhancedPrompt: String? = null`。
+- `ui/MainViewModel.kt`：`sendChat()` 在 `chatEnhancing` 时也拒绝并发；`clearChat()` 同样等待增强结束；新增 `enhanceChatPrompt(rawText)`（校验 API key/Base URL/模型名；只更新 `chatEnhancing`/`enhancedPrompt`，不加入消息、不持久化；调用 `completeText` + `ChatPromptEnhancer.normalize`，空白结果或异常通过 `post` 报错，成功把结果写入 `enhancedPrompt`）；新增 `consumeEnhancedPrompt()` 清空已交给输入框的结果。
+- `ui/screens/ChatScreen.kt`：`lastEnhanced` 记住当前由增强得到的英文文本；`LaunchedEffect(opened.enhancedPrompt)` 把结果放入 `draft` 并消费；输入/发送/清空在 `chatBusy || chatEnhancing` 时禁用；点击发送时若 `needsEnglish(text)` 且 `text != lastEnhanced`，调用 `enhanceChatPrompt(text)` 而不调 `sendChat`；增强后再次点发送才真正 `sendChat(text)`。纯英文或已增强文本直接发送；`onValueChange` 会清除 `lastEnhanced`；发送按钮图标 content-description 在“增强并翻译为英文”/“发送”间切换；输入区下方显示三步说明与“直接发送原文”按钮（增强前可见，可绕过增强直接发送）；增强中显示进度文案/圆环。
+- `core/AiProtocol.kt` `parseReply()`：先用原 `parseJsonObject`；若模型返回普通文本（无 JSON 对象），将 `stripOuterFence` 后的文本作为 `AiReply(reply, yaml=null, patch=null)` 返回；空白/过长仍报错；原本非法 JSON 字段类型（`yaml` 非字符串等）仍走原异常路径。修复用户反馈“中文输入报错”中的普通文本回复被 JSON 协议拦掉的脆弱点（中文输入本身仍可原样发送；v0.8.0 起非英语草稿默认先增强/英译）。
+- 版本 versionCode 10→11、versionName 0.7.0→0.8.0；README、ACC 7.10/7.11/19、ROADMAP、新增 `docs/NETWORK_LEAK_AUDIT.md`、`release/RELEASE_NOTES_v0.8.0.md`、`release/SHA256SUMS` 更新。
+
+### 19.2 自动化测试与构建
+
+- 单测 **15 套件 97 项，0 失败/错误/跳过**；新增/更新：
+  - `ChatPromptEnhancerTest` 3 项：中文/混合/日文/韩文/带音标拉丁触发、纯英文/数字/普通标点不触发；系统提示词含 ASCII/ADB/Never invent 规则且 user 原文 trimmed；normalize 去代码围栏语言标签与 `English prompt:` 前缀；
+  - `OpenAiClientTest.completeTextOmitsJsonModeAndReturnsPlainContent`：本地 Mock HTTP `/plain/chat/completions` 校验 `completeText` 返回纯文本、Authorization/URL 正确、请求体含 system/user 与模型名且**不含 `response_format`**；
+  - `AiProtocolTest.acceptsPlainTextFallbackAndRejectsNonStringYaml`：普通文本/代码围栏文本返回 reply 且 yaml/patch 为 null；非法 `yaml` 字段仍报错。
+- 最终 `:app:testDebugUnitTest :app:assembleRelease` **BUILD SUCCESSFUL**（3 分 7 秒）。最终 APK **76,732,611 字节**、SHA-256 `402668a957661e1b69022490c8d58314309576e8dde3740632f6bb67298256b6`；`apksigner` 证书不变；`aapt2` versionCode 11 / versionName 0.8.0。未新增依赖/权限。
+- 第一次仅 `:app:testDebugUnitTest` 已通过（2 分 38 秒，97 项）；随后完整构建。Release 构建包含 97 项测试结果。
+
+### 19.3 真机验证（Xiaomi 13 Ultra / Android 16 / HyperOS 3.0）
+
+- 安装最终 versionCode 11 成功（`adb install -r`）。测试机当时图案锁屏，临时 `locksettings set-disabled true` 并滑动解锁；收尾恢复 `false`（未改图案）。
+- 打开当前配置“导入的配置”的对话页。因 `adb shell input text '给当前配置…'` 在 Android 16 会抛 `NullPointerException: Attempt to get length of null array`（无法注入中文），临时安装 17,374 字节的 ADBKeyboard（`com.android.adbkeyboard`）并设为默认输入法，再广播 `ADB_INPUT_TEXT` 输入中文 `给当前配置新增一个名为Tokyo的select策略组`；`uiautomator dump` 确认 EditText 文本为该中文，输入区显示“发送前会先增强并转为英文，填入输入框；确认后再次点发送。会调用设置中的模型服务。”与“直接发送原文”按钮。
+- 第一次点发送（content-desc=`增强并翻译为英文`）：约 15 秒后输入框变为 **`Add a new select policy group named Tokyo to the current configuration.`**；`uiautomator dump` 中 `Tokyo` 只出现于 EditText，消息列表未新增该英文气泡（未发送）；图标/可访问性变为 `发送`，`直接发送原文` 按钮隐藏（已增强）。证实“先增强/英译、再由用户手动发送”。
+- 第二次点发送（content-desc=`发送`）：消息列表出现英文用户气泡 `Add a new select policy group named Tokyo to the current configuration.`；约 25 秒后收到成功助手回复（未自动应用配置）：**“已新增名为 Tokyo 的 select 策略组，成员包含 6 个日本节点及 Proxy（可用作兜底）…”**。本轮未见新的错误；对话页原有的“请求失败：模型返回了空内容（可能被截断或拒绝）”是历史消息，保留未动。
+- 测试后：恢复 Sogou 输入法（`ime set com.sohu.inputmethod.sogou.xiaomi/.SogouIME`）、卸载 ADBKeyboard；强停应用；`locksettings set-disabled false`、`svc power stayon false`、关闭通知栏；系统语言 `zh-CN`、时区 `Asia/Shanghai`、自动时区 `1`、TikTok locale `[]`、mock providers 0、app pid 空、7890 无监听。测试在测试机当前配置对话里留下了 1 个英文用户消息与对应 Tokyo 草稿回复（未应用 YAML）。
+
+### 19.4 本轮泄露检查结论（详见 NETWORK_LEAK_AUDIT.md）
+
+- **DNS**：默认 TUN 仅劫持 Android VPN DNS `1.1.1.1`/`1.0.0.1` 的 53 端口；Mihomo 上游 `nameserver` 默认明文 `223.5.5.5`/`119.29.29.29`，运行时不设 `respect-rules`（默认 false）/代理后缀/DoH，且应用进程被排除在 VPN 外，上游 DNS 直连底层网络。**存在 DNS 泄露的默认路径**；用户配置自行指定代理/加密 DNS 时可能避免。应用自身 OkHttp 流量（AI/订阅/探测）也被排除在 VPN 外。
+- **WebRTC**：`app/build.gradle.kts` 依赖与 `app/src/main/java` 中无 WebView/WebRTC/STUN/ICE；**本应用自身无 WebRTC 泄露路径**。第三方应用 IPv4 UDP 进 TUN；无按应用排除（只排除本应用）。
+- **IPv6 旁路**：`VergeVpnService.kt` 仅有 IPv4 地址 `172.19.0.1/30`、`0.0.0.0/0` 路由与 IPv4 DNS；`root["ipv6"]=false`/`dns.ipv6=false` 只影响 Mihomo，不接管 Android IPv6 路由。测试机底层 `rmnet_data1` 存在全局 IPv6 地址（240e:…）；IPv6 下的 DNS/WebRTC/QUIC 可能绕过 VPN。审计时试运行 `ip -6 route` 但 `am start-foreground-service` 因服务 `exported=false` 权限被拒，未取得 VPN 运行时路由/抓包。
+- 建议优先级（见 ROADMAP）：v0.9.0 网络隐私加固（IPv6 全捕获/封堵、DNS 走代理/防泄露、泄露自检与双栈真机抓包），再做 P1 剩余/中英日 UI/provider 与 P2 指纹/OEM 矩阵。
+
+### 19.5 未验证 / 限制
+
+- 只真机验证了成功路径（中文→英文增强、手动二次发送、成功回复）；增强失败/超时/空结果、直接发送原文、网络/API key 缺失、切换配置时的结果隔离未逐项真机故障注入；`completeText` 的本地 Mock HTTP 测试验证协议层。
+- 增强模型可能保留用户指定中文专有名词（按规则有意保留）；`lastEnhanced` 阻止对同一结果重复增强，用户编辑后会重新判断。非 ASCII 检测仅看非 ASCII 字母（纯 emoji/标点的中文输入不触发）。
+- DNS/WebRTC 为源码级审计；IPv6 旁路、真实 DNS 目的地址、TikTok/浏览器 WebRTC 行为需在启用 VPN 的双栈网络下抓包或查 `ip -6 route` 才能成为实测结论；本轮未改 VPN/DNS 行为。
+- 既有未验证边界：TikTok “附近”推荐、实体相机二维码解码、自定义非内置值逐项真机同步、Android 13 以下系统语言切换；中英日 UI 仍待做。
+
+### 19.6 收尾
+
+- 发布 v0.8.0：提交、tag `v0.8.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.8.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 收尾：测试机恢复输入法/锁屏/系统状态、强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

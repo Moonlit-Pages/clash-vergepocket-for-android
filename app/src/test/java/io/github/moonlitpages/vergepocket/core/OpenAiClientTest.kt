@@ -64,6 +64,15 @@ class OpenAiClientTest {
                         """{"error":{"message":"invalid credential unit-test-key-123456","type":"authentication_error"}}""",
                     )
                 }
+                "/plain/chat/completions" -> {
+                    capturedAuthorization.set(request.headers["authorization"])
+                    capturedPath.set(request.path)
+                    capturedBody.set(request.body)
+                    MiniResponse(
+                        200,
+                        """{"choices":[{"message":{"role":"assistant","content":"Please add a rule for example.com via PROXY."}}]}""",
+                    )
+                }
                 else -> MiniResponse(404, """{"error":{"message":"not found"}}""")
             }
         }
@@ -96,6 +105,26 @@ class OpenAiClientTest {
         assertTrue(body.contains("\"response_format\":{\"type\":\"json_object\"}"))
         assertTrue(body.contains("\"role\":\"user\""))
         assertTrue(body.contains("\"content\":\"hello\""))
+    }
+
+    @Test
+    fun completeTextOmitsJsonModeAndReturnsPlainContent() = runBlocking {
+        val result = client.completeText(
+            baseUrl = "http://127.0.0.1:$port/plain",
+            model = "unit-test-model",
+            apiKey = "unit-test-key-123456",
+            messages = ChatPromptEnhancer.buildMessages("给 example.com 添加走 PROXY 的规则"),
+        )
+        assertTrue(result.exceptionOrNull()?.message, result.isSuccess)
+        assertEquals("Please add a rule for example.com via PROXY.", result.getOrThrow())
+        assertEquals("/plain/chat/completions", capturedPath.get())
+        assertEquals("Bearer unit-test-key-123456", capturedAuthorization.get())
+        val body = capturedBody.get()!!
+        assertTrue(body.contains("\"model\":\"unit-test-model\""))
+        assertFalse(body.contains("response_format"))
+        assertTrue(body.contains("\"role\":\"system\""))
+        assertTrue(body.contains("plain ASCII"))
+        assertTrue(body.contains("给 example.com 添加走 PROXY 的规则"))
     }
 
     @Test

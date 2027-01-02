@@ -22,6 +22,10 @@ data class OpenedProfile(
     val report: ValidationReport,
     val messages: List<ChatMessage> = emptyList(),
     val chatBusy: Boolean = false,
+    /** True while a non-English draft is being enhanced/translated before sending. */
+    val chatEnhancing: Boolean = false,
+    /** Enhanced English prompt waiting to be placed in the composer for user review. */
+    val enhancedPrompt: String? = null,
 )
 
 data class ExitProbeState(

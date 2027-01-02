@@ -36,10 +36,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.moonlitpages.vergepocket.BuildConfig
+import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.SubscriptionInfoFormat
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
+import io.github.moonlitpages.vergepocket.ui.LabeledDropdown
 import io.github.moonlitpages.vergepocket.ui.Pill
 import io.github.moonlitpages.vergepocket.ui.ScreenHeader
 import io.github.moonlitpages.vergepocket.ui.SectionLabel
@@ -52,7 +54,18 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
     val settings = state.settings
     val running = state.phase is VpnPhase.Running
     LaunchedEffect(running) {
-        if (running) vm.refreshTiktokDiagnostics()
+        if (running) {
+            vm.refreshTiktokDiagnostics()
+            vm.refreshProviderDiagnostics()
+        }
+    }
+    val selectGroups = remember(state.activeYaml) {
+        ConfigValidator.validateText(state.activeYaml).config
+            ?.groupEntries()
+            ?.filter { it["type"] == "select" }
+            ?.mapNotNull { it["name"] as? String }
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
     }
     val clipboard = LocalClipboardManager.current
     var baseUrl by remember(settings.apiBaseUrl) { mutableStateOf(settings.apiBaseUrl) }
@@ -274,6 +287,95 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "VPN 运行时会显示低优先级前台通知，以便系统保留连接并提供“停止”操作。若状态栏没有通知，请到系统设置允许本应用发送通知。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            VergeCard {
+                SectionLabel("TikTok 出口策略组")
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "默认自动：优先 PROXY，其次首个 select，再其次首个策略组。这里只列出当前配置的 select 组；url-test/fallback 等自动组由内核测试/故障转移，不能在策略页手动固定。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                val autoLabel = "自动（PROXY / 首个 select）"
+                LabeledDropdown(
+                    label = "TikTok 用于出口的策略组",
+                    value = if (settings.tiktokExitGroup in selectGroups) settings.tiktokExitGroup else autoLabel,
+                    options = listOf(autoLabel) + selectGroups,
+                    enabled = selectGroups.isNotEmpty(),
+                    onSelected = { selected ->
+                        vm.setTiktokExitGroup(if (selected == autoLabel) "" else selected)
+                    },
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "修改后需重新点“应用目标国家”或在“策略”页选择节点；只改本应用设置，不改保存的 YAML。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            val provider = state.providerDiagnostics
+            VergeCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel("远程 Provider（规则 / 代理）")
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = { vm.refreshProviderDiagnostics(refresh = true) },
+                        enabled = running && !provider.loading,
+                    ) { Text(if (provider.loading) "刷新中…" else "刷新远程") }
+                }
+                Spacer(Modifier.height(6.dp))
+                when {
+                    provider.error != null -> Text(
+                        "说明：${provider.error}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    !running -> Text(
+                        "启动 VPN 后可读取规则/代理 provider 状态。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    provider.providers.isEmpty() -> Text(
+                        "当前配置没有外部 rule/proxy provider，或内核未报告。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    else -> {
+                        provider.providers.take(12).forEach { item ->
+                            val empty = if (item.count <= 0) "（空 / 可能不可达）" else ""
+                            Text(
+                                "• ${item.name} · ${item.type}/${item.vehicleType} · ${item.count} 条$empty · 更新 ${item.updatedAt.take(19).replace('T', ' ').ifBlank { "未知" }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (item.count > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (provider.providers.size > 12) {
+                            Text(
+                                "显示前 12 个（共 ${provider.providers.size} 个）。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (provider.refreshErrors.isNotEmpty()) {
+                            Text(
+                                "刷新失败：${provider.refreshErrors.take(5).joinToString("；")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "读取核心 Provider 状态；“刷新远程”会逐项请求远程 provider URL（可能耗时/耗流量），不显示 URL/token；仅内存快照，不改 YAML。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

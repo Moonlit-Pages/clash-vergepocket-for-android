@@ -32,6 +32,27 @@ class TikTokRulesTest {
     }
 
     @Test
+    fun preferredSelectGroupOverridesAutoAndFallsBackForUnknownOrAutoGroup() {
+        val config = TestFixtures.config()
+        config.upsertGroup(
+            mapOf(
+                "name" to "CHOOSE",
+                "type" to "select",
+                "proxies" to listOf("A", "B"),
+            ),
+        )
+        assertEquals("CHOOSE", TikTokRules.targetGroup(config, "CHOOSE"))
+        assertEquals("PROXY", TikTokRules.targetGroup(config, "AUTO"))
+        assertEquals("PROXY", TikTokRules.targetGroup(config, "MISSING"))
+        assertEquals("PROXY", TikTokRules.targetGroup(config, ""))
+
+        val prepared = TikTokRules.prepareForSubscription(config.toYaml(), "CHOOSE")
+        assertEquals("CHOOSE", prepared.target)
+        assertTrue(prepared.yaml.contains("DOMAIN-SUFFIX,tiktok.com,CHOOSE"))
+        assertTrue(ConfigValidator.validateText(prepared.yaml).report.ok)
+    }
+
+    @Test
     fun insertsRulesBeforeFirstMatchAndKeepsExistingRules() {
         val config = TestFixtures.config()
         val originalRules = config.ruleEntries()

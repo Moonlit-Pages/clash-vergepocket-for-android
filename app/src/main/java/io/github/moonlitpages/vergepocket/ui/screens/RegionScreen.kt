@@ -249,7 +249,7 @@ private fun TargetCountryCard(
         profile?.let { "${it.code} · ${it.name}" }.orEmpty()
     }
     var showCustomDialog by remember { mutableStateOf(false) }
-    val groupName = activeConfig?.let { TikTokRules.targetGroup(it) }
+    val groupName = activeConfig?.let { TikTokRules.targetGroup(it, state.settings.tiktokExitGroup) }
     val exitNode = state.groups.firstOrNull { it.name == groupName }?.selected
     val exitMatches = profile != null && exitNode != null && CountryNodeMatcher.matches(exitNode, profile)
 

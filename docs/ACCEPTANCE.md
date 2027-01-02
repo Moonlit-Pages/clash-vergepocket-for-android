@@ -265,13 +265,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **15 套件 / 98 项**全部通过（`ConfigEditingTest` 新增 DNS 防泄露测试并扩展 IPv6 REJECT 断言）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 1 分 42 秒；最终增量 1 分 23 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.9.0.md](../release/RELEASE_NOTES_v0.9.0.md)；验收见第 20 节；审计更新见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.9.0>。
 
-### 7.13 v0.10.0（当前；P2 TikTok 连接诊断与当前节点延迟）
+### 7.13 v0.10.0（版本历史；P2 TikTok 连接诊断与当前节点延迟）
 
 - Release APK：`clash-vergepocket-for-android-0.10.0-release.apk`；大小 **76,747,763 字节**（约 73.2 MiB）；versionCode **13**、versionName **0.10.0**。
 - Release SHA-256：`da3ea81ae1e117caaafbca51e31e9bc27b5543a9e432a33f969b2d70f4dc8779`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 13 / versionName 0.10.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 **16 套件 / 101 项**全部通过（新增 `TikTokConnectionDiagnosticsTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 1 分 32 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.10.0.md](../release/RELEASE_NOTES_v0.10.0.md)；验收见第 21 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.10.0>。
+
+### 7.14 v0.11.0（当前；P1 远程 Provider 状态/刷新、可自定义 TikTok 出口组与嵌套组说明）
+
+- Release APK：`clash-vergepocket-for-android-0.11.0-release.apk`；大小 **76,758,151 字节**（约 73.2 MiB）；versionCode **14**、versionName **0.11.0**。
+- Release SHA-256：`a0f3cbf5b770d344129432533489d3a79d6b89442e718600dc03e9af16567246`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 14 / versionName 0.11.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 **16 套件 / 102 项**全部通过（`TikTokRulesTest` 新增 1 项自定义出口组测试）；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 47 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.11.0.md](../release/RELEASE_NOTES_v0.11.0.md)；验收见第 22 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.11.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -934,3 +942,43 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.10.0：提交、tag `v0.10.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.10.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 收尾：测试机恢复锁屏/输入法/系统状态，停止 VPN、强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 22. 2027-01-02 v0.11.0：P1 远程 Provider、TikTok 出口组与嵌套策略组说明
+
+### 22.1 变更
+
+- `engine/MihomoEngine.kt`：新增 `queryProviders(): List<JsonObject>`（`queryExternalProviders` action；data 可为 JSON 字符串或数组，读取 `connections` 类似结构外的 provider 数组；解析字段 `name`/`type`/`vehicle-type`/`count`/`update-at`）与 `suspend fun updateExternalProvider(type, name): String?`（`updateExternalProvider` action，payload `type`/`name`；成功 null、失败 message 的前 160 字）。
+- `data/SettingsStore.kt`：`AppSettings.tiktokExitGroup: String = ""`（DataStore `tiktok_exit_group`，空=自动）及 `setTiktokExitGroup`。
+- `region/TikTokRules.kt`：`targetGroup(config, preferred: String? = null)`：preferred 存在且 type 为 select 时优先；否则 PROXY（仅 select）→首个 select→首个组。`prepareForSubscription(yaml, preferred)` 透传偏好。
+- `ui/MainViewModel.kt`：所有 `TikTokRules.targetGroup`/`prepareForSubscription` 调用使用 `_ui.value.settings.tiktokExitGroup`（手动添加 TikTok 规则、订阅导入/更新自动补规则、TikTok 诊断目标组、应用目标国家出口）。新增 `setTiktokExitGroup(group)`（DataStore、UI settings、refreshGroups/refreshTiktokDiagnostics、提示重新应用生效）与 `refreshProviderDiagnostics(refresh: Boolean=false)`（VPN 未连接报错；refresh=true 时逐项调用 updateExternalProvider；重新 query 后写入 ProviderInfoView 列表；刷新失败仅记录“name：刷新失败”，不泄露 URL/token）。新增 `UiState.providerDiagnostics`。
+- `ui/UiState.kt`：新增 `ProviderInfoView(name, type, vehicleType, count, updatedAt)`、`ProviderDiagnosticsState(loading, error, providers, refreshErrors, refreshedAt)` 与 `UiState.providerDiagnostics`。
+- `ui/screens/SettingsScreen.kt`：新增“TikTok 出口策略组”卡片（`LabeledDropdown`，仅列当前配置的 select 组 + “自动（PROXY / 首个 select）”；选择值走 `setTiktokExitGroup`）与“远程 Provider（规则 / 代理）”卡片（列表/空状态/错误、“刷新远程”按钮、隐私提示）；进入设置且 VPN 运行时同时刷新 TikTok 诊断与 Provider 状态。
+- `ui/screens/StrategyScreen.kt`：新增 `groupNames` 传入卡片，成员是策略组时 label 加“（组）”；select 组有嵌套成员时说明先选父子组/子组 url-test/fallback 由内核自动选；自动组提示可在“设置 → TikTok 出口策略组”选 select 组手动固定。
+- `ui/screens/RegionScreen.kt`：目标卡片 groupName 使用 `TikTokRules.targetGroup(it, state.settings.tiktokExitGroup)`。
+- 版本 versionCode 13→14、versionName 0.10.0→0.11.0；README、ACC 7.13/7.14/22、ROADMAP、`release/RELEASE_NOTES_v0.11.0.md`、`release/SHA256SUMS` 更新。
+
+### 22.2 自动化测试与构建
+
+- 单测 **16 套件 102 项，0 失败/错误/跳过**：`TikTokRulesTest.preferredSelectGroupOverridesAutoAndFallsBackForUnknownOrAutoGroup`：自定义 select 组 `CHOOSE` 优先于自动；`AUTO`（url-test）/未知组/空值回退 `PROXY`；`prepareForSubscription(config.toYaml(), "CHOOSE")` 的 target 为 CHOOSE 且规则含 `DOMAIN-SUFFIX,tiktok.com,CHOOSE`、校验通过。既有 101 项（v0.10.0 诊断、v0.9.0 DNS/IPv6、v0.8.0 提示词等）保持通过。
+- `:app:testDebugUnitTest :app:assembleRelease` 最终成功（3 分 47 秒）；APK **76,758,151 字节**、SHA-256 `a0f3cbf5b770d344129432533489d3a79d6b89442e718600dc03e9af16567246`；`apksigner` 证书不变；`aapt2` versionCode 14 / versionName 0.11.0；无新增依赖/权限。
+
+### 22.3 真机验证（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 安装 versionCode 14 成功；启动 VPN 后进入设置页：
+  - **远程 Provider（规则 / 代理）**：卡片显示空状态 `当前配置没有外部 rule/proxy provider，或内核未报告。`（当前活跃配置确实没有外部 provider）；“刷新远程”按钮存在且 VPN 运行时可用（未在无 provider 情况下观察到网络刷新成功/失败路径）。
+  - **TikTok 出口策略组**：下拉选项为 `自动（PROXY / 首个 select）`、`Proxy`、`OpenAI`、`Netflix`、`DisneyPlus`、`TWMedia`、`Bilibili`。选择 `OpenAI` 后卡片显示 OpenAI，提示“TikTok 出口策略组已设为 OpenAI；重新应用目标国家或在策略页选择后生效。”；诊断卡目标策略组变为 `OpenAI`、当前节点 `🇯🇵日本03-Netflix丨OpenAI`、当前节点延迟 `495 ms（刚刚探测）`。再次打开下拉选择自动后值恢复 `自动（PROXY / 首个 select）`（收尾确认）。
+  - **策略页**：`Proxy` 显示当前节点 `🇺🇸美国01- Netflix丨OpenAI` 与 `最近延迟：708 ms（内核记录）`（来源核心 history）；当前配置这一屏的 Proxy 可见成员均为叶子节点，没有出现嵌套组“（组）”标签；嵌套组标签/说明实现已编译，但在该配置未实际观察到。
+- 测试后：停止代理、强停应用；`tun0`/v6 默认路由/7890/app pid 清零；`locksettings set-disabled false`、Sogou 输入法、系统语言 zh-CN、时区 Asia/Shanghai+自动时区、TikTok locale []、mock providers 0；仓库 clean。
+
+### 22.4 未验证 / 限制
+
+- 当前活跃配置没有外部 rule/proxy provider，**真实远程 provider 的刷新成功/失败路径未真机验证**；仅空状态、按钮/查询动作与编译路径验证。Provider `count=0` 只提示“空/可能不可达”，不区分网络、URL 或加载状态；刷新失败只显示 provider 名称+“刷新失败”，不显示可能含 token 的 URL。
+- 偏好 TikTok 出口组必须是当前配置的 `select` 组；`url-test`/`fallback` 等自动组仍由内核自动选，不能手动固定；偏好更改后需重新应用目标国家或在策略页选择；配置切换后偏好组不存在会自动回退。
+- 嵌套策略组“（组）”标记/说明未在当前配置真机观察到；未构造嵌套测试配置。
+- 策略页历史延迟仅当 `history` 有记录时显示，本轮真机显示 708 ms；不额外发测速请求。
+- 既有未验证项（v0.9.1 DNS 抓包/纯 IPv6/其他 OEM、TikTok “附近”、实体相机二维码、Android 13 以下系统语言、中英日 UI、可选指纹/OEM 矩阵）不变。目标国家出口健康守护仍未实现。
+
+### 22.5 收尾
+
+- 发布 v0.11.0：提交、tag `v0.11.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.11.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 收尾：测试机恢复锁屏/输入法/系统状态、停止 VPN/强停应用；恢复 TikTok 出口组为自动；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

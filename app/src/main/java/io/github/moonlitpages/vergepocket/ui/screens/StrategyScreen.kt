@@ -48,6 +48,7 @@ fun StrategyScreen(
 ) {
     LaunchedEffect(state.activeYaml, state.phase) { vm.refreshGroups() }
     val running = state.phase is VpnPhase.Running
+    val groupNames = state.groups.map { it.name }.toSet()
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -81,7 +82,7 @@ fun StrategyScreen(
             }
         } else {
             items(state.groups, key = { it.name }) { group ->
-                StrategyGroupCard(group = group, running = running, onSelect = { member ->
+                StrategyGroupCard(group = group, groupNames = groupNames, running = running, onSelect = { member ->
                     vm.selectGroupProxy(group.name, member)
                 })
             }
@@ -100,6 +101,7 @@ fun StrategyScreen(
 @Composable
 private fun StrategyGroupCard(
     group: GroupView,
+    groupNames: Set<String>,
     running: Boolean,
     onSelect: (String) -> Unit,
 ) {
@@ -144,7 +146,13 @@ private fun StrategyGroupCard(
                     selected = member == group.selected,
                     onClick = { onSelect(member) },
                     enabled = group.selectable && running,
-                    label = { Text(member, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = {
+                        Text(
+                            if (member in groupNames) "$member（组）" else member,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                 )
             }
         }
@@ -154,10 +162,23 @@ private fun StrategyGroupCard(
                 modifier = Modifier.padding(top = 2.dp),
             ) { Text(if (showAll) "收起成员" else "显示全部 ${group.members.size} 个成员") }
         }
+        val nestedGroups = group.members.filter { it in groupNames }
+        if (nestedGroups.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (group.selectable) {
+                    "带“（组）”的是嵌套策略组：先在此处选中子组，再到下方该子组卡片手动选择节点；子组为 url-test/fallback 时由内核自动选。"
+                } else {
+                    "此组包含嵌套策略组（${nestedGroups.joinToString("、")}）。自动组由内核测试/故障转移；其中的 select 子组可在下方对应卡片单独手动选择。"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (!group.selectable) {
             Spacer(Modifier.height(4.dp))
             Text(
-                "该类型由内核自动测试/故障转移，不能在这里手动指定。",
+                "该类型由内核自动测试/故障转移，不能在这里手动指定。若需手动固定 TikTok 出口，可在“设置 → TikTok 出口策略组”选择一个 select 组。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

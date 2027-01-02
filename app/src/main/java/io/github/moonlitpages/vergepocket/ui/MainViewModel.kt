@@ -404,7 +404,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!outcome.report.ok) {
             return "当前配置存在校验错误，请先修复：${outcome.report.errors.firstOrNull()?.display().orEmpty()}"
         }
-        val target = TikTokRules.targetGroup(config)
+        val target = TikTokRules.targetGroup(config, _ui.value.settings.tiktokExitGroup)
             ?: return "当前配置没有策略组。请先创建一个 select 策略组（例如 PROXY），再添加 TikTok 规则"
         val added = TikTokRules.addTo(config, target)
         if (added == 0) {
@@ -505,7 +505,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     post("订阅已下载但校验失败，未覆盖当前配置：${originalReport.errors.firstOrNull()?.display().orEmpty()}")
                     return@launch
                 }
-                val auto = TikTokRules.prepareForSubscription(downloaded)
+                val auto = TikTokRules.prepareForSubscription(downloaded, _ui.value.settings.tiktokExitGroup)
                 val text = auto.yaml
                 val report = if (auto.added > 0) ConfigValidator.validateText(text).report else originalReport
                 if (!report.ok) {
@@ -557,7 +557,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _ui.update { it.copy(busy = false, importFailure = formatImportFailure(originalReport)) }
             return
         }
-        val auto = if (source == ProfileSource.SUBSCRIPTION) TikTokRules.prepareForSubscription(text) else null
+        val auto = if (source == ProfileSource.SUBSCRIPTION) {
+            TikTokRules.prepareForSubscription(text, _ui.value.settings.tiktokExitGroup)
+        } else null
         val prepared = auto?.yaml ?: text
         val added = auto?.added ?: 0
         val report = if (added > 0) ConfigValidator.validateText(prepared).report else originalReport
@@ -1038,6 +1040,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setTiktokExitGroup(group: String) {
+        val value = group.trim()
+        viewModelScope.launch {
+            settingsStore.setTiktokExitGroup(value)
+            _ui.update { it.copy(settings = it.settings.copy(tiktokExitGroup = value)) }
+            refreshGroups()
+            refreshTiktokDiagnostics()
+            post(
+                if (value.isBlank()) "TikTok 出口策略组已恢复自动（PROXY / 首个 select）。"
+                else "TikTok 出口策略组已设为 $value；重新应用目标国家或在策略页选择后生效。"
+            )
+        }
+    }
+
     // ---------------------------------------------------------------------
     // VPN and runtime mode/groups
     // ---------------------------------------------------------------------
@@ -1161,7 +1177,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(tiktokDiagnostics = it.tiktokDiagnostics.copy(loading = true, error = null)) }
         viewModelScope.launch {
             val config = ConfigValidator.validateText(_ui.value.activeYaml).config
-            val targetGroup = config?.let { TikTokRules.targetGroup(it) }
+            val targetGroup = config?.let { TikTokRules.targetGroup(it, _ui.value.settings.tiktokExitGroup) }
             if (VpnRuntime.phase.value !is VpnPhase.Running) {
                 _ui.update {
                     it.copy(
@@ -1192,6 +1208,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         connections = tiktok,
                         totalConnections = raw.size,
                         error = if (targetGroup == null) "当前配置没有 TikTok 目标策略组" else null,
+                        refreshedAt = System.currentTimeMillis(),
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Read-only provider snapshot; when refresh=true also asks the core to re-fetch each remote provider. */
+    fun refreshProviderDiagnostics(refresh: Boolean = false) {
+        if (_ui.value.providerDiagnostics.loading) return
+        _ui.update {
+            it.copy(
+                providerDiagnostics = it.providerDiagnostics.copy(
+                    loading = true,
+                    error = null,
+                    refreshErrors = emptyList(),
+                ),
+            )
+        }
+        viewModelScope.launch {
+            if (VpnRuntime.phase.value !is VpnPhase.Running) {
+                _ui.update {
+                    it.copy(
+                        providerDiagnostics = ProviderDiagnosticsState(
+                            error = "VPN 未连接",
+                            refreshedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
+                return@launch
+            }
+            val refreshErrors = mutableListOf<String>()
+            if (refresh) {
+                val current = withContext(Dispatchers.IO) { MihomoEngine.queryProviders() }
+                for (provider in current) {
+                    val name = (provider["name"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val type = (provider["type"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    if (name.isBlank() || type.isBlank()) continue
+                    val error = withContext(Dispatchers.IO) { MihomoEngine.updateExternalProvider(type, name) }
+                    if (error != null) refreshErrors += "$name：刷新失败"
+                }
+            }
+            val raw = withContext(Dispatchers.IO) { MihomoEngine.queryProviders() }
+            val providers = raw.mapNotNull { provider ->
+                val name = (provider["name"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                if (name.isBlank()) return@mapNotNull null
+                ProviderInfoView(
+                    name = name,
+                    type = (provider["type"] as? JsonPrimitive)?.contentOrNull.orEmpty().ifBlank { "?" },
+                    vehicleType = (provider["vehicle-type"] as? JsonPrimitive)?.contentOrNull.orEmpty().ifBlank { "?" },
+                    count = (provider["count"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
+                    updatedAt = (provider["update-at"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                )
+            }
+            _ui.update {
+                it.copy(
+                    providerDiagnostics = ProviderDiagnosticsState(
+                        providers = providers,
+                        refreshErrors = refreshErrors,
                         refreshedAt = System.currentTimeMillis(),
                     ),
                 )
@@ -1231,7 +1306,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 post("当前配置无法解析，无法切换出口；请到“策略”页手动选择 ${profile.name} 节点")
                 return@launch
             }
-            val targetGroup = TikTokRules.targetGroup(config)
+            val targetGroup = TikTokRules.targetGroup(config, _ui.value.settings.tiktokExitGroup)
             if (targetGroup == null) {
                 post("当前配置没有 TikTok 可用的策略组；请先补充 TikTok 规则并在“策略”页手动选择出口。")
                 return@launch

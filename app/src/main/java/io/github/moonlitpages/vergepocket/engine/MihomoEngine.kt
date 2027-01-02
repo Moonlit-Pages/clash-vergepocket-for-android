@@ -224,6 +224,31 @@ object MihomoEngine {
         }
     }
 
+    /** External rule/proxy providers known to the running core (no URLs are persisted here). */
+    fun queryProviders(): List<JsonObject> {
+        if (!initialized || !Clash.isLoaded()) return emptyList()
+        return try {
+            val data = actionBlocking("queryExternalProviders", null)
+            val array = when (data) {
+                is JsonPrimitive -> json.parseToJsonElement(data.content)
+                else -> data
+            } as? JsonArray ?: return emptyList()
+            array.mapNotNull { it as? JsonObject }
+        } catch (t: Throwable) {
+            emptyList()
+        }
+    }
+
+    suspend fun updateExternalProvider(type: String, name: String): String? = withContextIo {
+        if (!initialized || !Clash.isLoaded()) return@withContextIo "内核未运行"
+        val payload = buildJsonObject {
+            put("type", type)
+            put("name", name)
+        }.toString()
+        runCatching { action("updateExternalProvider", payload); null }
+            .getOrElse { it.message?.take(160) ?: "刷新失败" }
+    }
+
     fun traffic(): TrafficSample {
         if (!Clash.isLoaded()) return TrafficSample()
         return try {

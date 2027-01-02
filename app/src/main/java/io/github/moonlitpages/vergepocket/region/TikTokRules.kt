@@ -39,10 +39,16 @@ object TikTokRules {
         "pangle.io",
     )
 
-    /** First select group, preferring the conventional PROXY name. */
-    fun targetGroup(config: ClashConfig): String? {
+    /** Preferred custom select group, otherwise PROXY, then the first select group. */
+    fun targetGroup(config: ClashConfig, preferred: String? = null): String? {
         val groups = config.groupEntries()
-        return (groups.firstOrNull { it["name"] == "PROXY" } ?: groups.firstOrNull { it["type"] == "select" } ?: groups.firstOrNull())
+        if (!preferred.isNullOrBlank()) {
+            val custom = groups.firstOrNull { it["name"] == preferred && it["type"] == "select" }
+            if (custom != null) return preferred
+        }
+        return (groups.firstOrNull { it["name"] == "PROXY" && it["type"] == "select" }
+            ?: groups.firstOrNull { it["type"] == "select" }
+            ?: groups.firstOrNull())
             ?.get("name") as? String
     }
 
@@ -76,12 +82,12 @@ object TikTokRules {
      * added to their first select group. Existing TikTok rules are left alone
      * so a provider's own routing choices are never mixed or rewritten.
      */
-    fun prepareForSubscription(yaml: String): TikTokAutoSetup {
+    fun prepareForSubscription(yaml: String, preferred: String? = null): TikTokAutoSetup {
         val config = ConfigValidator.validateText(yaml).config ?: return TikTokAutoSetup(yaml)
         if (alreadyRouted(config)) return TikTokAutoSetup(yaml)
         val hasSelectable = config.groupEntries().any { it["name"] == "PROXY" || it["type"] == "select" }
         if (!hasSelectable) return TikTokAutoSetup(yaml)
-        val target = targetGroup(config) ?: return TikTokAutoSetup(yaml)
+        val target = targetGroup(config, preferred) ?: return TikTokAutoSetup(yaml)
         val added = addTo(config, target)
         if (added == 0) return TikTokAutoSetup(yaml)
         val candidate = config.toYaml()

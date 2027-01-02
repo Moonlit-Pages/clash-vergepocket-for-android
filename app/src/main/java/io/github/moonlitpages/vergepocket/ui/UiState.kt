@@ -36,6 +36,22 @@ data class TikTokDiagnosticsState(
     val refreshedAt: Long = 0L,
 )
 
+data class ProviderInfoView(
+    val name: String,
+    val type: String,
+    val vehicleType: String,
+    val count: Int,
+    val updatedAt: String,
+)
+
+data class ProviderDiagnosticsState(
+    val loading: Boolean = false,
+    val error: String? = null,
+    val providers: List<ProviderInfoView> = emptyList(),
+    val refreshErrors: List<String> = emptyList(),
+    val refreshedAt: Long = 0L,
+)
+
 data class OpenedProfile(
     val meta: ProfileMeta,
     val yaml: String,
@@ -65,6 +81,7 @@ data class UiState(
     val traffic: TrafficSample = TrafficSample(),
     val groups: List<GroupView> = emptyList(),
     val tiktokDiagnostics: TikTokDiagnosticsState = TikTokDiagnosticsState(),
+    val providerDiagnostics: ProviderDiagnosticsState = ProviderDiagnosticsState(),
     val opened: OpenedProfile? = null,
     val apiKeyStored: Boolean = false,
     val apiKeyAvailable: Boolean = false,

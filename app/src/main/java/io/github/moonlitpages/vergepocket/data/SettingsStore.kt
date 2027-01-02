@@ -34,6 +34,8 @@ data class AppSettings(
     val previousSystemLocales: String = "",
     /** Opt-in: route DoH through the target proxy group and reject all IPv6 at the TUN. */
     val dnsLeakGuard: Boolean = false,
+    /** Preferred TikTok exit group name; blank means auto (PROXY, then first select). */
+    val tiktokExitGroup: String = "",
 )
 
 class SettingsStore(context: Context) {
@@ -53,6 +55,7 @@ class SettingsStore(context: Context) {
             syncSystemLocale = prefs[SYNC_SYSTEM_LOCALE] ?: false,
             previousSystemLocales = prefs[PREVIOUS_SYSTEM_LOCALES] ?: "",
             dnsLeakGuard = prefs[DNS_LEAK_GUARD] ?: false,
+            tiktokExitGroup = prefs[TIKTOK_EXIT_GROUP] ?: "",
         )
     }
 
@@ -105,6 +108,10 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[DNS_LEAK_GUARD] = enabled }
     }
 
+    suspend fun setTiktokExitGroup(group: String) {
+        appContext.dataStore.edit { it[TIKTOK_EXIT_GROUP] = group.trim() }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -118,5 +125,6 @@ class SettingsStore(context: Context) {
         private val SYNC_SYSTEM_LOCALE = booleanPreferencesKey("sync_system_locale")
         private val PREVIOUS_SYSTEM_LOCALES = stringPreferencesKey("previous_system_locales")
         private val DNS_LEAK_GUARD = booleanPreferencesKey("dns_leak_guard")
+        private val TIKTOK_EXIT_GROUP = stringPreferencesKey("tiktok_exit_group")
     }
 }

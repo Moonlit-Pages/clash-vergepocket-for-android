@@ -1027,6 +1027,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setDnsLeakGuard(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setDnsLeakGuard(enabled)
+            _ui.update { it.copy(settings = it.settings.copy(dnsLeakGuard = enabled)) }
+            reloadIfRunning()
+            post(if (enabled) "DNS 防泄露已开启；如 VPN 已连接，正在热重载运行时 DNS（保存的 YAML 不变）。" else "DNS 防泄露已关闭；运行时 DNS 恢复为配置值。")
+        }
+    }
+
     // ---------------------------------------------------------------------
     // VPN and runtime mode/groups
     // ---------------------------------------------------------------------

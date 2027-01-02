@@ -212,7 +212,7 @@ object MihomoEngine {
                 cb = callback,
                 device = "VergePocket",
                 stack = "gvisor",
-                address = "172.19.0.1/30",
+                address = "172.19.0.1/30,fd00:1:2:3::1/64",
                 dns = "1.1.1.1,1.0.0.1",
                 mtu = 1500,
             )

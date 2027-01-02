@@ -1,6 +1,6 @@
 # DNS / WebRTC 泄露审计（2027-01-02）
 
-适用版本：v0.7.0 / v0.8.0 基线（v0.8.0 仅新增对话提示词增强与普通文本回复解析，未改 VPN/DNS 路由）。
+适用版本：v0.8.0 审计基线；v0.9.0 的加固结果见第 6 节（v0.8.0 仅新增对话提示词增强与普通文本回复解析，未改 VPN/DNS 路由）。
 方法：静态审查源码、依赖清单与 Android `VpnService` 语义，并结合测试机（Xiaomi 13 Ultra / Android 16 / HyperOS 3.0）的接口/地址观察。**本轮未做数据包抓包**，因此结论区分“源码确定”“设计缺口”“待真机验证”。
 
 ## 0. 结论摘要
@@ -96,3 +96,10 @@
 - 本项目源码：`app/src/main/java/io/github/moonlitpages/vergepocket/vpn/VergeVpnService.kt`、`engine/MihomoEngine.kt`、`core/ClashConfig.kt`、`app/build.gradle.kts`；依赖 `libmihomo-android v0.3.23` 的 `startTUN` / `tun.go`。
 
 > 提醒：以上是 2027-01-02 的静态审计。实际 DNS 目的地址、IPv6 旁路与第三方 WebRTC 行为必须在启用 VPN 的双栈网络下抓包/`ip -6 route` 验证后才能升级为“已实测”。
+
+## 6. v0.9.0 加固结果（2027-01-02）
+
+- **IPv6 旁路（默认生效）**：`VergeVpnService.Builder` 增加 `fd00:1:2:3::1/64` 与 `::/0` 路由；`MihomoEngine.startTun` 地址参数为 `172.19.0.1/30,fd00:1:2:3::1/64`；`RuntimeConfigBuilder` 运行时首条规则为 `IP-CIDR6,::/0,REJECT,no-resolve`（原始 YAML 不变）。真机（Android 17 / HyperOS 4.0.2.0）确认 `tun0` 有 IPv6 地址、`ip -6 route` 的默认路由为 `dev tun0 table 1057`、`ip -6 route get 2001:4860:4860::8888` 走 `tun0`；`curl -4 https://1.1.1.1/` 返回 301，而 `curl -6 https://[2606:4700:4700::1111]/` 返回 `http=000`（超时），与 IPv6 REJECT 一致。仍**未抓包**；纯 IPv6 环境/其他 Android/OEM 未验证。
+- **DNS 防泄露（可选，默认关闭）**：设置页“网络隐私”开关（`AppSettings.dnsLeakGuard`，DataStore `dns_leak_guard`）；开启时 `RuntimeConfigBuilder` 运行时把 `nameserver` 换为 `https://1.1.1.1/dns-query`、`https://1.0.0.1/dns-query`，设 `respect-rules: true`、`proxy-server-nameserver`（来自 `default-nameserver`），移除 `fallback`/`fallback-filter`/`nameserver-policy`/`direct-nameserver`，并在规则最前加入 `IP-CIDR,1.1.1.1/32,<目标组>,no-resolve` 与 `1.0.0.1/32,<目标组>,no-resolve`（目标组：`PROXY` → 首个 `select` → 首个策略组）。只改运行时副本，保存的 YAML 不变。真机开启后诊断显示“已开启（DoH 经目标策略组）”，VPN 热重载，`ping example.com` 解析为 IPv4 并成功、IPv4 HTTPS 仍 301；关闭后恢复。**未抓包**确认 DoH 实际出口；`proxy-server-nameserver` 的引导解析仍直连 `default-nameserver`（代理服务器域名可能暴露）；目标组选 `DIRECT` 或 1.1.1.1 被封锁时可能仍直连/解析失败，可关闭开关。
+- **WebRTC**：本应用仍无 WebView/WebRTC/STUN 依赖；第三方应用的 IPv4 UDP 仍进 TUN，IPv6 路径现被 TUN 接管并 REJECT（影响 WebRTC/QUIC 的 IPv6 候选）；未做 TikTok/浏览器 WebRTC 抓包。
+- **仍未做**：双栈与纯 IPv6 网络的 tcpdump/抓包证明 DNS 实际出口；其他 Android 16 及 OEM 回归；DNS 防泄露默认开启的决策；应用自身 OkHttp 流量是否也走代理的选项。

@@ -249,13 +249,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **14 套件 / 93 项**全部通过（新增 `SystemLocaleResultTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 23 秒；修复设置刷新后增量 2 分 33 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.7.0.md](../release/RELEASE_NOTES_v0.7.0.md)；验收见第 18 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.7.0>。
 
-### 7.11 v0.8.0（当前；对话非英语提示词增强+英译两步发送、普通文本回复兜底）
+### 7.11 v0.8.0（版本历史；对话非英语提示词增强+英译两步发送、普通文本回复兜底）
 
 - Release APK：`clash-vergepocket-for-android-0.8.0-release.apk`；大小 **76,732,611 字节**（约 73.2 MiB）；versionCode **11**、versionName **0.8.0**。
 - Release SHA-256：`402668a957661e1b69022490c8d58314309576e8dde3740632f6bb67298256b6`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 11 / versionName 0.8.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 **15 套件 / 97 项**全部通过（新增 `ChatPromptEnhancerTest` 3 项、`OpenAiClientTest.completeTextOmitsJsonModeAndReturnsPlainContent` 1 项；更新 `AiProtocolTest`）；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 7 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.8.0.md](../release/RELEASE_NOTES_v0.8.0.md)；验收见第 19 节；漏洞/泄露审计见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.8.0>。
+
+### 7.12 v0.9.0（当前；IPv6 防旁路 + 可选 DNS 防泄露）
+
+- Release APK：`clash-vergepocket-for-android-0.9.0-release.apk`；大小 **76,735,239 字节**（约 73.2 MiB）；versionCode **12**、versionName **0.9.0**。
+- Release SHA-256：`8218f4a070a3dcb182dbbf7e52958a40bb81e3e73bac9a6084d35a9aa8f352b7`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 12 / versionName 0.9.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
+- 单测 **15 套件 / 98 项**全部通过（`ConfigEditingTest` 新增 DNS 防泄露测试并扩展 IPv6 REJECT 断言）；`:app:testDebugUnitTest :app:assembleRelease` 成功（首次 1 分 42 秒；最终增量 1 分 23 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.9.0.md](../release/RELEASE_NOTES_v0.9.0.md)；验收见第 20 节；审计更新见 [NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md)；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.9.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -837,3 +845,45 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.8.0：提交、tag `v0.8.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.8.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 收尾：测试机恢复输入法/锁屏/系统状态、强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 20. 2027-01-02 v0.9.0：IPv6 防旁路与可选 DNS 防泄露
+
+### 20.1 变更
+
+- `core/ClashConfig.kt` `RuntimeConfigBuilder`：
+  - `forVpn(config, mode, dnsLeakGuard: Boolean = false)` 签名扩展；默认运行时规则最前插入 `IP-CIDR6,::/0,REJECT,no-resolve`（保存的 YAML 不改；如果已存在则不重复）。新增 `addRulesAtTop`/`targetProxyGroup` 私有辅助；`targetProxyGroup` 选择顺序与 `TikTokRules.targetGroup` 一致：`PROXY`、首个 `select`、首个策略组。
+  - 当 `dnsLeakGuard=true` 且存在目标策略组时：`dns.nameserver = ["https://1.1.1.1/dns-query","https://1.0.0.1/dns-query"]`；`dns.respect-rules = true`；`dns.proxy-server-nameserver` 取现有 `default-nameserver`（空则默认 `223.5.5.5`/`119.29.29.29`）；运行时移除 `fallback`/`fallback-filter`/`nameserver-policy`/`direct-nameserver`/`direct-nameserver-follow-policy`；规则最前加入 `IP-CIDR,1.1.1.1/32,<group>,no-resolve` 与 `IP-CIDR,1.0.0.1/32,<group>,no-resolve`（位于 IPv6 REJECT 之后）。只改运行时副本。
+- `vpn/VergeVpnService.kt`：`Builder` 增加 `.addAddress("fd00:1:2:3::1", 64)` 与 `.addRoute("::", 0)`；两处 `RuntimeConfigBuilder.forVpn(...)` 传入 `settings.dnsLeakGuard`（启动与热重载）。
+- `engine/MihomoEngine.kt`：`startTun` 的 `address` 参数改为 `172.19.0.1/30,fd00:1:2:3::1/64`（libmihomo v0.3.23 支持 CIDR 列表；`ipv6:false`/`dns.ipv6:false` 保持 IPv4 优先；TUN 将 IPv6 交给规则层 REJECT）。
+- `data/SettingsStore.kt`：`AppSettings.dnsLeakGuard: Boolean = false`（DataStore `dns_leak_guard`，默认关闭）；`setDnsLeakGuard`。
+- `ui/MainViewModel.kt`：`setDnsLeakGuard(enabled)` 写入 DataStore、更新 `_ui.settings`、`reloadIfRunning()` 触发热重载并提示。
+- `ui/screens/SettingsScreen.kt`：新增“网络隐私”卡片与“DNS 防泄露（实验：DoH 走目标策略组）”Switch；诊断字符串新增“DNS 防泄露：已开启（DoH 经目标策略组）/关闭”与“VPN 路由：IPv4 + IPv6 接管（IPv6 流量 REJECT）”；说明文字标明覆盖运行时 DNS 字段但不改保存的 YAML、proxy 域名仍由 default-nameserver 引导。
+- `ui/screens/HomeScreen.kt`：首页“Android 上的不同做法”说明改为“VPN 出口以 IPv4 为主（内核 ipv6:false）；Android TUN 同时接管 IPv6 并用运行时规则 REJECT…”。
+- 版本 versionCode 11→12、versionName 0.8.0→0.9.0；README、ACC 7.11/7.12/20、ROADMAP、`docs/NETWORK_LEAK_AUDIT.md`（第 6 节）、`release/RELEASE_NOTES_v0.9.0.md`、`release/SHA256SUMS` 更新。
+
+### 20.2 自动化测试与构建
+
+- 单测 **15 套件 98 项，0 失败/错误/跳过**：`ConfigEditingTest` 新增 1 项 `dnsLeakGuardRoutesDohViaTargetGroupAndKeepsSavedConfig`（验证 DoH nameserver、respect-rules、proxy-server-nameserver、移除 fallback/policy/direct、IPv6 REJECT 与两条 IP-CIDR 规则、原始 `dns`/规则不变、ConfigValidator 通过）；既有 `runtimeVpnCopyHardensAndCompletesConfigWithoutTouchingSavedYaml` 新增运行时首条规则为 IPv6 REJECT 且原始配置未含该规则的断言。
+- `:app:testDebugUnitTest` 首次（改动后）通过（1 分 40 秒）；`:app:testDebugUnitTest :app:assembleRelease` 首次成功（1 分 42 秒）；更新 HomeScreen 文案后最终增量构建成功（1 分 23 秒，98 项通过）。
+- 最终 APK **76,735,239 字节**、SHA-256 `8218f4a070a3dcb182dbbf7e52958a40bb81e3e73bac9a6084d35a9aa8f352b7`；`apksigner` 证书不变；`aapt2` versionCode 12 / versionName 0.9.0；无新增依赖/权限。候选包（更新首页文案前）哈希 `ea4cee9b...` 不发布；最终安装的是 `8218...`。
+
+### 20.3 真机验证（Xiaomi 13 Ultra，测试机由 Android 16 / HyperOS 3.0 OTA 升级到 Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 安装 versionCode 12（候选与最终包均 `adb install -r` 成功）。诊断卡显示 `Clash Vergepocket for Android 0.9.0`、`Android 17（SDK 37）`、`Build：Xiaomi/ishtar/ishtar:17/CP2A.260605.016/OS4.0.2.0.XMACNXM:user/release-keys`、目标国家自定义、当前配置“导入的配置（对话）”、`DNS 防泄露：关闭`、`VPN 路由：IPv4 + IPv6 接管（IPv6 流量 REJECT）`。
+- **VPN 运行时路由**（应用启动后显示“代理已连接”；设置页网络隐私卡片可见；`ip -o addr show`）：`tun0` 有 `inet 172.19.0.1/30`、`inet6 fd00:1:2:3::1/64` 与 link-local IPv6。`ip -4 route show table all` 有 `default dev tun0 table 1057`；`ip -6 route show table all` 有 `default dev tun0 table 1057 proto static metric 1024`、`fd00:1:2:3::/64 dev tun0` 等。`ip -6 route get 2001:4860:4860::8888` 输出 `2001:4860:4860::8888 dev tun0 table 1057 proto static src fd00:1:2:3::1`。
+- **IPv6 阻断对照**：`curl -4 -m 5 https://1.1.1.1/` 返回 `301`；`curl -6 -m 5 https://[2606:4700:4700::1111]/` 返回 `http=000`（命令退出码 35，5 秒超时）；`ping -c 1 -W 3 example.com` 返回 IPv4 地址 `172.66.147.243` 并 1/1 成功。
+- **DNS 防泄露开关**：初始开关 `checked=false`；点击后 `checked=true`、诊断卡显示 `DNS 防泄露：已开启（DoH 经目标策略组）`，VPN 热重载后 `ping example.com` 成功（解析 172.66.147.243）、IPv4 HTTPS 仍 301，IPv6 route 仍经 tun0；点击关闭后 `checked=false`、诊断显示“DNS 防泄露：关闭”，VPN 仍运行。
+- 测试后：点击首页“停止代理”、强停应用；`tun0` 计数 0、v6 默认路由 0、`:7890` 监听 0、app pid 空；`locksettings set-disabled false`、Sogou 输入法、系统语言 `zh-CN`、时区 `Asia/Shanghai`、自动时区 1、TikTok locale `[]`、mock providers 0。
+- 说明：DNS 防泄露为默认关闭的可选开关；本轮真机验证的是开关/热重载/解析连通性与路由状态，**没有抓包**证明 DoH 查询的最终出口，也未在纯 IPv6 网络、其他 Android/OEM 上复测。
+
+### 20.4 未验证 / 限制
+
+- 未用 tcpdump/抓包验证 DNS 查询确实经代理 DoH 出口；`respect-rules` 的规则匹配、目标组选 `DIRECT` 时 DoH 直连或 1.1.1.1 被网络封锁时的失败回退未逐项真机注入；`proxy-server-nameserver` 引导解析（default-nameserver）仍直连且可能暴露代理服务器域名。
+- IPv6 捕获与 REJECT 仅在 Android 17 / HyperOS 4.0.2.0 真机验证；Android 16 及更早/OEM 行为未全量验证。IPv6 被拒绝后依赖应用 Happy Eyeballs 回退 IPv4；纯 IPv6 网络不可用。IPv6 规则默认生效而 DNS 防泄露默认关闭，因此默认行为仍可能 DNS 直连。
+- 第三方应用（TikTok/浏览器）WebRTC/QUIC 未抓包；本应用自身仍无 WebView/WebRTC/STUN 栈。TikTok “附近”推荐、实体相机二维码、自定义非内置值逐项系统同步、Android 13 以下系统语言切换等既有边界不变。
+- v0.9.0 没有实现“目标国家出口守护/日本健康池/无日本时只 REJECT TikTok”的自动 failover；当前 `CountryExitPlanner` 仍只按名称/旗帜选择，`url-test`/`fallback` 由内核自动处理；该策略建议已记录在路线图后续项。
+
+### 20.5 收尾
+
+- 发布 v0.9.0：提交、tag `v0.9.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.9.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 收尾：测试机恢复锁屏/输入法/系统状态、强停应用并停止 VPN；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

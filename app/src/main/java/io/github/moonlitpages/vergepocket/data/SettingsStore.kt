@@ -32,6 +32,8 @@ data class AppSettings(
     val syncSystemLocale: Boolean = false,
     /** System locale list captured before the first automatic switch, for one-tap restore. */
     val previousSystemLocales: String = "",
+    /** Opt-in: route DoH through the target proxy group and reject all IPv6 at the TUN. */
+    val dnsLeakGuard: Boolean = false,
 )
 
 class SettingsStore(context: Context) {
@@ -50,6 +52,7 @@ class SettingsStore(context: Context) {
             customTargetProfile = prefs[CUSTOM_TARGET_PROFILE] ?: "",
             syncSystemLocale = prefs[SYNC_SYSTEM_LOCALE] ?: false,
             previousSystemLocales = prefs[PREVIOUS_SYSTEM_LOCALES] ?: "",
+            dnsLeakGuard = prefs[DNS_LEAK_GUARD] ?: false,
         )
     }
 
@@ -98,6 +101,10 @@ class SettingsStore(context: Context) {
         }
     }
 
+    suspend fun setDnsLeakGuard(enabled: Boolean) {
+        appContext.dataStore.edit { it[DNS_LEAK_GUARD] = enabled }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -110,5 +117,6 @@ class SettingsStore(context: Context) {
         private val CUSTOM_TARGET_PROFILE = stringPreferencesKey("custom_target_profile")
         private val SYNC_SYSTEM_LOCALE = booleanPreferencesKey("sync_system_locale")
         private val PREVIOUS_SYSTEM_LOCALES = stringPreferencesKey("previous_system_locales")
+        private val DNS_LEAK_GUARD = booleanPreferencesKey("dns_leak_guard")
     }
 }

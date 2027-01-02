@@ -119,7 +119,9 @@ class ClashConfig(root: Map<String, Any?>) {
 
 /** Builds the effective profile handed to the embedded core. */
 object RuntimeConfigBuilder {
-    fun forVpn(config: ClashConfig, mode: String): ClashConfig {
+    private const val IPV6_REJECT_RULE = "IP-CIDR6,::/0,REJECT,no-resolve"
+
+    fun forVpn(config: ClashConfig, mode: String, dnsLeakGuard: Boolean = false): ClashConfig {
         val root = deepCopyMap(config.root)
         // The Android app owns the TUN fd and the controller is not needed.
         root.remove("tun")
@@ -130,7 +132,9 @@ object RuntimeConfigBuilder {
         root.remove("external-controller-cors")
         root.remove("secret")
         root["mode"] = mode
-        // The VPN interface is IPv4-only in this client.
+        // The core stays IPv4-preferred, but the Android TUN captures IPv6
+        // too and rejects it at the top of the rules so dual-stack sockets
+        // cannot bypass the tunnel on the underlying network.
         root["ipv6"] = false
         root["log-level"] = config.string("log-level") ?: "info"
 
@@ -148,6 +152,56 @@ object RuntimeConfigBuilder {
         val defaultDns = dns["default-nameserver"]
         if (defaultDns !is List<*> || defaultDns.isEmpty()) dns["default-nameserver"] = arrayListOf("223.5.5.5", "119.29.29.29")
         root["dns"] = dns
+        val extraRules = mutableListOf(IPV6_REJECT_RULE)
+        if (dnsLeakGuard) {
+            val group = targetProxyGroup(root)
+            if (group != null) {
+                val bootstrap = (dns["default-nameserver"] as? List<*>)
+                    ?.filterIsInstance<String>()
+                    ?.filter { it.isNotBlank() }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: listOf("223.5.5.5", "119.29.29.29")
+                dns["nameserver"] = arrayListOf("https://1.1.1.1/dns-query", "https://1.0.0.1/dns-query")
+                dns["respect-rules"] = true
+                dns["proxy-server-nameserver"] = ArrayList(bootstrap)
+                // Privacy mode: avoid fallback/policy/direct resolvers that
+                // would make some queries bypass the proxy path.
+                dns.remove("fallback")
+                dns.remove("fallback-filter")
+                dns.remove("nameserver-policy")
+                dns.remove("direct-nameserver")
+                dns.remove("direct-nameserver-follow-policy")
+                root["dns"] = dns
+                extraRules += listOf(
+                    "IP-CIDR,1.1.1.1/32,$group,no-resolve",
+                    "IP-CIDR,1.0.0.1/32,$group,no-resolve",
+                )
+            }
+        }
+        addRulesAtTop(root, extraRules)
         return ClashConfig(root)
+    }
+
+    /** Same preference as the TikTok target group: PROXY, then first select, then first group. */
+    private fun targetProxyGroup(root: Map<String, Any?>): String? {
+        val groups = (root["proxy-groups"] as? List<*>)?.filterIsInstance<Map<*, *>>() ?: return null
+        val group = groups.firstOrNull { it["name"] == "PROXY" }
+            ?: groups.firstOrNull { it["type"] == "select" }
+            ?: groups.firstOrNull()
+        return group?.get("name") as? String
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun addRulesAtTop(root: MutableMap<String, Any?>, rulesToAdd: List<String>) {
+        val current = when (val raw = root["rules"]) {
+            null -> ArrayList<Any?>().also { root["rules"] = it }
+            is MutableList<*> -> raw as MutableList<Any?>
+            is List<*> -> ArrayList<Any?>(raw).also { root["rules"] = it }
+            else -> return
+        }
+        val missing = rulesToAdd.filterNot { rule ->
+            current.any { it is String && it.trim().equals(rule, ignoreCase = true) }
+        }
+        if (missing.isNotEmpty()) current.addAll(0, missing)
     }
 }

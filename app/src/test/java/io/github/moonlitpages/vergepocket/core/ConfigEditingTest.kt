@@ -101,7 +101,45 @@ class ConfigEditingTest {
         val dns = runtime.root["dns"] as Map<*, *>
         assertEquals(true, dns["enable"])
         assertTrue((dns["nameserver"] as List<*>).isNotEmpty())
+        assertEquals("IP-CIDR6,::/0,REJECT,no-resolve", runtime.ruleEntries().first())
+        assertFalse(original.ruleEntries().contains("IP-CIDR6,::/0,REJECT,no-resolve"))
         assertFalse(runtimeYaml.contains("external-controller"))
         assertTrue(ConfigValidator.validate(runtime).errors.toString(), ConfigValidator.validate(runtime).ok)
+    }
+
+    @Test
+    fun dnsLeakGuardRoutesDohViaTargetGroupAndKeepsSavedConfig() {
+        val original = TestFixtures.config()
+        original.setValue(
+            "dns",
+            linkedMapOf(
+                "enable" to true,
+                "nameserver" to listOf("223.5.5.5"),
+                "fallback" to listOf("8.8.8.8"),
+                "nameserver-policy" to mapOf("geosite:cn" to listOf("223.5.5.5")),
+                "direct-nameserver" to listOf("119.29.29.29"),
+                "default-nameserver" to listOf("223.5.5.5"),
+            ),
+        )
+        val runtime = RuntimeConfigBuilder.forVpn(original, "rule", dnsLeakGuard = true)
+        val dns = runtime.root["dns"] as Map<*, *>
+        assertEquals(listOf("https://1.1.1.1/dns-query", "https://1.0.0.1/dns-query"), dns["nameserver"])
+        assertEquals(true, dns["respect-rules"])
+        assertEquals(listOf("223.5.5.5"), dns["proxy-server-nameserver"])
+        assertFalse(dns.containsKey("fallback"))
+        assertFalse(dns.containsKey("nameserver-policy"))
+        assertFalse(dns.containsKey("direct-nameserver"))
+
+        val rules = runtime.ruleEntries()
+        assertEquals("IP-CIDR6,::/0,REJECT,no-resolve", rules[0])
+        assertTrue(rules.contains("IP-CIDR,1.1.1.1/32,PROXY,no-resolve"))
+        assertTrue(rules.contains("IP-CIDR,1.0.0.1/32,PROXY,no-resolve"))
+        assertTrue(ConfigValidator.validate(runtime).errors.toString(), ConfigValidator.validate(runtime).ok)
+
+        val savedDns = original.root["dns"] as Map<*, *>
+        assertEquals(listOf("223.5.5.5"), savedDns["nameserver"])
+        assertTrue(savedDns.containsKey("fallback"))
+        assertTrue(savedDns.containsKey("nameserver-policy"))
+        assertFalse(original.ruleEntries().contains("IP-CIDR6,::/0,REJECT,no-resolve"))
     }
 }

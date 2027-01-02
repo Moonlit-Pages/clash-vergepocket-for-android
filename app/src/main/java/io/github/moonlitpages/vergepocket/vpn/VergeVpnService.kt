@@ -89,14 +89,16 @@ class VergeVpnService : VpnService() {
                 if (prepare(this@VergeVpnService) != null) {
                     throw VpnStartException("尚未授予 VPN 权限，请在应用内重新点击启动并同意系统弹窗")
                 }
-                val runtime = RuntimeConfigBuilder.forVpn(config, settings.mode)
+                val runtime = RuntimeConfigBuilder.forVpn(config, settings.mode, settings.dnsLeakGuard)
                 MihomoEngine.startSession(this@VergeVpnService, runtime.toYaml())?.let { throw VpnStartException(it) }
 
                 val builder = Builder()
                     .setSession(getString(R.string.app_name))
                     .setMtu(1500)
                     .addAddress("172.19.0.1", 30)
+                    .addAddress("fd00:1:2:3::1", 64)
                     .addRoute("0.0.0.0", 0)
+                    .addRoute("::", 0)
                     .addDnsServer("1.1.1.1")
                     .addDnsServer("1.0.0.1")
                     .setConfigureIntent(
@@ -153,7 +155,7 @@ class VergeVpnService : VpnService() {
                 if (config == null || !outcome.report.ok) {
                     throw VpnStartException("配置校验失败，继续使用上一份已生效配置")
                 }
-                val runtime = RuntimeConfigBuilder.forVpn(config, settings.mode)
+                val runtime = RuntimeConfigBuilder.forVpn(config, settings.mode, settings.dnsLeakGuard)
                 val selections = MihomoEngine.queryProxies().mapNotNull { (name, value) ->
                     val now = (value["now"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
                     if (!now.isNullOrBlank()) name to now else null

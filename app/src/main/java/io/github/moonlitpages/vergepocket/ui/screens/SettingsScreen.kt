@@ -77,6 +77,8 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
             appendLine("当前配置：${state.active?.name.orEmpty()}（${state.active?.source?.label.orEmpty()}）")
             val sub = state.active?.subscription?.let { SubscriptionInfoFormat.summary(it) }.orEmpty()
             appendLine("订阅流量/到期：${sub.ifBlank { "未提供或未更新" }}")
+            appendLine("DNS 防泄露：" + if (settings.dnsLeakGuard) "已开启（DoH 经目标策略组）" else "关闭")
+            appendLine("VPN 路由：IPv4 + IPv6 接管（IPv6 流量 REJECT）")
             append("不含订阅 URL、API Key、节点地址与登录信息")
         }
     }
@@ -219,6 +221,28 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                         "订阅地址可能带访问令牌，只保存在应用私有元数据中用于更新；不写入日志、不显示在路径中、不随仓库或导出内容传播。",
                     ),
                 )
+            }
+        }
+        item {
+            VergeCard {
+                SectionLabel("网络隐私")
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("DNS 防泄露（实验：DoH 走目标策略组）", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "开启后运行时使用 Cloudflare DoH（1.1.1.1/1.0.0.1）并强制 respect-rules，经 TikTok 目标策略组解析；会覆盖本配置的 nameserver/fallback/nameserver-policy/direct-nameserver，但不会修改保存的 YAML。代理节点域名仍由 default-nameserver 引导解析。需要 VPN 权限，切换时若已连接会自动热重载。IPv6 始终被 TUN 接管并 REJECT，避免双栈网络绕过 VPN。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.dnsLeakGuard,
+                        onCheckedChange = { vm.setDnsLeakGuard(it) },
+                    )
+                }
             }
         }
         item {

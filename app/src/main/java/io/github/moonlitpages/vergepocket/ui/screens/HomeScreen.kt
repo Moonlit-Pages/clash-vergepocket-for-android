@@ -379,7 +379,7 @@ fun HomeScreen(
                 SectionLabel("ANDROID 上的不同做法")
                 Spacer(Modifier.height(8.dp))
                 NoteLine("Android 不允许普通应用修改全局 HTTP 代理，因此这里使用 VpnService + Mihomo TUN 接管流量；系统设置里的“代理”不会被改动。")
-                NoteLine("VPN 模式为 IPv4，运行时开启 DNS 与 fake-ip，并移除配置中的 tun 与 external-controller，避免与本应用管理的接口冲突。")
+                NoteLine("VPN 出口以 IPv4 为主（内核 ipv6:false）；Android TUN 同时接管 IPv6 并用运行时规则 REJECT，避免双栈旁路；运行时开启 DNS 与 fake-ip，并移除配置中的 tun 与 external-controller，避免与本应用管理的接口冲突。")
                 NoteLine("开机自启、后台存活受系统厂商策略影响；前台通知可见时更容易保持连接。")
                 Spacer(Modifier.height(4.dp))
                 Text(

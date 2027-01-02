@@ -8,13 +8,13 @@
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-0E7C66)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF)
 
-**发布物：** [GitHub Release v0.8.0](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.8.0) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
+**发布物：** [GitHub Release v0.9.0](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.9.0) · [源码仓库](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)
 
 > **更名说明**：项目原名 VergePocket，现已更名为 **Clash Vergepocket for Android**，GitHub 仓库同步更名为 [clash-vergepocket-for-android](https://github.com/Moonlit-Pages/clash-vergepocket-for-android)（旧链接由 GitHub 自动重定向）。应用显示名已更新；`applicationId` 与 Kotlin 包名仍保留 `io.github.moonlitpages.vergepocket`（部分内部标识如类名、TUN 设备名也保持不变），因此既有安装可直接覆盖升级。
 
-## 快速上手（v0.8.0）
+## 快速上手（v0.9.0）
 
-1. 下载并安装 [v0.8.0 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.8.0) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置；首页“首次设置向导”可按 4 步完成最小配置（可点“不再显示”关闭）。
+1. 下载并安装 [v0.9.0 Release](https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.9.0) 中的 APK。首次启动会生成一个只有 `DIRECT` 兜底的默认配置；首页“首次设置向导”可按 4 步完成最小配置（可点“不再显示”关闭）。
 2. 准备自己的代理订阅（本项目不提供节点、订阅或任何代理服务）。在“配置”页点 **“扫码导入订阅（二维码）”** 扫描订阅链接二维码（首次需允许相机权限），或点“订阅 URL 导入”粘贴地址；`http(s)` 与 `clash://install-config?url=…` 均可。导入/“更新订阅内容”时会先校验，通过后才保存。
 3. 若订阅里没有任何 TikTok 域名规则，应用会自动向 `PROXY`（没有则首个 `select`）策略组补齐 20 条 TikTok/ByteDance 代理规则，并在消息里提示；已有 TikTok 规则或没有可选策略组时不会改动。把导入的配置设为“当前”。
 4. 回首页点“启动代理”，在系统弹窗中允许 VPN。内置的 `country.mmdb`、`geoip.dat`、`geosite.dat` 会在首次启动/重载时自动复制到内核私有目录，无需手工准备 GeoIP/GeoSite 文件。
@@ -83,6 +83,7 @@ Clash Verge Rev 是面向桌面系统的 Tauri/React + Rust 客户端，能力�
 - 只支持 **OpenAI Chat Completions 兼容**接口；模型需要能按指令输出 JSON。部分“仅支持 Responses API”的模型或端点不适用。
 - 请求体发送 `model`、`messages`、`stream:false`，并默认附加 `response_format: {"type":"json_object"}` 以启用服务端 JSON 输出约束（DeepSeek 等兼容服务支持；系统提示已包含 `json` 字样与 JSON 格式样例）。若服务以 HTTP 400/422 拒绝该可选字段，客户端自动回退一次为仅 `model`/`messages`/`stream:false` 的最小请求体；其他错误不重试。不发送 `temperature` 等字段；因此不能强制服务端校验 JSON Schema。
 - **非英语输入两步发送（v0.8.0）**：输入中文/日文/韩文/俄文/带音标拉丁等非 ASCII 字母内容后，第一次点发送只调用设置中的模型服务做“英文提示词增强 + 翻译”，结果填入输入框且不新增对话气泡；确认或编辑后第二次点发送才真正进入对话。增强请求只发送当前输入与固定英文改写指令（不含当前 YAML/历史），提示模型保留全部要求、名称、域名/策略组/节点/顺序，优先 ASCII 标点便于复制/ADB 输入。失败保留原文并提示，输入区可点“直接发送原文”。纯英文输入不触发增强。
+- **网络隐私加固（0.9.0）**：VPN Builder 与 Mihomo TUN 增加 IPv6 ULA 地址 `fd00:1:2:3::1/64` 与 `::/0` 路由；运行时规则 `IP-CIDR6,::/0,REJECT,no-resolve` 拒绝全部 IPv6，封堵 IPv6 旁路（默认生效）。设置页新增“网络隐私”卡片、默认关闭的 **DNS 防泄露（实验：DoH 经目标策略组）** 开关；开启后诊断卡显示“DNS 防泄露：已开启（DoH 经目标策略组）”，VPN 热重载但不改保存的 YAML。诊断卡新增 DNS 防泄露状态与“VPN 路由：IPv4 + IPv6 接管（IPv6 流量 REJECT）”。真机验证 `tun0` 同时有 IPv4/IPv6 默认路由、`ip -6 route get` 走 tun0、IPv4 HTTPS 成功而 IPv6 HTTPS 无响应；开启 DNS 防泄露后域名解析与 IPv4 访问正常。
 - 公网地址必须 HTTPS。只有 `localhost`、回环/私网 IPv4、`.local`、单段内网主机名或 `10.0.2.2` 允许 HTTP。URL 不能带用户名密码、查询参数或片段；因此需要 `?api-version=` 的 Azure OpenAI 风格端点不兼容。
 - “测试连接”请求 `{Base URL}/models`，不消耗对话 token，但有些兼容服务未实现 `/models`，测试失败不代表 `/chat/completions` 一定不可用。
 - 小配置对话请求会包含当前完整 YAML；大配置对话只发送精简摘要（不发送代理服务器地址与节点凭据，但节点名、策略组、规则与对话仍会发送给模型服务商）。请只在你信任的模型服务商处使用；不发送消息时不会调用模型服务。非英语输入的增强/英译是另一次模型调用，只发送当前输入与固定英文改写指令，不包含当前 YAML 与历史对话；结果填入输入框后仍需手动再次发送。
@@ -221,7 +222,8 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 - 删除 `tun`、`external-controller*`、`secret`：TUN 文件描述符与控制器由本应用管理，避免出现两个 TUN 或暴露本地控制端口。
 - 运行模式采用“设置 → 首页”的模式值；`mode` 字段在把配置设为当前时作为初始值读取一次。
-- 运行时强制 `ipv6: false`、`dns.enable: true`、`dns.ipv6: false`，缺失时补 `fake-ip`/`fake-ip-range` 与公共 DNS 列表。
+- 运行时强制 `ipv6: false`、`dns.enable: true`、`dns.ipv6: false`，缺失时补 `fake-ip`/`fake-ip-range` 与公共 DNS 列表；并在规则最前插入 `IP-CIDR6,::/0,REJECT,no-resolve`（配合 Android TUN 的 IPv6 地址/默认路由，接管后拒绝 IPv6，避免双栈旁路）。
+- 可选 **DNS 防泄露**（设置 → 网络隐私，默认关闭）：开启后运行时以 Cloudflare DoH（1.1.1.1/1.0.0.1）替换 nameserver，设 `respect-rules: true`、`proxy-server-nameserver`（default-nameserver 作为 proxy 域名引导）并移除 fallback/nameserver-policy/direct-nameserver；规则最前插入两条 `IP-CIDR,1.1.1.1/32|1.0.0.1/32,<目标策略组>,no-resolve` 让 DoH 经目标策略组。只改运行时副本，保存的 YAML 不变。
 - `allow-lan` 按保存值保留；开启会让局域网设备访问本机混合端口，请自行评估暴露面。
 
 ## 密钥与隐私
@@ -245,10 +247,10 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 | 命令 | 结果 |
 | --- | --- |
-| `:app:testDebugUnitTest` | **97 项测试全部通过**（15 个套件；v0.8.0 新增 `ChatPromptEnhancerTest` 3 项、`OpenAiClientTest.completeTextOmitsJsonModeAndReturnsPlainContent` 1 项（本地 Mock HTTP 验证无 `response_format` 并返回纯文本）；`AiProtocolTest` 改为覆盖普通文本/代码围栏文本兜底；此前 93 项含 `SystemLocaleResultTest` 3 项） |
+| `:app:testDebugUnitTest` | **98 项测试全部通过**（15 个套件；v0.9.0 在 `ConfigEditingTest` 新增 `dnsLeakGuardRoutesDohViaTargetGroupAndKeepsSavedConfig` 并扩展运行时变换断言（IPv6 REJECT 规则/保存的 YAML 不变）；此前 97 项含 `ChatPromptEnhancerTest` 3、`OpenAiClientTest.completeTextOmitsJsonModeAndReturnsPlainContent` 1 等） |
 | `:app:assembleDebug` | 本机本轮未重新打包 Debug；CI（`.github/workflows/android.yml`）已配置运行 `:app:assembleDebug`（需推送后在 GitHub Actions 查看） |
-| `:app:assembleRelease` | 与单测同次构建成功（v0.8.0：3 分 7 秒），产出 `app-release.apk`（versionCode 11 / versionName 0.8.0，76,732,611 字节，SHA-256 `402668a957661e1b69022490c8d58314309576e8dde3740632f6bb67298256b6`，同一本地 RSA-4096 发布证书签名） |
-| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 11、versionName 0.8.0、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；无新增权限/依赖 |
+| `:app:assembleRelease` | 与单测同次构建成功（v0.9.0：首次 1 分 42 秒；更新首页 IPv6 文案后最终增量 1 分 23 秒），产出 `app-release.apk`（versionCode 12 / versionName 0.9.0，76,735,239 字节，SHA-256 `8218f4a070a3dcb182dbbf7e52958a40bb81e3e73bac9a6084d35a9aa8f352b7`，同一本地 RSA-4096 发布证书签名） |
+| `apksigner verify` / `aapt2 dump badging` | 签名有效（v2），证书 SHA-256 仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；versionCode 12、versionName 0.9.0、application label `Clash Vergepocket for Android`、minSdk 26 / targetSdk 35 / compileSdk 36；无新增权限/依赖 |
 | 内置 geodata 打包校验 | 用 Python `zipfile` 读取 APK：`assets/geodata/country.mmdb` 7,671,268 字节、`geoip.dat` 16,876,236 字节、`geosite.dat` 4,410,457 字节，三者 SHA-256 均与 MetaCubeX 上游一致；`LICENSE.txt`、`NOTICE.txt` 同在包内 |
 | 内嵌库 composite build | `third_party/shizuku-embed` 的原生 starter/ADB/rish 在四种 ABI 上随宿主构建成功；`<instrumentation>` 位置与 `META-INF/versions/9/OSGI-INF/MANIFEST.MF` 冲突已修复 |
 | 内嵌 rish 资源 | Release APK 的 `assets/rish_shizuku.dex` 为 59,720 字节的压缩 release dex；即使 Debug/Release 在同一次 Gradle 调用中构建，顺序也被固定为 Debug → Release |
@@ -267,6 +269,7 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 2027-01-01 真机验证（v0.6.0）：Xiaomi 13 Ultra 覆盖安装 versionCode 9 成功。**诊断信息卡**：设置页显示 `Clash Vergepocket for Android 0.6.0`、内核 `mihomo v1.19.36 · libmihomo-android v0.3.23`、Android 16（SDK 36）· Xiaomi 2304FPN6DC、Build 指纹、目标国家 `自定义`、模拟 GPS 期望 `US`、向导已关闭、当前配置（导入的配置（对话））、订阅流量/到期 `未提供或未更新`，不含 URL/API Key/节点地址，并有“复制诊断信息”。**重启后完整恢复**：移除 `gps`/`network` 测试提供者（计数 0），设时区 `Asia/Shanghai`（自动时区开）、清空 `com.ss.android.ugc.trill` 应用 locale；重新安装启动并进入解锁页，在启动内嵌特权服务（UID 2000 · adb）后，同步结果出现 **“已自动恢复目标国家系统同步（目标 US · 美国）”**，逐项为 `SIM SIM1 → US · AT&T`、`时区 → America/New_York（已关闭自动时区）`、`com.ss.android.ugc.trill 应用语言 → en-US`、`定位权限 → 已授予（精确 + 大致位置）`、`系统定位总开关 → 开`、`模拟 GPS → 40.7128, -74.006（纽约；gps + network 测试提供者）`。ADB 复核：`persist.sys.timezone=America/New_York`、`auto_time_zone=0`、`cmd locale get-app-locales … = [en-US]`、`dumpsys location` 中 `gps provider [mock]` 与 `network provider [mock]` 均在。测试中发现并修复两处恢复逻辑缺陷：`ensureBridge()` 失败后不再重试，以及自动恢复调用 `runTargetSync()` 时重复占用 `OperationState` 报“另一个区域配置操作正在进行”。**未在真机复测**：带 `subscription-userinfo` 的在线订阅流量/到期显示与下载重试（由单测/代码路径覆盖）。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 17 节。
 2027-01-02 真机验证（v0.7.0）：Xiaomi 13 Ultra 覆盖安装 versionCode 10 成功。**系统语言开关**：默认关闭；打开后立即显示为已勾选并持久化（关闭时恢复未勾选）。**应用目标国家（US）**：系统实际配置 `zh-rCN → en-rUS`、`settings get system system_locales=en-US`；时区 `America/New_York`、自动时区 `0`、TikTok 应用语言 `[en-US]`；同步报告含 `系统语言/地区 → en-US（原值 zh-CN；可用“恢复原系统语言”还原）`；自检 `6 / 8`；出现“恢复原系统语言/地区（zh-CN）”按钮。**一键恢复**：点按钮后系统立即回到 `zh-CN`（配置 `zh-rCN`），TikTok 应用语言仍为 `[en-US]`，报告为 `已恢复原系统语言/地区 → zh-CN（自动切换开关保持不变）`。**重启自动恢复**：移除 `gps`/`network` 测试提供者、时区重置 `Asia/Shanghai`+自动时区开、清空 TikTok locale、重开应用并启动特权服务后，报告为 `已自动恢复目标国家系统同步（目标 US · 美国）`，逐项含 `系统语言/地区 → en-US（原值 zh-CN…）`；ADB 复核 `system_locales=en-US`、配置 `en-rUS`、时区 `America/New_York`、`auto_time_zone=0`、TikTok locale `[en-US]`，`dumpsys location` 有 `gps provider [mock]` 与 `network provider [mock]`，自检 `7 / 8`。期间设备重启后出现图案锁屏，用户解锁后为完成自动化 UI 操作临时 `locksettings set-disabled true`，收尾恢复 `false`（图案未清除）。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 18 节。
 2027-01-02 真机验证（v0.8.0）：Xiaomi 13 Ultra 覆盖安装 versionCode 11 成功。**非英语输入两步发送**：因 `adb shell input text` 注入中文会 NPE，临时安装 ADBKeyboard 并向对话输入框注入 `给当前配置新增一个名为Tokyo的select策略组`；输入区显示“发送前会先增强并转为英文…”与“直接发送原文”。第一次点发送（图标 content-desc 为“增强并翻译为英文”）后，输入框变为 `Add a new select policy group named Tokyo to the current configuration.`，消息列表没有新增该文本（确认只是增强/填入，未发送）；第二次点发送（content-desc 变“发送”）后，该英文提示作为用户气泡进入对话，并收到成功回复：“已新增名为 Tokyo 的 select 策略组，成员包含 6 个日本节点及 Proxy（可用作兜底）。…”（未自动应用配置）。测试后恢复 Sogou 输入法、卸载 ADBKeyboard；`locksettings set-disabled false`；强停应用，系统语言/时区/TikTok locale/mock GPS 状态恢复原状，无 VPN/7890 残留。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 19 节。
+2027-01-02 真机验证（v0.9.0）：测试机在测试期间由 Android 16 / HyperOS 3.0 OTA 升级到 **Android 17 / SDK 37 / HyperOS 4.0.2.0**（诊断卡与 Build 指纹可见），覆盖安装 versionCode 12 成功（最终包也再次 `adb install -r` 成功）。**IPv6 防旁路**：启动 VPN 后 `ip -o addr show` 显示 `tun0` 有 `172.19.0.1/30` 与 `fd00:1:2:3::1/64`；`ip -4 route` 与 `ip -6 route` 均有 `default dev tun0 table 1057`；`ip -6 route get 2001:4860:4860::8888` 输出 `dev tun0 ... src fd00:1:2:3::1`；`curl -4 https://1.1.1.1/` 返回 301，`curl -6 https://[2606:4700:4700::1111]/` 返回 http=000（5 秒超时），与 IPv6 REJECT 一致。**DNS 防泄露**：设置页“网络隐私”开关初始未选中；开启后即时选中、诊断卡显示 `DNS 防泄露：已开启（DoH 经目标策略组）`，VPN 热重载后 `ping example.com` 成功解析 IPv4 并连通、IPv4 HTTPS 仍 301；关闭后恢复“DNS 防泄露：关闭”，VPN 继续运行。测试后停止代理/强停应用：`tun0`/v6 默认路由/7890 监听/app pid 均消失；恢复 `locksettings set-disabled false`、Sogou 输入法、系统语言 zh-CN、时区 Asia/Shanghai+自动时区、TikTok locale []、mock GPS 0。详见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 第 20 节。
 
 历史阶段（v0.2.1 及其测试构建，改动均已并入 v0.3.0）：v0.2.1 真机完成安装、无线调试通知配对、内嵌特权服务 UID 2000、SIM1 覆盖及还原、订阅 URL 导入（57 个节点 / 15 个策略组 / 1559 条规则）和 VPN 海外出口；发现 `system` TUN 栈 TCP 超时后改为 `gvisor` 并在测试构建中验证 TUN IPv4 出口恢复 HK；随后完成大配置摘要 + 局部补丁对话、规则插入 MATCH 前、模式同步（56 项单测）以及 JSON 输出加固（57 项单测）。其中第 11 节那轮真实设备验证因锁屏未完成，已在 v0.3.0 轮次补做。详见第 9–11 节。
 
@@ -276,13 +279,13 @@ Windows 下 `storeFile`、`keyAlias` 等同样写入项目根目录 `keystore.pr
 
 - **不是 Clash Verge Rev 的完整移植**：没有 WebDAV/云备份、订阅增强脚本（JavaScript）、Merge 链、内核自动更新、托盘、全局热键、连接/日志页面、DNS 可视化编辑器、规则集/代理提供商的专门界面、UWP/Tailscale、按应用分流、TUN 栈切换、远程控制面板、多用户/服务模式、PC 端的自动更新和系统代理设置。0.4.0 仅支持**订阅二维码**导入，不支持相册选图或通用配置二维码。
 - **Android 无法设置全局 HTTP 代理**：不修改系统设置里的代理；使用 VPN 或手动使用本机 `mixed-port`。用户不授权 VPN 时，其他应用不会被代理。
-- **VPN 为 IPv4 固定实现**：仅添加 IPv4 地址/路由；运行时会关闭 IPv6 并强制启用 DNS；MTU 固定 1500、栈固定 `gvisor`（真机上 `system` 栈只有 DNS/UDP 生效、TCP 会超时；见验收文档第 9 节）。这与 Clash Vergepocket for Android 保存的 YAML 无关，但会改变实际运行行为。
+- **VPN 出口以 IPv4 为主，TUN 同时接管 IPv6**：内核 `ipv6:false`、`dns.ipv6:false`，运行时 DNS/fake-ip 为 IPv4；Android TUN 另加 IPv6 ULA `fd00:1:2:3::1/64` 与 `::/0` 路由并 REJECT 全部 IPv6（避免双栈旁路），IPv6-only 网络/依赖 IPv6 严格回退的应用可能受影响。MTU 固定 1500、栈固定 `gvisor`（真机上 `system` 栈只有 DNS/UDP 生效、TCP 会超时；见验收文档第 9 节）。
 - **策略组选择的生命周期**：每次重新启动 VPN 使用内核默认选择；切换配置或重启后不会恢复上次手动选择。修改配置触发的热重载会尝试带上当前 `now` 选择，但无法保证全部策略组都保留。
 - **Geodata**：0.3.0 起 APK 内置由 MetaCubeX `meta-rules-dat`（GPL-3.0）提供的 `country.mmdb`、`geoip.dat`、`geosite.dat`，并在首次启动/重载时自动复制到应用私有内核目录，无需用户手工准备；来源、版本与 SHA-256 见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。`rule-providers` 与顶层 `geox-url` 指向的远程文件仍按配置联网下载，网络不可达时仍可能影响启动或规则生效；应用不提供自定义 geodata 导入界面。
 - **校验器不是完整的 Mihomo Schema**：覆盖常见字段、引用、循环与规则格式，但未知类型/新字段会给出警告并交给内核作最终校验；极少数合法的 provider/规则变体可能被提示或保守拒绝（可用 YAML 源码或反馈修正）。
 - **对话兼容性**：需要服务支持 OpenAI Chat Completions；客户端默认请求 `response_format: {"type":"json_object"}`，服务返回 400/422 时自动回退一次为最小请求体；回退时仍需模型自行遵守提示，若输出非 JSON、被截断或被内容策略拒绝，应用会拦截并提示重试。DeepSeek 官方文档支持 JSON Output（响应格式设为 `json_object` 且提示中包含 `json` 字样与示例），本客户端已按此构造请求；本轮真实设备验证因测试机锁屏未完成，需解锁后补做。大配置摘要只列出首尾及 TikTok/解锁相关规则，未列出的规则不能按索引修改；补丁仍需本地校验和用户确认。对话不能直接操作 SIM 覆盖、无线调试配对、内嵌特权服务或 TikTok 登录。
-- **APK 体积与 ABI**：Release v0.8.0 约 73.2 MiB（76,732,611 字节；含内置 geodata、zxing 扫码库与 2,704 字节系统语言辅助 dex）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
-- **网络隐私（v0.8.0 审计）**：默认/多数未显式配置代理 DNS 的订阅存在 **DNS 上游直连**（默认 223.5.5.5 / 119.29.29.29，未设 `respect-rules`/代理 DoH）；VPN 只接管 IPv4，**IPv6 可能旁路**（可影响 DNS 与第三方 WebRTC/QUIC）；本应用自身没有 WebView/WebRTC/STUN 栈，故无自带 WebRTC 泄露。结论、证据与 v0.9.0 加固方案见 [docs/NETWORK_LEAK_AUDIT.md](docs/NETWORK_LEAK_AUDIT.md)；本轮未抓包/未取得 VPN 运行时 IPv6 路由，修复列入 v0.9.0。
+- **APK 体积与 ABI**：Release v0.9.0 约 73.2 MiB（76,735,239 字节；含内置 geodata、zxing 扫码库与 2,704 字节系统语言辅助 dex）；原生内核只支持 `arm64-v8a`、`armeabi-v7a`、`x86_64`，不支持 32 位 x86（内嵌 Shizuku 的 `x86` 原生库不能弥补内核缺失）；minSdk 26。
+- **网络隐私（v0.8.0 审计 / v0.9.0 加固）**：v0.9.0 起 Android TUN 同时接管 IPv6 并在运行时 `IP-CIDR6,::/0,REJECT`，避免 IPv6 旁路（默认生效）；DNS 防泄露为可选开关（默认关闭），开启后 DoH 经目标策略组、`respect-rules: true`、移除 fallback/policy/direct 运行时字段——未开启时默认/多数订阅仍存在 DNS 上游直连，且 proxy-server-nameserver 引导解析仍直连 default-nameserver；未做抓包证明 DoH 实际出口。本应用自身无 WebView/WebRTC/STUN 栈；第三方 WebRTC/QUIC 在 IPv6 下的行为未真机抓包。详见 [docs/NETWORK_LEAK_AUDIT.md](docs/NETWORK_LEAK_AUDIT.md)。
 - **P0 验证边界（0.4.1）**：出口 IP 校验只在用户点击按钮时访问 Cloudflare/ipinfo 公共 IP 查询（经当前 VPN 出口），失败会回退/报错；模拟 GPS 重启后仅在特权服务运行且打开解锁页时自动恢复，只恢复 GPS；直接相机扫描实体二维码解码仍未验证（相册二维码已真机验证）；GitHub Actions release workflow 需配置签名 secrets；未配置时给出 warning 并跳过签名构建/上传，本轮未在本机运行 Actions；“附近”推荐因测试 TikTok 客户端无 Nearby 标签且账号/地区不可控，仍未验证。
 - **签名与分发**：release 由本地自签名密钥签名，未上架应用商店；`specialUse` 前台服务类型可能不符合某些应用商店政策。安装时系统可能提示“未知来源”。
 - **后台与开机自启**：前台服务受系统省电策略、厂商后台限制影响；开机广播启动 VPN 是 best-effort，可能被 Android 15+ 或 OEM 策略阻止；本环境未在真机上验证这些场景。
@@ -305,7 +308,7 @@ app/src/main/java/io/github/moonlitpages/vergepocket/
 │  └─ screens/  首页、配置列表、配置详情、YAML 编辑器、对话、策略、区域解锁、设置
 ├─ MainActivity.kt
 └─ VergePocketApp.kt
-app/src/test/    JVM 单元测试（97 项）
+app/src/test/    JVM 单元测试（98 项）
 third_party/     vendored shizuku-embed（含 Shizuku-API）与 Nrfr 归属/许可证
 docs/            架构、验收、目标国家改动清单与迭代路线图文档
 ```
@@ -318,11 +321,12 @@ docs/            架构、验收、目标国家改动清单与迭代路线图文
 
 ## 发布物校验
 
-- Release APK：`clash-vergepocket-for-android-0.8.0-release.apk`，76,732,611 字节；versionCode 11 / versionName 0.8.0。v0.7.0 的 76,726,055 字节、v0.6.0 的 76,713,561 字节、v0.5.1 的 76,708,277 字节、v0.5.0 的 76,691,753 字节、v0.4.1 的 76,685,265 字节、v0.4.0 的 76,669,777 字节、v0.3.0 的 76,380,377 字节、v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
-- SHA-256：`402668a957661e1b69022490c8d58314309576e8dde3740632f6bb67298256b6`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
+- Release APK：`clash-vergepocket-for-android-0.9.0-release.apk`，76,735,239 字节；versionCode 12 / versionName 0.9.0。v0.8.0 的 76,732,611 字节、v0.7.0 的 76,726,055 字节、v0.6.0 的 76,713,561 字节、v0.5.1 的 76,708,277 字节、v0.5.0 的 76,691,753 字节、v0.4.1 的 76,685,265 字节、v0.4.0 的 76,669,777 字节、v0.3.0 的 76,380,377 字节、v0.2.1 的 67,444,147 字节以及更早版本仍保留在旧 Release。
+- SHA-256：`8218f4a070a3dcb182dbbf7e52958a40bb81e3e73bac9a6084d35a9aa8f352b7`（也见 [release/SHA256SUMS](release/SHA256SUMS)）。
 - 签名证书 SHA-256：`1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`（自签名 RSA-4096，非应用商店签名；证书 DN 仍为 `CN=VergePocket`，未重新签发）。
 - APK 使用 APK Signature Scheme v2；`apksigner verify` 通过。minSdk 26 不要求 v1 签名。
 - 0.2.1 的 Debug APK（非发布附件，历史）：81,325,199 字节，SHA-256 `03805a40c34600eaabc57fa82637c611db8687f780a47b2d63be18d071cad644`。它与 Release 使用相同 applicationId，不能相互覆盖安装。
+- v0.9.0 在 v0.8.0 基础上新增：Android TUN 上的 IPv6 全接管 + 运行时 IP-CIDR6 REJECT（默认）、可选 DNS 防泄露（DoH 经目标策略组/respect-rules，默认关闭）、设置页网络隐私开关与诊断状态、首页 IPv6 文案；真机验证 IPv6 路由接管与 DNS 开关热重载。v0.8.0 的旧 APK 保留在其 Release。
 - v0.8.0 在 v0.7.0 基础上新增：对话配置非英语输入先做英文提示词增强+翻译、结果留在输入框由用户再次点发送；增强失败可“直接发送原文”；模型返回普通文本/代码围栏文本时作为助手回复兜底（不再报 JSON 协议错误）；新增 DNS/WebRTC/IPv6 审计文档与 v0.9.0 网络隐私加固路线图。v0.7.0 的旧 APK 保留在其 Release。
 - v0.7.0 在 v0.6.0 基础上新增：可选的整机系统语言/地区自动切换与一键恢复（内置 `system-locale.dex` 经特权 shell 的 `ActivityManager.updatePersistentConfiguration`，无需 root/重启）；重启完整恢复包含系统语言；修复开关/恢复按钮界面不即时刷新；新增 3 项系统语言结果解析测试。v0.6.0 的旧 APK 保留在其 Release。
 - v0.6.0 在 v0.5.1 基础上新增：订阅下载对 429/5xx/网络异常重试一次；重启后自动恢复完整目标国家系统同步（SIM/时区/TikTok 应用语言/定位权限/GPS）并修复恢复重试与操作锁冲突；订阅 `subscription-userinfo` 流量/到期保存与显示；设置页只读诊断信息卡/复制诊断信息。v0.5.1 的旧 APK 保留在其 Release。

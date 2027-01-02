@@ -305,13 +305,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **20 套件 / 115 项**全部通过（新增 `OemCompatibilityTest` 3 项、`RegionConsistencyTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 32 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.14.0.md](../release/RELEASE_NOTES_v0.14.0.md)；兼容矩阵：[OEM_COMPATIBILITY.md](OEM_COMPATIBILITY.md)；验收见第 25 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.14.0>。
 
-### 7.18 v0.15.0（当前；城市选择、JP/US 出口守护、对话增强与隐私验证）
+### 7.18 v0.15.0（版本历史；城市选择、JP/US 出口守护、对话增强与隐私验证）
 
 - Release APK：`clash-vergepocket-for-android-0.15.0-release.apk`；大小 **76,909,871 字节**（约 73.3 MiB）；versionCode **18**、versionName **0.15.0**。
 - Release SHA-256：`d18d19eb86951ba85f41764c24a5e307522cd9b81df74ce00681418ff2ac8996`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 18 / versionName 0.15.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
 - 单测 **23 套件 / 128 项**全部通过（新增 `TargetCitiesTest` 4、`ExitHealthGuardTest` 5、`RuntimeTikTokRejectTest` 2；`OpenAiClientTest`/`UiTranslatorTest` 各增强）；最终构建 2 分 08 秒。
 - 发布说明：[release/RELEASE_NOTES_v0.15.0.md](../release/RELEASE_NOTES_v0.15.0.md)；出口守护：[EXIT_HEALTH_GUARD.md](EXIT_HEALTH_GUARD.md)；隐私决策：[NETWORK_LEAK_AUDIT.md](NETWORK_LEAK_AUDIT.md) 第 7 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.15.0>。
+
+### 7.19 v0.16.0（当前；城市应用端到端验证与超时故障注入测试）
+
+- Release APK：`clash-vergepocket-for-android-0.16.0-release.apk`；大小 **76,909,871 字节**（与 v0.15.0 相同，运行时无改动）；versionCode **19**、versionName **0.16.0**。
+- Release SHA-256：`a9fd7e3e63dec95a31c237f10a88e9908d012663e754d26489f978b2c46c6c08`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 19 / versionName 0.16.0；无新增权限/依赖。
+- 单测 **23 套件 / 129 项**全部通过；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 12 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.16.0.md](../release/RELEASE_NOTES_v0.16.0.md)；验收见第 27 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.16.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -1226,3 +1234,51 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.15.0：提交、tag、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.15.0.md`）；CI 与 release workflow 需核对。
 - 收尾：清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 与 `dist/` APK；仓库 clean。
+
+## 27. 2027-01-02 v0.16.0：城市应用端到端验证与超时故障注入
+
+### 27.1 变更
+
+- 本版**没有修改运行时功能代码**；仅新增测试、版本号与文档。
+- `OpenAiClientTest`：`MiniHttpServer` 支持延迟响应（`MiniResponse.delayMs`）；新增 `/slow/chat/completions`（延迟 1200ms）；新增 `completeTextTimeoutMapsToReadableFailure`：
+  - 用 `OkHttpClient`（connect 2s / write 2s / read 200ms / call 3s，不重试）构造 `OpenAiClient`；
+  - 对延迟端点调用 `completeText`，断言失败、错误信息含“超时”、不含 API Key、耗时 <1000ms（不等待 1200ms 响应）；
+  - 覆盖 `OpenAiClient.execute` 的 `SocketTimeoutException` → “请求超时”映射，以及 `OpenAiClientException` 脱敏。
+- 其他：`app/build.gradle.kts` versionCode 18→19 / versionName 0.15.0→0.16.0；README、ACC 7.18/7.19/27、ROADMAP、`release/RELEASE_NOTES_v0.16.0.md`、`release/SHA256SUMS` 更新。
+
+### 27.2 城市 → 应用目标国家 → 整机时区 / 模拟 GPS 端到端（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 特权服务通过“Start privileged services”启动为 ADB shell 身份（UID 2000）；目标国家 US 档案；目标城市下拉当前 **Los Angeles**，配套卡片显示 `America/Los_Angeles`、`34.0522, -118.2437`。
+- 点击“应用目标国家（sync device with VPN exit）”，等待同步完成后读取：
+  - `getprop persist.sys.timezone` → `America/Los_Angeles`；
+  - `settings get global auto_time_zone` → `0`（关闭自动时区，避免网络时间改回）；
+  - `settings get system system_locales` → `en-US`；TikTok 应用语言 `en-US`（均为 US 档案目标值；本轮未开启整机语言实验）；
+  - `dumpsys location`：
+    - `gps provider [mock]`（user 0）：`last location=Location[gps 34.052200,-118.243700 hAcc=30.0 ... mock]`；
+    - `network provider [mock]`：`last location=Location[network 34.052200,-118.243700 hAcc=50.0 ... mock]`；
+- 在参考城市下拉切回 **New York**（卡片显示 `America/New_York`、`40.7128, -74.006`），再次点击“应用目标国家”，等待完成后读取：
+  - `persist.sys.timezone` → `America/New_York`；
+  - `auto_time_zone` → `0`；system/TikTok locale 仍 `en-US`；
+  - `gps provider [mock]`（user 0）→ `Location[gps 40.712800,-74.006000 ... mock]`；
+  - `network provider [mock]` → `Location[network 40.712800,-74.006000 ... mock]`。
+- 结论：城市选择确实进入现有目标同步链路；整机时区与 gps/network mock 提供者坐标随所选城市变化，并能在切回 New York 后恢复。此前 v0.15.0 未做的“应用目标国家”端到端补测完成。
+- 真机证据文件在主机 `.tmp/dl`（未提交）：`ui-v0160-*`、`v0160-loc-la.txt`、`v0160-loc-ny.txt`、`v0160-package.txt`。
+
+### 27.3 自动化测试与构建
+
+- `OpenAiClientTest` 10→11 项，全量 **23 套件 129 项，0 失败/错误/跳过**。
+- `:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 12 秒）；APK **76,909,871 字节**（与 v0.15.0 相同），SHA-256 `a9fd7e3e63dec95a31c237f10a88e9908d012663e754d26489f978b2c46c6c08`；versionCode 19 / 0.16.0；`apksigner` 证书不变；无新增权限/依赖；GeoData 大小不变。
+- 已安装到测试机确认 versionCode 19 / versionName 0.16.0；本轮未重新跑全套用户流程（运行时与 v0.15.0 相同）。
+- 发布前扫描无真实订阅 URL/API Key/token。
+
+### 27.4 未验证 / 限制
+
+- 城市应用仅验证 Xiaomi 13 Ultra/Android 17；其他 OEM、双 SIM、整机语言同步、GPS 消费端真实定位刷新未在本轮重复验证。
+- 超时为本地延迟 HTTP + 短 readTimeout 的 JVM 故障注入，不是实际模型服务超时；测试服务器延迟 1200ms，断言超时 <1s。
+- 既有 v0.15.0 边界仍在：无 root/tcpdump、纯 IPv6/其他 OEM 隐私验证未完成；出口守护 REJECT 分支未真机强制；`RegionViewModel` 完整拆分仍待 v0.17.0。
+- 设备当前状态（完成端到端后）：US 目标、New York 城市、整机 tz America/New_York、auto_time_zone=0、system/TikTok locale en-US、gps/network mock 40.7128,-74.006；特权服务运行。测试收尾时由后续 v0.17.0 回归再恢复环境。
+
+### 27.5 收尾
+
+- 发布 v0.16.0：提交、tag、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.16.0.md`）；CI 与 release workflow 需核对。
+- 继续 v0.17.0（RegionViewModel 拆分/依赖注入、Compose/Robolectric UI 测试）；完成后统一清理临时文件、Gradle/V 盘与设备。

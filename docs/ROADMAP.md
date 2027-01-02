@@ -1,6 +1,6 @@
 # 后续迭代路线图（Roadmap）
 
-> 更新：2027-01-02 · 适用发布：v0.15.0（P0 已发布；P1 对话增强/语言/系统语言/档案/Provider/中英日界面/缓存引导已发布；P2 诊断/指纹/OEM 矩阵/城市选择/JP-US 出口健康守护已发布；网络隐私已完成可见路由验证，tcpdump/纯 IPv6/其他 OEM 仍待后续）
+> 更新：2027-01-02 · 适用发布：v0.16.0（P0 已发布；P1 对话增强/语言/系统语言/档案/Provider/中英日界面/缓存引导已发布；P2 诊断/指纹/OEM 矩阵/城市选择/JP-US 出口健康守护已发布；v0.16.0 完成城市应用端到端验证与超时故障注入测试；网络隐私已做可见路由验证，tcpdump/纯 IPv6/其他 OEM 仍待后续）
 > 路线图是优先级建议，不是承诺交付日期；实际范围以用户授权和真机验证结果为准。
 
 ## 0. 执行状态（2027-01-02）
@@ -86,7 +86,8 @@
 | **v0.12.0** | P2：设备指纹只读卡片（默认不伪造）、实验边界与恢复说明；设置流即时刷新；TikTok 应用语言读取权限限制如实显示 | 104 项单测；Release 构建/签名/哈希；Android 17 真机显示真机 Build 指纹、系统语言/时区与 TikTok 语言“未读取”；开关开→关卡片即时变化；未模拟 Build 指纹 |
 | **v0.13.0** | P1：中英日界面（跟随系统/中文/English/日本語）、显示层词典与动态模板、导航/Snackbar/Toast/无障碍描述/诊断复制/VPN 通知本地化 | 109 项单测；Release 构建/签名/哈希；Android 17 真机切换并持久化日本語/English、恢复跟随系统中文；`dumpsys notification` 英文通知 `Connected · Imported configuration`/`VPN status`/`Stop`；未做完整母语审校 |
 | **v0.14.0** | P2：OEM 兼容矩阵/设置页只读提示、RegionConsistencyEvaluator 抽取与单测 | 115 项单测；Release 构建/签名/哈希；Android 17 真机 OEM 卡片显示 Xiaomi 四条提示、解锁页 `自检：6 / 7 项已对齐`；其他 OEM 未实测、RegionViewModel DI/Compose 测试仍待后续 |
-| **v0.15.0**（本版本） | 目标主要城市选择；JP/US 出口健康守护（健康同国优先→只 REJECT TikTok）；对话增强可选关闭/取消/重试；TikTok 缓存引导；IPv6 路由/IPv4/域名实测与 DNS 默认关闭决策 | 128 项单测；Release 构建/签名/哈希；Android 17 真机 New York→Los Angeles 城市档案、出口守护 `772 ms`、缓存引导完整弹窗；IPv4/域名/v6 路由与 REJECT 结果；未抓包/未触发真机 REJECT/未执行整机城市应用 |
+| **v0.15.0** | 目标主要城市选择；JP/US 出口健康守护（健康同国优先→只 REJECT TikTok）；对话增强可选关闭/取消/重试；TikTok 缓存引导；IPv6 路由/IPv4/域名实测与 DNS 默认关闭决策 | 128 项单测；Release 构建/签名/哈希；Android 17 真机 New York→Los Angeles 城市档案、出口守护 `772 ms`、缓存引导完整弹窗；IPv4/域名/v6 路由与 REJECT 结果；未抓包/未触发真机 REJECT |
+| **v0.16.0**（本版本） | 验证与测试增强版：无运行时变更；城市→应用目标国家→整机时区/模拟 GPS 真机端到端；对话增强超时故障注入单测 | 129 项单测；Android 17 真机 LA→`America/Los_Angeles`、gps/network mock `34.052200,-118.243700`；切回 NY→`America/New_York`、`40.712800,-74.006000`；超时 <1s 可读失败并隐藏 API Key |
 | **v0.9.1** | 网络隐私验证/打磨：抓包、纯 IPv6/其他 OEM、DNS 防泄露默认开启评估；对话增强故障注入 | tcpdump 证明 DNS 经代理；双栈/纯 IPv6 回归；目标组 DIRECT/1.1.1.1 封锁回退；默认开启决策与文档 |
 | **v0.6+** | P2：诊断增强/兼容矩阵/国际化 | 诊断可展示 TikTok 命中规则与当前节点；隐私审计；至少 2 个 OEM 真机回归通过；测试覆盖关键路径 |
 

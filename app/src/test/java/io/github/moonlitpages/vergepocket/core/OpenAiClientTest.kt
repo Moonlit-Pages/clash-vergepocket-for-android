@@ -1,6 +1,7 @@
 package io.github.moonlitpages.vergepocket.core
 
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +16,7 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class OpenAiClientTest {
@@ -80,6 +82,11 @@ class OpenAiClientTest {
                 "/fail/chat/completions" -> MiniResponse(
                     503,
                     """{"error":{"message":"upstream unavailable"}}""",
+                )
+                "/slow/chat/completions" -> MiniResponse(
+                    200,
+                    """{"choices":[{"message":{"role":"assistant","content":"slow but ok"}}]}""",
+                    delayMs = 1_200,
                 )
                 else -> MiniResponse(404, """{"error":{"message":"not found"}}""")
             }
@@ -157,6 +164,33 @@ class OpenAiClientTest {
         assertTrue(message.contains("HTTP 503"))
         assertTrue(message.contains("upstream unavailable"))
         assertFalse(message.contains("unit-test-key-123456"))
+    }
+
+    @Test
+    fun completeTextTimeoutMapsToReadableFailure() = runBlocking {
+        val key = "unit-test-key-123456"
+        val shortClient = OpenAiClient(
+            OkHttpClient.Builder()
+                .connectTimeout(2, TimeUnit.SECONDS)
+                .writeTimeout(2, TimeUnit.SECONDS)
+                .readTimeout(200, TimeUnit.MILLISECONDS)
+                .callTimeout(3, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(false)
+                .build(),
+        )
+        val started = System.nanoTime()
+        val result = shortClient.completeText(
+            baseUrl = "http://127.0.0.1:$port/slow",
+            model = "unit-test-model",
+            apiKey = key,
+            messages = ChatPromptEnhancer.buildMessages("给 example.com 添加规则"),
+        )
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue(result.isFailure)
+        val message = result.exceptionOrNull()?.message ?: ""
+        assertTrue("expected timeout message, was: $message", message.contains("超时"))
+        assertFalse(message.contains(key))
+        assertTrue("timeout should fire before the slow response: ${elapsedMs}ms", elapsedMs < 1_000)
     }
 
     @Test
@@ -257,7 +291,7 @@ private data class MiniRequest(
     val body: String,
 )
 
-private data class MiniResponse(val code: Int, val body: String)
+private data class MiniResponse(val code: Int, val body: String, val delayMs: Int = 0)
 
 /** Tiny HTTP/1.1 server so tests do not depend on the jdk.httpserver module. */
 private class MiniHttpServer(private val handler: (MiniRequest) -> MiniResponse) : Closeable {
@@ -300,6 +334,7 @@ private class MiniHttpServer(private val handler: (MiniRequest) -> MiniResponse)
             read += count
         }
         val response = handler(MiniRequest(parts[0], parts[1], headers, bodyBytes.toString(Charsets.UTF_8)))
+        if (response.delayMs > 0) Thread.sleep(response.delayMs.toLong())
         val responseBytes = response.body.toByteArray(Charsets.UTF_8)
         val reason = when (response.code) {
             200 -> "OK"

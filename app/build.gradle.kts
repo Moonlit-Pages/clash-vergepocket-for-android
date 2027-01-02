@@ -1,4 +1,6 @@
 import java.util.Properties
+import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.testing.Test
 
 plugins {
     alias(libs.plugins.android.application)
@@ -128,4 +130,25 @@ configurations.configureEach {
     // the official androidx.appcompat artifact would duplicate classes.
     exclude(group = "androidx.appcompat", module = "appcompat")
     exclude(group = "androidx.profileinstaller", module = "profileinstaller")
+}
+
+// Robolectric normally fetches android-all-instrumented at test runtime with
+// MavenArtifactFetcher. Pre-resolve it as a Gradle dependency and expose a flat
+// offline directory so CI does not depend on a second network path. Keep this
+// version aligned with @Config(sdk = [35]) in RegionControlsUiTest.
+val robolectricRuntime by configurations.creating
+dependencies {
+    robolectricRuntime(libs.robolectric.android.all)
+}
+val copyRobolectricRuntime by tasks.registering(Copy::class) {
+    from(robolectricRuntime)
+    into(layout.buildDirectory.dir("robolectric-runtime"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricRuntime)
+    systemProperty("robolectric.offline", "true")
+    systemProperty(
+        "robolectric.dependency.dir",
+        layout.buildDirectory.dir("robolectric-runtime").get().asFile.absolutePath,
+    )
 }

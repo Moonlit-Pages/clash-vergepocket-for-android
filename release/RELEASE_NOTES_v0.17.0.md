@@ -22,7 +22,7 @@
   - 打开城市下拉并点击“纽约”，断言回调收到所选城市；
   - 出口守护卡显示“守护中 · 当前出口 日本01 · 620 ms”，点击开关触发 false 回调；
   - 出口守护卡显示 REJECT 状态，关闭开关后切换为“状态：已关闭”。
-- 构建配置：`testOptions.unitTests.isIncludeAndroidResources = true`；仅在测试/debug 配置加入 Compose test 与 Robolectric 依赖，不改变运行时权限。
+- 构建配置：`testOptions.unitTests.isIncludeAndroidResources = true`；仅在测试/debug 配置加入 Compose test 与 Robolectric 依赖，不改变运行时权限。Robolectric 4.16.1 运行时所需的 `org.robolectric:android-all-instrumented:15-robolectric-13954326-i7` 作为 Gradle 依赖预解析并复制到构建目录，测试启用 `robolectric.offline=true` 与 `robolectric.dependency.dir`，避免 CI 在运行测试时经 MavenArtifactFetcher 二次下载。
 
 ## 真机与构建校验
 

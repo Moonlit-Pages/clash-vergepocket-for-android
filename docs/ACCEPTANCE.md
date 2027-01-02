@@ -1311,6 +1311,7 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
   - 渲染守护卡（当前出口“日本01”、620ms），断言状态文本，点击 Switch 回调 false；
   - 渲染 REJECT 状态，关闭后断言显示“状态：已关闭”。
 - 测试依赖：`testImplementation(platform(androidx.compose.bom))`、`androidx.compose.ui:ui-test-junit4`、`org.robolectric:robolectric:4.16.1`、`debugImplementation(androidx.compose.ui:ui-test-manifest)`；`testOptions.unitTests.isIncludeAndroidResources=true`。Robolectric 首次运行耗时约 15.6s，本轮新增测试均在本地 JVM 执行。
+- CI 稳定性：把 Robolectric 运行时 `org.robolectric:android-all-instrumented:15-robolectric-13954326-i7` 作为 Gradle 依赖预解析并复制到构建目录，测试启用 `robolectric.offline=true` + `robolectric.dependency.dir`，避免 GitHub Runner 运行时经 MavenArtifactFetcher 二次下载（首轮 CI 因此失败，修复后通过）。本地将 `~/.m2` 中该 artifact 暂时移走后，`RegionControlsUiTest` 3/3 仍通过。
 - 总计 **26 套件 / 141 项，0 失败/错误/跳过**（v0.16.0 的 23/129 + 12 项）。
 
 ### 28.3 构建与打包校验

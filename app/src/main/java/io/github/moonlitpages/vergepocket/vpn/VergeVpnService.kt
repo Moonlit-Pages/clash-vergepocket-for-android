@@ -17,6 +17,7 @@ import io.github.moonlitpages.vergepocket.VergePocketApp
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.RuntimeConfigBuilder
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import io.github.oviron.libmihomo.TunInterface
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -241,18 +242,20 @@ class VergeVpnService : VpnService() {
         getSystemService(NotificationManager::class.java)
 
     private fun createChannel() {
+        val language = uiLanguage()
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "VPN 状态",
+            UiTranslator.translate("VPN 状态", language),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "显示代理连接状态与停止按钮"
+            description = UiTranslator.translate("显示代理连接状态与停止按钮", language)
             setShowBadge(false)
         }
         notificationManager().createNotificationChannel(channel)
     }
 
     private fun buildNotification(text: String, ongoing: Boolean): Notification {
+        val language = uiLanguage()
         val openIntent = PendingIntent.getActivity(
             this,
             1,
@@ -268,14 +271,23 @@ class VergeVpnService : VpnService() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_vpn)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(text)
+            .setContentText(UiTranslator.translate(text, language))
             .setContentIntent(openIntent)
             .setOngoing(ongoing)
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(0, "停止", stopIntent)
+            .addAction(0, UiTranslator.translate("停止", language), stopIntent)
             .build()
+    }
+
+    /** Foreground notification is Android UI, so use the stored app language preference. */
+    private fun uiLanguage(): String {
+        val preference = runCatching {
+            kotlinx.coroutines.runBlocking { container.settingsStore.settings.first().uiLanguage }
+        }.getOrDefault("system")
+        val system = runCatching { resources.configuration.locales[0].language }.getOrDefault("zh")
+        return UiTranslator.resolveLanguage(preference, system)
     }
 
     companion object {

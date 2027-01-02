@@ -281,13 +281,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **16 套件 / 102 项**全部通过（`TikTokRulesTest` 新增 1 项自定义出口组测试）；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 47 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.11.0.md](../release/RELEASE_NOTES_v0.11.0.md)；验收见第 22 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.11.0>。
 
-### 7.15 v0.12.0（当前；P2 设备指纹只读卡片与实验边界）
+### 7.15 v0.12.0（版本历史；P2 设备指纹只读卡片与实验边界）
 
 - Release APK：`clash-vergepocket-for-android-0.12.0-release.apk`；大小 **76,759,667 字节**（约 73.2 MiB）；versionCode **15**、versionName **0.12.0**。
 - Release SHA-256：`919bd5a8003407f416498cb594c701293ff32db2ae2c0486b9d9049f1af06106`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 15 / versionName 0.12.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
 - 单测 **17 套件 / 104 项**全部通过（新增 `DeviceFingerprintReportTest` 2 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 2 分 16 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.12.0.md](../release/RELEASE_NOTES_v0.12.0.md)；验收见第 23 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.12.0>。
+
+### 7.16 v0.13.0（当前；P1 中英日多语言界面）
+
+- Release APK：`clash-vergepocket-for-android-0.13.0-release.apk`；大小 **76,864,715 字节**（约 73.3 MiB）；versionCode **16**、versionName **0.13.0**。
+- Release SHA-256：`22f7e11bb9ba99da993adc8bc4497abe9ac193848d5a20786895cff7e7cd3f06`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 16 / versionName 0.13.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
+- 单测 **18 套件 / 109 项**全部通过（新增 `UiTranslatorTest` 5 项）；`:app:testDebugUnitTest :app:assembleRelease` 最终成功（2 分 50 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.13.0.md](../release/RELEASE_NOTES_v0.13.0.md)；验收见第 24 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.13.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -1034,3 +1042,58 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.12.0：提交、tag `v0.12.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.12.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 收尾：测试机恢复锁屏/输入法/系统状态、强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 24. 2027-01-02 v0.13.0：P1 中英日多语言界面
+
+### 24.1 变更
+
+- `data/SettingsStore.kt`：`AppSettings.uiLanguage: String = "system"`（DataStore `ui_language`）与 `setUiLanguage`；`MainViewModel.setUiLanguage` 校验 `system/zh/en/ja`，写入 DataStore、更新 UI，并提示“界面语言已更新。”。
+- `ui/LocalizedText.kt`：新增显示层 `Text` 组合函数（字符串与 `AnnotatedString` 重载）；字符串按 `LocalUiLanguage.current` 调用 `UiTranslator.translate`，可选 `localize=false` 保留原文。`AnnotatedString` 重载暂不翻译（当前主 UI 无 AnnotatedString 文本）。
+- `ui/i18n/UiTranslator.kt`：`LocalUiLanguage`、`resolveLanguage(preference, systemLanguage)`（system→en/ja/其他回退 zh；显式 zh/en/ja 优先）；`translate` 显示层翻译：
+  - 静态整句 O(1) 精确词典；含 `<0>` 的模板构造转义正则匹配整串并递归翻译捕获值（有深度上限）；
+  - 冒号结尾的已知标签可做最长前缀翻译（处理 `"当前节点延迟：" + 值` 等拼接）；
+  - 多行文本先整段匹配，再逐行（同时尝试带换行模板）翻译，保留未知片段；
+  - 语言为 zh、`localize=false`、空串、未知键时原样返回。
+- `ui/i18n/UiTranslations.kt`：1112 条模板/语言（en、ja 各 1112 条；源码 305,103 字节）；由 Kotlin 字符串扫描器从主源码完整提取（解析嵌套 `${...}`、注释、字符字面量等，插值归一化为 `<0>` 等）。翻译初稿由构建期翻译端点批量生成（仅源码 UI 字符串，未发送任何用户数据），再人工校正关键导航/术语（Home/Profiles/Settings/Start proxy/Proxy connected/Rules/Global/Direct/Region unlock/TIKTOK REGION UNLOCK/DeepSeek 等）；英文泛指代理的 `Agent` 统一为 `Proxy`，日文 `エージェント` 统一为 `プロキシ`。
+- `MainActivity.kt`：`CompositionLocalProvider(LocalUiLanguage provides uiLanguage)` 包裹主 Scaffold；`uiLanguage` 由 `state.settings.uiLanguage` 与 `LocalConfiguration.locales[0].language` 解析；Snackbar 消息经 `UiTranslator.translate`，Toast 与底部导航内容描述翻译。
+- `ui/screens/SettingsScreen.kt`：顶部新增“界面语言”卡片（`LabeledDropdown`：跟随系统、简体中文、English、日本語；选择仍接收原始选项字符串，仅显示时翻译）。复制诊断信息时 `UiTranslator.translate(diagnostics, language)`，使剪贴板与界面一致。
+- `ui/Components.kt`：全部 `Text` 改名为本地化组件（同包解析）；`SectionLabel` 改为先翻译再 `uppercase(Locale.ROOT)`，修复含拉丁字母的分区标题失配；下拉等 `contentDescription` 翻译。
+- `ui/screens/*.kt` 与 `MainActivity.kt`：`androidx.compose.material3.Text` 导入替换为本地化 `Text`；聊天用户/模型消息、计划摘要，以及配置详情/列表的配置名、代理/策略组名、规则文本传 `localize=false`；其余标题/提示/错误/按钮走显示翻译。各屏幕、Components、MainActivity 的 `contentDescription` 接入翻译。
+- `vpn/VergeVpnService.kt`：通知渠道名（`VPN 状态`）、说明（`显示代理连接状态与停止按钮`）、通知文本与动作（`停止`）按保存的 `uiLanguage` + 系统语言翻译；`uiLanguage()` 用 `runBlocking` 读取 DataStore `first()`（每次构建通知时读取）。注意：已显示的通知在切换语言后需等下一次通知构建（重连/重载）才更新。
+- 无新增权限/依赖；GeoIP/GeoSite 数据未改。版本 versionCode 15→16、versionName 0.12.0→0.13.0；README、ACC 7.15/7.16/24、ROADMAP、`release/RELEASE_NOTES_v0.13.0.md`、`release/SHA256SUMS` 更新。
+
+### 24.2 自动化测试与构建
+
+- 单测 **18 套件 109 项，0 失败/错误/跳过**。新增 `UiTranslatorTest` 5 项：
+  1. 显式 `en/ja/zh` 与 `system` 对 `en-GB/ja-JP/zh-Hans-CN/fr-FR/未知值` 的解析；
+  2. 人工校正术语（Home/Profiles/Start proxy/プロキシを起動/Settings/設定/Interface language/表示言語/Proxy connected、TIKTOK REGION UNLOCK、OpenAI 兼容对话接口大写路径、Starting proxy.../Stop/VPN ステータス）；
+  3. 动态模板与嵌套回退（`目标策略组：Proxy`、`当前节点：日本03`、`当前节点延迟：1062 ms（刚刚探测）`、`当前配置：测试配置`）；
+  4. 多行 `启动代理
+停止代理`、zh 不翻译、`localize=false`、未知键原样返回；
+  5. 词典 en/ja 键集合一致、1112 条以上、每项非空且占位符集合与源模板一致。
+- 首轮含所有界面改动构建成功（2 分 35 秒）；`SectionLabel` 修复后构建 f816c306 通过；加入 VPN 通知本地化后最终构建 **2 分 50 秒**。最终 APK **76,864,715 字节**，SHA-256 `22f7e11bb9ba99da993adc8bc4497abe9ac193848d5a20786895cff7e7cd3f06`；versionCode 16 / 0.13.0；`apksigner verify` 通过，证书 SHA-256 不变；无新增权限；GeoData 大小仍为 country.mmdb 7,671,268、geoip.dat 16,876,236、geosite.dat 4,410,457 字节，`assets/system-locale.dex` 2,704 字节。
+- 发布前扫描无真实订阅 URL/API Key/token/keystore 密码。
+- 机器翻译端点为构建期一次性辅助（仅发送源码 UI 字符串）；运行时不需要网络即可切换语言。
+
+### 24.3 真机验证（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 覆盖安装 versionCode 16 成功；升级前保存的 `日本語` 在重装后仍生效：设置页标题 `設定`、`表示言語`、`OPENAI 互換の会話インターフェース`，首页与底部导航日文。`SectionLabel` 修复后带 `OpenAI` 的分区标题不再残留中文。
+- 选择 English（重启前）：设置页 `Settings`、`Interface language`、`English`、`OPENAI COMPATIBLE CONVERSATIONAL INTERFACE`；底部导航 `Home / Profiles / Strategy / Unlock / Settings`；首页 `Proxy connected`、`Stop proxy`、`Proxy mode`、`Rules: ...` 等。应用为 `system`（zh-CN）时设置页/首页显示中文，切回 `Follow system` 后恢复中文。
+- 强停并重启应用后 English 仍保持（候选构建 f816c306 与最终 APK 22f7e11 均已验证）；随后切回“跟随系统”恢复中文。
+- 英文界面下停止后重新启动 VPN：`dumpsys notification --noredact` 中本应用 `NotificationRecord` 的 `android.text=String (Connected · Imported configuration)`，渠道 `mId='vpn_status', mName=VPN status`，动作 `[0] "Stop"`。重启通知前中文通知已存在，说明通知本地化需在通知重建时生效。
+- 测试结束：通过首页“Stop proxy”停止代理并强停应用，`tun0`/7890/app pid 清零；恢复 `locksettings set-disabled false`、Sogou 输入法、系统语言 zh-CN、时区 Asia/Shanghai、自动时区开、TikTok 应用语言清空、mock GPS 提供者 0；应用界面语言恢复“跟随系统”；无 VPN/tun0/7890/app pid。仓库 clean。
+
+### 24.4 未验证 / 限制
+
+- “跟随系统”在系统为 English/日本語时的运行时切换仅由 `UiTranslatorTest` 断言覆盖；真机仅在 zh-CN 系统下验证“跟随系统=中文”以及显式 English/日本語。未执行整机语言实验来验证系统 locale 变化后自动跟随。
+- 真机逐项查看了设置页（含界面语言）、首页、底部导航与 VPN 通知；解锁页、策略页、配置列表/详情、YAML 编辑器、对话页主要依赖统一 `Text` 包装层与词典/单测，未逐页逐句人工复核。英文/日文长句为机器翻译初稿，未做完整母语审校。
+- 用户内容（聊天/模型消息、计划摘要、配置名、代理/策略组名、规则文本等）按设计保持原文；若其恰好等于词典键，个别情况下会被翻译（未做专门规避）。应用生成的聊天错误气泡会翻译。
+- `AnnotatedString` 的 `Text` 重载未翻译（当前主 UI 无此类文本）；复制诊断信息已改为翻译后写入剪贴板，但未真机验证剪贴板内容；`contentDescription` 已覆盖各页图标/按钮，未用 TalkBack 逐项验证。
+- 显示层语言不设置 Android 应用级 locale：系统 VPN 授权弹窗、系统通知栏 UI、系统设置等仍跟随系统语言；日期/数字格式未本地化。
+- VPN 前台通知语言在切换界面语言后不立即刷新，需等通知重建；渠道名称更新遵循 Android `createNotificationChannel` 语义。`uiLanguage()` 在构建通知时 `runBlocking` 读取 DataStore，未做 长期性能/ANR 压力测试（本机启动/连接正常）。
+- 既有未验证项不变：v0.9.1 DNS 抓包/纯 IPv6/其他 OEM、TikTok “附近”、实体相机二维码、Android 13 以下系统语言、多 OEM 兼容矩阵、架构拆分、可选定时刷新/到期提醒。日本线路出口健康守护仍未实现且用户未确认。
+
+### 24.5 收尾
+
+- 发布 v0.13.0：提交、tag `v0.13.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.13.0.md`）；CI 与 release workflow 需核对。
+- 收尾：测试机恢复锁屏/输入法/系统状态、停止 VPN/强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

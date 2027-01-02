@@ -29,7 +29,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import io.github.moonlitpages.vergepocket.ui.Text
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -101,7 +103,7 @@ fun HomeScreen(
                     )
                 }
                 IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Default.Settings, contentDescription = "设置")
+                    Icon(Icons.Default.Settings, contentDescription = UiTranslator.translate("设置", LocalUiLanguage.current))
                 }
             }
         }

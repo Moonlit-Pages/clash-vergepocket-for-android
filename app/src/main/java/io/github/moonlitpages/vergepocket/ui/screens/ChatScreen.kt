@@ -36,7 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import io.github.moonlitpages.vergepocket.ui.Text
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,7 +111,7 @@ fun ChatScreen(
                     IconButton(
                         onClick = { confirmClear = true },
                         enabled = opened.messages.isNotEmpty() && !opened.chatBusy && !opened.chatEnhancing,
-                    ) { Icon(Icons.Default.Delete, contentDescription = "清空对话") }
+                    ) { Icon(Icons.Default.Delete, contentDescription = UiTranslator.translate("清空对话", LocalUiLanguage.current)) }
                 },
             )
             Text(
@@ -346,6 +348,7 @@ private fun MessageBubble(
                     message.content,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    localize = false,
                 )
             }
         }
@@ -361,7 +364,11 @@ private fun MessageBubble(
             border = if (message.error) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         ) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
-                Text(message.content, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    message.content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    localize = message.error,
+                )
                 if (message.proposalYaml != null) {
                     Spacer(Modifier.height(10.dp))
                     when {
@@ -475,7 +482,7 @@ private fun ProposalPanel(
                     Spacer(Modifier.height(4.dp))
                 }
                 summaryLines(plan.summary).forEach { line ->
-                    Text(line, style = MaterialTheme.typography.bodySmall)
+                    Text(line, style = MaterialTheme.typography.bodySmall, localize = false)
                 }
                 if (stale) {
                     Spacer(Modifier.height(6.dp))

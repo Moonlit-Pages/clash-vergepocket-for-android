@@ -1063,6 +1063,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setUiLanguage(language: String) {
+        val value = language.lowercase().takeIf { it in setOf("system", "zh", "en", "ja") } ?: "system"
+        viewModelScope.launch {
+            settingsStore.setUiLanguage(value)
+            _ui.update { it.copy(settings = it.settings.copy(uiLanguage = value)) }
+            post("界面语言已更新。")
+        }
+    }
+
     // ---------------------------------------------------------------------
     // VPN and runtime mode/groups
     // ---------------------------------------------------------------------

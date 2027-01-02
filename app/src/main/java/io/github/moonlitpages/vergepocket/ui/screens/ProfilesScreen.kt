@@ -33,7 +33,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import io.github.moonlitpages.vergepocket.ui.Text
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -340,7 +342,12 @@ private fun ProfileCard(
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(meta.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+                        Text(
+                            meta.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f, fill = false),
+                            localize = false,
+                        )
                         if (isActive) {
                             Pill("当前", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                         }
@@ -376,7 +383,7 @@ private fun ProfileCard(
                 }
                 Box {
                     IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "更多操作")
+                        Icon(Icons.Default.MoreVert, contentDescription = UiTranslator.translate("更多操作", LocalUiLanguage.current))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("编辑配置") }, onClick = { menu = false; onOpen() })

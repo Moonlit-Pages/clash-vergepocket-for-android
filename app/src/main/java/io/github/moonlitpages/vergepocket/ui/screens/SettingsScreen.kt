@@ -19,7 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import io.github.moonlitpages.vergepocket.ui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,11 +50,14 @@ import io.github.moonlitpages.vergepocket.ui.ScreenHeader
 import io.github.moonlitpages.vergepocket.ui.SectionLabel
 import io.github.moonlitpages.vergepocket.ui.UiState
 import io.github.moonlitpages.vergepocket.ui.VergeCard
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import io.github.moonlitpages.vergepocket.vpn.VpnPhase
 
 @Composable
 fun SettingsScreen(vm: MainViewModel, state: UiState) {
     val settings = state.settings
+    val language = LocalUiLanguage.current
     val context = LocalContext.current
     val fingerprint = LocationConsistencyReader.read(context)
     val fingerprintReport = DeviceFingerprintReport.format(
@@ -120,6 +123,34 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
     ) {
         item {
             ScreenHeader("设置", "模型接入、密钥保护与后台运行偏好。")
+        }
+        item {
+            val languageOptions = listOf(
+                "system" to "跟随系统",
+                "zh" to "简体中文",
+                "en" to "English",
+                "ja" to "日本語",
+            )
+            val currentLanguageLabel = languageOptions
+                .firstOrNull { it.first == settings.uiLanguage }?.second ?: "跟随系统"
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                LabeledDropdown(
+                    label = "界面语言",
+                    value = currentLanguageLabel,
+                    options = languageOptions.map { it.second },
+                    onSelected = { label ->
+                        val code = languageOptions.firstOrNull { it.second == label }?.first ?: "system"
+                        vm.setUiLanguage(code)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "切换后立即生效；只改变本应用界面语言，不改系统语言或 TikTok 应用语言。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         item {
             VergeCard {
@@ -473,7 +504,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = {
-                        clipboard.setText(AnnotatedString(diagnostics))
+                        clipboard.setText(AnnotatedString(UiTranslator.translate(diagnostics, language)))
                         vm.showMessage("已复制诊断信息（不含订阅 URL、API Key 或节点地址）")
                     },
                     modifier = Modifier.fillMaxWidth(),

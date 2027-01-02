@@ -35,7 +35,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import io.github.moonlitpages.vergepocket.ui.Text
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,7 +118,7 @@ fun ProfileDetailScreen(
         item {
             VergeCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(meta.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(meta.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), localize = false)
                     Pill(meta.source.label)
                     if (isActive) {
                         Pill("当前", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
@@ -384,7 +386,13 @@ private fun ItemRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                localize = false,
+            )
             Spacer(Modifier.height(2.dp))
             Text(
                 subtitle,
@@ -394,8 +402,8 @@ private fun ItemRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "编辑 $title") }
-        IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "删除 $title") }
+        IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = UiTranslator.translate("编辑 $title", LocalUiLanguage.current)) }
+        IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = UiTranslator.translate("删除 $title", LocalUiLanguage.current)) }
     }
 }
 
@@ -428,6 +436,7 @@ private fun RuleRow(
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.weight(1f),
+                localize = false,
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -437,7 +446,7 @@ private fun RuleRow(
                 color = if (isFirst) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.primary,
             )
             IconButton(onClick = onMoveUp, enabled = !isFirst, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "上移规则")
+                Icon(Icons.Default.KeyboardArrowUp, contentDescription = UiTranslator.translate("上移规则", LocalUiLanguage.current))
             }
             Text(
                 "下移",
@@ -445,13 +454,13 @@ private fun RuleRow(
                 color = if (isLast) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.primary,
             )
             IconButton(onClick = onMoveDown, enabled = !isLast, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "下移规则")
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = UiTranslator.translate("下移规则", LocalUiLanguage.current))
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Edit, contentDescription = "编辑规则")
+                Icon(Icons.Default.Edit, contentDescription = UiTranslator.translate("编辑规则", LocalUiLanguage.current))
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Delete, contentDescription = "删除规则")
+                Icon(Icons.Default.Delete, contentDescription = UiTranslator.translate("删除规则", LocalUiLanguage.current))
             }
         }
     }
@@ -759,7 +768,7 @@ private fun GroupEditorDialog(
                         if (member in selected) selected.remove(member) else selected.add(member)
                         error = null
                     },
-                    label = { Text(member, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(member, maxLines = 1, overflow = TextOverflow.Ellipsis, localize = false) },
                 )
             }
         }

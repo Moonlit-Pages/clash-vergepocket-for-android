@@ -36,6 +36,8 @@ data class AppSettings(
     val dnsLeakGuard: Boolean = false,
     /** Preferred TikTok exit group name; blank means auto (PROXY, then first select). */
     val tiktokExitGroup: String = "",
+    /** In-app UI language: "system", "zh", "en" or "ja". */
+    val uiLanguage: String = "system",
 )
 
 class SettingsStore(context: Context) {
@@ -56,6 +58,7 @@ class SettingsStore(context: Context) {
             previousSystemLocales = prefs[PREVIOUS_SYSTEM_LOCALES] ?: "",
             dnsLeakGuard = prefs[DNS_LEAK_GUARD] ?: false,
             tiktokExitGroup = prefs[TIKTOK_EXIT_GROUP] ?: "",
+            uiLanguage = prefs[UI_LANGUAGE] ?: "system",
         )
     }
 
@@ -112,6 +115,10 @@ class SettingsStore(context: Context) {
         appContext.dataStore.edit { it[TIKTOK_EXIT_GROUP] = group.trim() }
     }
 
+    suspend fun setUiLanguage(language: String) {
+        appContext.dataStore.edit { it[UI_LANGUAGE] = language.trim().lowercase() }
+    }
+
     companion object {
         private val ACTIVE_PROFILE = stringPreferencesKey("active_profile_id")
         private val MODE = stringPreferencesKey("mode")
@@ -126,5 +133,6 @@ class SettingsStore(context: Context) {
         private val PREVIOUS_SYSTEM_LOCALES = stringPreferencesKey("previous_system_locales")
         private val DNS_LEAK_GUARD = booleanPreferencesKey("dns_leak_guard")
         private val TIKTOK_EXIT_GROUP = stringPreferencesKey("tiktok_exit_group")
+        private val UI_LANGUAGE = stringPreferencesKey("ui_language")
     }
 }

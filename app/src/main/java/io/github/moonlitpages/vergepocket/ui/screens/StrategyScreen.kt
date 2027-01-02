@@ -19,7 +19,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import io.github.moonlitpages.vergepocket.ui.Text
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,7 +63,7 @@ fun StrategyScreen(
                 subtitle = "来自当前配置。启动 VPN 后可直接切换 select 组的出口。",
                 actions = {
                     IconButton(onClick = { vm.refreshGroups() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "刷新策略组")
+                        Icon(Icons.Default.Refresh, contentDescription = UiTranslator.translate("刷新策略组", LocalUiLanguage.current))
                     }
                 },
             )

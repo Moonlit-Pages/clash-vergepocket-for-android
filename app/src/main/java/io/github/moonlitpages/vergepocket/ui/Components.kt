@@ -1,4 +1,6 @@
 package io.github.moonlitpages.vergepocket.ui
+import io.github.moonlitpages.vergepocket.ui.i18n.LocalUiLanguage
+import io.github.moonlitpages.vergepocket.ui.i18n.UiTranslator
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -31,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +69,7 @@ fun ScreenHeader(
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+                Icon(Icons.Default.ArrowBack, contentDescription = UiTranslator.translate("返回", LocalUiLanguage.current))
             }
             Spacer(Modifier.width(4.dp))
         }
@@ -124,8 +125,9 @@ fun Pill(
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    val language = LocalUiLanguage.current
     Text(
-        text = text.uppercase(Locale.ROOT),
+        text = UiTranslator.translate(text, language).uppercase(Locale.ROOT),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold,
@@ -161,7 +163,7 @@ fun LabeledDropdown(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(Icons.Default.ArrowDropDown, contentDescription = "展开选项")
+                Icon(Icons.Default.ArrowDropDown, contentDescription = UiTranslator.translate("展开选项", LocalUiLanguage.current))
             }
             DropdownMenu(
                 expanded = expanded,

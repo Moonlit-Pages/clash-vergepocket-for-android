@@ -42,6 +42,7 @@ import io.github.moonlitpages.vergepocket.core.SubscriptionInfoFormat
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
 import io.github.moonlitpages.vergepocket.region.DeviceFingerprintReport
 import io.github.moonlitpages.vergepocket.region.LocationConsistencyReader
+import io.github.moonlitpages.vergepocket.region.OemCompatibility
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
 import io.github.moonlitpages.vergepocket.ui.LabeledDropdown
@@ -59,6 +60,7 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
     val settings = state.settings
     val language = LocalUiLanguage.current
     val context = LocalContext.current
+    val oem = OemCompatibility.info(Build.MANUFACTURER, Build.BRAND)
     val fingerprint = LocationConsistencyReader.read(context)
     val fingerprintReport = DeviceFingerprintReport.format(
         snapshot = fingerprint,
@@ -487,6 +489,36 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     fingerprintReport,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                SectionLabel("OEM 兼容性提示（只读）")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "厂商：${Build.MANUFACTURER} ${Build.BRAND} · 归属：${oem.familyName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(6.dp))
+                oem.advices.forEach { advice ->
+                    Text(
+                        advice.title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        advice.detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Text(
+                    "完整兼容矩阵与验证状态见仓库 docs/OEM_COMPATIBILITY.md；本卡只读取本机厂商信息，不上传。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

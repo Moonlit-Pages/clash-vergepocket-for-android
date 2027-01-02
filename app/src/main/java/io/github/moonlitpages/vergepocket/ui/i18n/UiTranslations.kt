@@ -80,6 +80,7 @@ internal object UiTranslations {
         "API key 未填写" to "API key is not filled in",
         "API 设置已保存" to "API settings saved",
         "API 设置已保存，API Key 已加密存入 Keystore" to "The API settings have been saved and the API Key has been encrypted and stored in Keystore.",
+        "Android 11 以下无法只在本机内完成无线调试配对，需要电脑 ADB；已 root 的设备可用“Root 启动”。" to "Android 11 and below cannot complete wireless debugging and pairing only within the machine, and requires computer ADB; rooted devices can use \"Root startup\".",
         "Android 13 以下无法单独设置 TikTok 应用语言；请手动把系统语言设为 <0> 附近的目标语言。" to "The TikTok application language cannot be set separately for Android 13 and below; please manually set the system language to a target language near <0>.",
         "Android ID、广告 ID 等未改动；若以后模拟 Build，会在本卡标注“模拟”并可还原。" to "The Android ID, advertising ID, etc. have not been changed; if the Build is simulated in the future, this card will be marked \"Simulated\" and can be restored.",
         "Android 不允许普通应用修改全局 HTTP 代理，因此这里使用 VpnService + Mihomo TUN 接管流量；系统设置里的“代理”不会被改动。" to "Android does not allow ordinary applications to modify the global HTTP proxy, so VpnService + Mihomo TUN is used here to take over the traffic; the \"Proxy\" in the system settings will not be changed.",
@@ -91,16 +92,31 @@ internal object UiTranslations {
         "Base URL 示例：OpenAI https://api.openai.com/v1；DeepSeek https://api.deepseek.com/v1；Ollama http://10.0.2.2:11434/v1（模拟器访问宿主机）。" to "Base URL examples: OpenAI https://api.openai.com/v1; DeepSeek https://api.deepseek.com/v1; Ollama http://10.0.2.2:11434/v1 (emulator accesses the host).",
         "Base URL 过长" to "Base URL is too long",
         "Build 指纹：<0>" to "Build fingerprint: <0>",
+        "CarrierConfig 与运营商覆盖" to "CarrierConfig and carrier override",
         "Clash Vergepocket for Android 内含无线调试配对与 shell 身份后端（Apache-2.0 的 shizuku-embed，基于 RikkaApps/Shizuku）。它只为本应用的 SIM 运营商覆盖等明确操作提供 ADB 级权限，不向其他应用开放。" to "Clash Vergepocket for Android includes wireless debug pairing and shell identity backend (shizuku-embed for Apache-2.0, based on RikkaApps/Shizuku). It only provides ADB-level permissions for explicit operations such as SIM operator coverage for this app, and is not open to other apps.",
+        "ColorOS/OxygenOS/Realme UI 会按省电策略限制后台；请允许自启动/后台运行，避免省电模式回收特权服务或 VPN 前台服务。" to "ColorOS/OxygenOS/Realme UI will limit the background according to the power saving policy; please allow auto-start/background running to avoid recycling privileged services or VPN foreground services in power saving mode.",
         "DNS 防泄露已关闭；运行时 DNS 恢复为配置值。" to "DNS leak prevention is turned off; DNS reverts to configured values ​​at runtime.",
         "DNS 防泄露已开启；如 VPN 已连接，正在热重载运行时 DNS（保存的 YAML 不变）。" to "DNS anti-leakage is turned on; if VPN is connected, DNS is running during hot reload (the saved YAML remains unchanged).",
         "DNS 防泄露（实验：DoH 走目标策略组）" to "DNS leakage prevention (experiment: DoH uses target policy group)",
         "DNS 防泄露：" to "DNS leak prevention: ",
+        "EMUI/HarmonyOS/MagicOS 的“应用启动管理”可能限制后台；请允许手动管理/自启动，并保持通知。" to "\"App launch management\" of EMUI/HarmonyOS/MagicOS may limit the background; please allow manual management/auto-launch and keep notifications.",
+        "EMUI/HarmonyOS/MagicOS 的无线调试、后台与 CarrierConfig 实现可能不同；没有 GMS 不影响本应用基础功能。本项目尚未在华为/荣耀真机回归。" to "The wireless debugging, background and CarrierConfig implementation of EMUI/HarmonyOS/MagicOS may be different; the absence of GMS does not affect the basic functions of this application. This project has not yet returned on Huawei/Honor real phones.",
         "GPS 定位" to "GPS positioning",
+        "Google（Pixel / AOSP）" to "Google (Pixel / AOSP)",
+        "HUAWEI / HONOR（EMUI / HarmonyOS / MagicOS）" to "HUAWEI / HONOR (EMUI / HarmonyOS / MagicOS)",
         "Keystore 不可用" to "Keystore is not available",
         "MATCH 格式应为 MATCH,策略" to "MATCH format should be MATCH,policy",
+        "MIUI/HyperOS 可能限制后台与自启动；请在系统设置允许自启动/后台运行、关闭电池优化，并确保 VPN 前台通知可见。" to "MIUI/HyperOS may limit background and auto-start; please allow auto-start/background running in system settings, turn off battery optimization, and ensure that VPN foreground notifications are visible.",
         "NETWORK 的内容只能是 tcp 或 udp" to "The content of NETWORK can only be tcp or udp",
+        "OEM 兼容性提示（只读）" to "OEM compatibility notes (read-only)",
+        "OPPO / OnePlus / realme（ColorOS / OxygenOS / Realme UI）" to "OPPO / OnePlus / realme (ColorOS / OxygenOS / Realme UI)",
+        "One UI 的“休眠应用/深度休眠”可能回收服务；请将本应用排除并关闭电池优化，保持前台通知可见。" to "One UI's \"Hibernate App/Deep Sleep\" may recycle services; please exclude this app and turn off battery optimization to keep foreground notifications visible.",
+        "One UI 的后台与自启动策略可能回收特权服务；CarrierConfig 隐藏 API 与 SPN 同步因版本而异，请核对界面“同步结果”，本项目尚未在三星真机回归。" to "One UI's background and auto-start policies may recycle privileged services; CarrierConfig hidden API and SPN synchronization vary depending on the version. Please check the \"synchronization results\" of the interface. This project has not yet returned to Samsung real phones.",
         "OpenAI 兼容对话接口" to "OpenAI compatible conversational interface",
+        "OriginOS/Funtouch OS 的后台与自启动限制较严格；CarrierConfig 与 SPN 同步行为因版本而异，本项目尚未在 vivo/iQOO 真机回归。" to "OriginOS/Funtouch OS has strict background and auto-start restrictions; the synchronization behavior of CarrierConfig and SPN varies from version to version, and this project has not yet returned to vivo/iQOO real phones.",
+        "OriginOS/Funtouch 的“后台高耗电/自启动”限制严格；请手动允许，并保持前台通知。" to "OriginOS/Funtouch's \"Background high power consumption/auto-start\" restrictions are strict; please allow it manually and keep the foreground notification.",
+        "Pixel/AOSP 主要受 Doze 与 Android 后台限制影响；请允许通知，并将本应用设为不受电池优化限制。" to "Pixel/AOSP is primarily affected by Doze and Android background restrictions; please allow notifications and set this app to not be subject to battery optimization restrictions.",
+        "Pixel/AOSP 通常更接近标准路径；仍需 Android 11+ 无线调试或电脑 ADB。CarrierConfig shell 路径按标准实现，但本项目尚未在 Pixel 真机回归。" to "Pixel/AOSP is generally closer to the standard path; still requires Android 11+ wireless debugging or PC ADB. The CarrierConfig shell path is implemented as a standard, but this project has not yet returned to the Pixel device.",
         "RULE-SET 格式应为 RULE-SET,规则集名称,策略" to "RULE-SET format should be RULE-SET, rule set name, policy",
         "Root 启动" to "Root start",
         "SIM <0> 已写入区域覆盖：<1><2>" to "SIM <0> has written area coverage: <1><2>",
@@ -108,9 +124,11 @@ internal object UiTranslations {
         "SIM 卡" to "SIM card",
         "SIM 卡槽 <0> 当前没有可用的活动 SIM" to "SIM slot <0> currently has no active SIM available",
         "SIM 覆盖失败：<0>；可在步骤 2 手动保存目标国家码与运营商名。" to "SIM coverage failed: <0>; you can manually save the target country code and operator name in step 2.",
+        "SIM 覆盖：HyperOS 本机已验证 SIM1 国家码/运营商写入（测试档案 US/AT&T）；保存后请在系统设置核对 SIM 显示，并完全退出/重开 TikTok。重启/换卡/系统更新后可能需要重新应用。" to "SIM coverage: HyperOS has natively verified SIM1 country code/operator writing (test file US/AT&T); please check the SIM display in the system settings after saving, and completely exit/reopen TikTok. You may need to reapply after restarting/changing cards/system updates.",
         "SIM 运营商区域覆盖" to "SIM operator area coverage",
         "SIM：未检测到活动 SIM，未写入运营商覆盖（需先插入/启用 SIM）。" to "SIM: No active SIM detected, carrier override not written (SIM needs to be inserted/enabled first).",
         "SUB-RULE 规则格式应为 SUB-RULE,子规则名,策略" to "SUB-RULE rule format should be SUB-RULE, sub-rule name, policy",
+        "Samsung（One UI）" to "Samsung (One UI)",
         "Shizuku 未启动或未授权" to "Shizuku is not started or not authorized",
         "Shizuku 未就绪" to "Shizuku is not ready",
         "TIKTOK 区域解锁" to "TIKTOK REGION UNLOCK",
@@ -140,6 +158,9 @@ internal object UiTranslations {
         "YAML 内容为空" to "YAML content is empty",
         "YAML 未通过校验，没有保存或覆盖任何配置。\n" to "YAML failed validation and no configuration was saved or overwritten.",
         "YAML 源码" to "YAML source code",
+    )
+
+    private fun enPart1(): Map<String, String> = mapOf(
         "YAML 解析失败" to "YAML parsing failed",
         "YAML 解析失败：<0>" to "YAML parsing failed: <0>",
         "YAML 语法错误" to "YAML syntax error",
@@ -158,9 +179,6 @@ internal object UiTranslations {
         "proxy 必须是对象" to "proxy must be an object",
         "proxy-providers（仅名称）：<0>" to "proxy-providers (name only): <0>",
         "reply 与 patch" to "reply and patch",
-    )
-
-    private fun enPart1(): Map<String, String> = mapOf(
         "reply 与 yaml" to "reply and yaml",
         "rule-providers（仅名称）：<0>" to "rule-providers (name only): <0>",
         "select 组会在“策略”页提供手动选择；其他类型由内核自动探测。引用的节点或策略组必须存在。" to "The select group provides manual selection on the Policies page; other types are automatically detected by the kernel. The referenced node or policy group must exist.",
@@ -169,6 +187,7 @@ internal object UiTranslations {
         "sk-…（保存后不回显）" to "sk-…(no echo after saving)",
         "targetContext 未就绪" to "targetContext is not ready",
         "targetContext 等待超时" to "targetContext wait timeout",
+        "vivo / iQOO（OriginOS / Funtouch OS）" to "vivo / iQOO (OriginOS / Funtouch OS)",
         "yaml 与 patch 不能同时提供" to "yaml and patch cannot be provided at the same time",
         "yaml 字段必须是字符串或 null" to "yaml field must be a string or null",
         "“测试连接”请求 /models，不消耗对话 token；部分兼容服务没有 /models，测试失败不代表对话一定不可用。" to "\"Test connection\" requests /models, which does not consume the conversation token; some compatible services do not have /models, and test failure does not mean that the conversation must not be available.",
@@ -284,6 +303,7 @@ internal object UiTranslations {
         "关" to "close",
         "关于" to "about",
         "关闭" to "closure",
+        "其他厂商 / Unknown" to "Other manufacturers / Unknown",
         "内容超过大小上限（约 1 MB）" to "Content exceeds size limit (approximately 1 MB)",
         "内嵌无线调试配对、特权后端与 SIM 运营商覆盖，并为 TikTok 补充代理规则。" to "Built-in wireless debug pairing, privileged backend and SIM operator coverage, and supplemented proxy rules for TikTok.",
         "内嵌特权服务不可用：<0>" to "Embedded privileged services are not available: <0>",
@@ -291,6 +311,9 @@ internal object UiTranslations {
         "内嵌特权服务组件不可用" to "Embedded privileged service component is not available",
         "内嵌特权服务（无需安装 Shizuku）" to "Embedded privileged services (no need to install Shizuku)",
         "内核尚未初始化" to "The kernel has not been initialized yet",
+    )
+
+    private fun enPart2(): Map<String, String> = mapOf(
         "内核拒绝" to "Kernel rejects",
         "内核无响应" to "Kernel unresponsive",
         "内核未运行" to "Kernel is not running",
@@ -311,9 +334,6 @@ internal object UiTranslations {
         "切换失败：<0>" to "Switch failed: <0>",
         "切换目标出口失败：<0>；请到“策略”页手动选择" to "Failed to switch target exit: <0>; please go to the \"Policy\" page to manually select",
         "创建" to "create",
-    )
-
-    private fun enPart2(): Map<String, String> = mapOf(
         "删除" to "delete",
         "删除 <0>" to "Delete <0>",
         "删除代理节点？" to "Delete proxy node?",
@@ -342,6 +362,7 @@ internal object UiTranslations {
         "印度尼西亚" to "Indonesia",
         "即使你只是解释、拒绝请求或表示无法执行，也必须返回上述 JSON（json）对象（patch 为 null），不要输出普通文本、Markdown 或分析过程。" to "Even if you just explain, deny the request or indicate that it cannot be executed, you must return the above JSON (json) object (patch is null) and do not output normal text, Markdown or parsing process.",
         "即使你只是解释、拒绝请求或表示无法执行，也必须返回上述 JSON（json）对象（yaml 为 null），不要输出普通文本、Markdown 或分析过程。" to "Even if you just explain, deny the request or indicate that it cannot be executed, you must return the above JSON (json) object (yaml is null), do not output normal text, Markdown or analysis process.",
+        "厂商：<0> <1> · 归属：<2>" to "Manufacturer: <0> <1> · Family: <2>",
         "去“配置”编辑" to "Go to \"Configuration\" to edit",
         "去设置" to "Go to settings",
         "去首页启动 VPN" to "Go to the home page to activate VPN",
@@ -364,6 +385,7 @@ internal object UiTranslations {
         "只能是 debug、info、warning、error 或 silent" to "Can only be debug, info, warning, error or silent",
         "只能是 rule、global 或 direct" to "Can only be rule, global or direct",
         "只返回一个 JSON 对象，不要 Markdown 围栏或额外文本。" to "Return only a JSON object, no Markdown fences or extra text.",
+        "可在“解锁”页用通知配对或手动端口/配对码；建议保持 Wi-Fi 连接并停留前台。若系统限制配对，可用电脑 ADB 或已 root 的 Root 启动。" to "Pairing via notification or manual port/pairing code is available on the Unlock page; it is recommended to stay connected to Wi-Fi and stay in the foreground. If the system restricts pairing, you can use computer ADB or rooted Root to start.",
         "可填写任意运营商显示名；建议与目标国家匹配" to "You can fill in any operator display name; it is recommended to match the target country",
         "可直接扫描订阅链接二维码，或 clash://install-config?url=… 链接；也可从相册选择二维码图片。识别后会先显示确认对话框（仅显示来源主机，可核对后再导入），下载校验通过才会保存；首次扫码需要授予相机权限。订阅地址不会写入日志或发布文件。" to "You can directly scan the QR code of the subscription link, or the clash://install-config?url=... link; you can also select the QR code picture from the album. After recognition, a confirmation dialog box will be displayed first (only the source host will be displayed, which can be verified before importing). The download will not be saved until it passes the verification; the camera permission needs to be granted for the first scan. Subscription addresses are not written to logs or publishing files.",
         "可选实验只对齐语言/地区/时区，可在“解锁”页一键恢复。" to "Optional experiments are only aligned to language/region/time zone and can be restored with one click on the \"Unlock\" page.",
@@ -381,6 +403,7 @@ internal object UiTranslations {
         "名称与代理节点重复：<0>" to "Duplicate name with proxy node: <0>",
         "名称（可选）" to "name (optional)",
         "后台与启动" to "Background and startup",
+        "后台与通知" to "Background and notifications",
         "后端状态" to "backend status",
         "启动 VPN 后可读取当前 TikTok 连接；只读本地内存快照，不保存历史。" to "The current TikTok connection can be read after starting the VPN; only the local memory snapshot is read, and the history is not saved.",
         "启动 VPN 后可读取规则/代理 provider 状态。" to "Rule/proxy provider status can be read after starting the VPN.",
@@ -421,10 +444,13 @@ internal object UiTranslations {
         "大陆" to "mainland",
         "奥克兰" to "Auckland",
         "如果 TikTok 仍提示网络错误或区域不支持：先确认 VPN 全局/规则出口不在中国，且 TikTok 规则命中了海外出口；再检查双卡是否都已覆盖；仍失败通常是 TikTok 的账号/IP/设备指纹风控，本工具无法也不应绕过所有检测。" to "If TikTok still prompts a network error or the region is not supported: first confirm that the VPN global/rule export is not in China, and TikTok rules hit the overseas export; then check whether both SIM cards are covered; still failure is usually due to TikTok's account/IP/device fingerprint risk control, and this tool cannot and should not bypass all detections.",
+        "如状态栏没有 VPN 通知，请在系统设置允许通知，并将本应用设为允许自启动/不限制电池；前台通知可见时更易保持连接。" to "If there is no VPN notification in the status bar, please allow notifications in the system settings and set the app to allow auto-start/unrestricted battery; it is easier to stay connected when the foreground notification is visible.",
         "孟买" to "mumbai",
         "完成进度" to "Completion progress",
+        "完整兼容矩阵与验证状态见仓库 docs/OEM_COMPATIBILITY.md；本卡只读取本机厂商信息，不上传。" to "See docs/OEM_COMPATIBILITY.md in the repository for the full compatibility matrix and verification status; this card reads only local manufacturer information and uploads nothing.",
         "定位总开关<0> · <1>" to "Positioning master switch <0> · <1>",
         "定位权限" to "Location permissions",
+        "实测范围" to "Tested scope",
         "实验：会改变整机语言与所有应用的界面语言；默认关闭。开启后“应用目标国家”和重启自动恢复都会重设系统语言。" to "Experiment: Will change the machine language and the interface language of all applications; turned off by default. After turning on \"Apply target country\" and restart automatic recovery, the system language will be reset.",
         "密钥与隐私" to "Keys and Privacy",
         "密钥状态" to "Key status",
@@ -438,8 +464,12 @@ internal object UiTranslations {
         "导入的配置" to "Imported configuration",
         "导入订阅" to "Import subscriptions",
         "将下载并校验订阅；来源主机：<0>" to "Subscription will be downloaded and verified; source host: <0>",
+    )
+
+    private fun enPart3(): Map<String, String> = mapOf(
         "将删除策略组「<0>」。如果仍有规则或其他策略组引用它，校验会失败并阻止删除。" to "Policy group \"<0>\" will be deleted. If there are still rules or other policy groups that reference it, validation will fail and deletion will be prevented.",
         "将删除节点「<0>」。如果策略组或规则仍在引用它，校验会失败并阻止删除。" to "Node \"<0>\" will be deleted. If it is still referenced by a policy group or rule, validation fails and deletion is prevented.",
+        "小米 / Redmi / POCO（MIUI / HyperOS）" to "Xiaomi / Redmi / POCO (MIUI / HyperOS)",
         "尚未保存 API Key" to "API Key not saved yet",
         "尚未授予 VPN 权限，请在应用内重新点击启动并同意系统弹窗" to "VPN permission has not been granted, please click to start again in the app and agree to the system pop-up window",
         "尚未添加 TikTok 规则" to "No TikTok rules added yet",
@@ -464,9 +494,6 @@ internal object UiTranslations {
         "已应用此草稿" to "This draft has been applied",
         "已开启" to "Already turned on",
         "已开启系统语言/地区自动切换：下次“应用目标国家”会同时切换整机语言（会改变所有应用的界面语言）。" to "System language/region automatic switching is turned on: Next time the \"Application Target Country\" will switch the entire machine language at the same time (the interface language of all applications will be changed).",
-    )
-
-    private fun enPart3(): Map<String, String> = mapOf(
         "已开启（DoH 经目标策略组）" to "Enabled (DoH via target policy group)",
         "已恢复原系统语言/地区 → <0>（自动切换开关保持不变）" to "Restored original system language/region → <0> (auto switch remains unchanged)",
         "已按名称合并并保存" to "Merged and saved by name",
@@ -590,6 +617,9 @@ internal object UiTranslations {
         "提示词增强结果为空，请重试或直接发送原文" to "The prompt word enhancement result is empty, please try again or send the original text directly.",
         "操作失败" to "Operation failed",
         "操作失败：<0>" to "Operation failed: <0>",
+    )
+
+    private fun enPart4(): Map<String, String> = mapOf(
         "支持应用内无线调试配对" to "Supports in-app wireless debugging pairing",
         "收起成员" to "Hide members",
         "收起手动配对" to "Close manual pairing",
@@ -617,9 +647,6 @@ internal object UiTranslations {
         "无法自动打开系统定位总开关；请在快捷设置/系统设置中手动打开“位置信息”。" to "The system positioning master switch cannot be turned on automatically; please turn on \"Location Information\" manually in Quick Settings/System Settings.",
         "无法获取 CarrierConfigLoader 服务" to "Unable to obtain CarrierConfigLoader service",
         "无法获取 CarrierConfigManager" to "Unable to get CarrierConfigManager",
-    )
-
-    private fun enPart4(): Map<String, String> = mapOf(
         "无法解密，请重新输入" to "Unable to decrypt, please re-enter",
         "无法解析接口域名：<0>" to "Unable to resolve interface domain name: <0>",
         "无法读取 API Key，请重新保存" to "Unable to read API Key, please save again",
@@ -631,6 +658,7 @@ internal object UiTranslations {
         "无法连接无线调试" to "Unable to connect wireless debugging",
         "无精确" to "Not precise",
         "无线调试" to "Wireless debugging",
+        "无线调试配对" to "Wireless debugging pairing",
         "无线调试配对失败；请确认端口与六位配对码来自同一个弹窗" to "Wireless debugging pairing failed; please confirm that the port and six-digit pairing code come from the same pop-up window",
         "无线调试配对或以 Root 启动" to "Wireless debugging pairing or booting with Root",
         "日志级别" to "Log level",
@@ -671,6 +699,7 @@ internal object UiTranslations {
         "未授予相机权限，无法扫描二维码；可在系统设置 → 应用 → 本应用 → 权限中允许相机后重试" to "The camera permission is not granted and the QR code cannot be scanned; you can allow the camera in System Settings → Application → This Application → Permissions and try again.",
         "未授予通知权限，无法使用通知配对；可改用下方手动端口/配对码，或打开系统通知设置" to "Notification permission is not granted and notification pairing cannot be used; you can use the manual port/pairing code below instead, or open the system notification settings",
         "未提供或未更新" to "Not provided or updated",
+        "未收录厂商按通用流程：Android 11+ 无线调试或电脑 ADB/Root 启动 → 读取 SIM → 应用目标国家 → 查看“同步结果”；失败时按提示还原，不改实体 SIM。" to "Manufacturers that are not included follow the general process: Android 11+ wireless debugging or computer ADB/Root startup → read SIM → apply target country → view \"synchronization results\"; if it fails, follow the prompts to restore without changing the physical SIM.",
         "未检测" to "Not detected",
         "未检测到 TikTok" to "TikTok not detected",
         "未检测到受支持的 TikTok 应用：安装并登录正版 TikTok 后再同步应用语言与定位权限（本应用不内置 TikTok）。" to "No supported TikTok application is detected: Install and log in to genuine TikTok and then synchronize the application language and location permissions (this app does not have TikTok built-in).",
@@ -741,6 +770,9 @@ internal object UiTranslations {
         "模拟 GPS 使用系统测试提供者（gps + network）。重启后系统测试提供者会失效；在特权服务可用时打开本页，会自动重新应用上次的目标国家系统同步（SIM 覆盖、时区、系统语言/地区（若开启自动切换）、TikTok 应用语言、定位权限与模拟 GPS；需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。" to "Simulate GPS using system test provider (gps + network). The system test provider will become invalid after restarting; when this page is opened when the privileged service is available, the last target country system synchronization (SIM coverage, time zone, system language/region (if automatic switching is turned on), TikTok application language, positioning permissions and simulated GPS will be automatically re-applied; it must have been applied and not removed). The default reference city is shown above; for countries with multiple time zones, you can manually change the time zone in the system settings.",
         "模拟 GPS 失败：<0>；可在开发者选项选择模拟位置应用，或手动设为 <1>,<2>。" to "Failed to simulate GPS: <0>; you can select simulated location application in developer options, or manually set to <1>, <2>.",
         "模拟 GPS 已启用" to "Analog GPS enabled",
+    )
+
+    private fun enPart5(): Map<String, String> = mapOf(
         "模拟 GPS 期望：" to "Simulated GPS expectations: ",
         "模拟 GPS 未启用" to "Analog GPS not enabled",
         "模拟 GPS 未启用或状态未知" to "Analog GPS not enabled or status unknown",
@@ -770,9 +802,6 @@ internal object UiTranslations {
         "每个代理节点必须是对象" to "Each proxy node must be an object",
         "每个策略组必须是对象" to "Each policy group must be an object",
         "没有任何代理节点，仅能使用 DIRECT/REJECT" to "Without any proxy nodes, only DIRECT/REJECT can be used",
-    )
-
-    private fun enPart5(): Map<String, String> = mapOf(
         "没有任何策略组" to "There is no policy group",
         "没有任何规则" to "no rules",
         "没有已保存的原系统语言可恢复。" to "There are no saved original system languages ​​to restore.",
@@ -826,6 +855,7 @@ internal object UiTranslations {
         "直接发送原文" to "Send original text directly",
         "直接编辑完整 Mihomo 配置；保存前自动检查语法与字段。" to "Edit complete Mihomo configurations directly; syntax and fields are automatically checked before saving.",
         "直连" to "Direct",
+        "真机回归目前仅覆盖 Xiaomi 13 Ultra / Android 17（HyperOS 4.0.2.0）；其他 OEM、机型与系统版本未实测，以下提示是通用步骤与已知限制，不代表保证可用。" to "Real machine return currently only covers Xiaomi 13 Ultra / Android 17 (HyperOS 4.0.2.0); other OEMs, models and system versions have not been tested. The following tips are general steps and known limitations, and do not mean they are guaranteed to be available.",
         "知道了" to "knew",
         "硅谷" to "silicon valley",
         "硬件不可配置层修改" to "Hardware non-configurable layer modification",
@@ -893,6 +923,9 @@ internal object UiTranslations {
         "编辑配置、与模型对话，然后一键接管流量。" to "Edit configurations, talk to models, and take over traffic with one click.",
         "缺少 API Key" to "Missing API Key",
         "缺少 key" to "missing key",
+    )
+
+    private fun enPart6(): Map<String, String> = mapOf(
         "缺少 name" to "missing name",
         "缺少 proxies 段，配置只能使用直连或内置策略" to "Missing proxies section, configuration can only use direct connection or built-in policy",
         "缺少 proxy-groups 段" to "Missing proxy-groups section",
@@ -923,9 +956,6 @@ internal object UiTranslations {
         "节点名匹配（仍需验证）" to "Node names match (still needs to be verified)",
         "节点名称（唯一）" to "Node name (unique)",
         "节点：新增 <0> · 更新 <1> · 删除 <2>" to "Node: Add <0> · Update <1> · Delete <2>",
-    )
-
-    private fun enPart6(): Map<String, String> = mapOf(
         "芝加哥" to "chicago",
         "英国" to "U.K.",
         "英國" to "UK",
@@ -1046,6 +1076,9 @@ internal object UiTranslations {
         "这会让系统 Root 管理器（如 Magisk/KernelSU）弹出授权请求，并以 UID 0 启动内嵌特权后端。Root 权限比 ADB shell 更大；仅在设备已 root 且你理解风险时使用。" to "This will cause the system root manager (such as Magisk/KernelSU) to pop up an authorization request and start the embedded privileged backend with UID 0. Root has greater permissions than the ADB shell; only use it if the device is rooted and you understand the risks.",
         "远传电信" to "Far EasTone Telecom",
         "远程 Provider（规则 / 代理）" to "Remote Providers (rules / proxies)",
+    )
+
+    private fun enPart7(): Map<String, String> = mapOf(
         "连接成功，/models 返回 <0> 个模型<1>" to "The connection is successful, /models returns <0> models<1>",
         "连接测试失败：<0>" to "Connection test failed: <0>",
         "连接超时；请确认已连接 Wi-Fi 且无线调试处于开启状态" to "Connection timed out; please make sure you are connected to Wi-Fi and wireless debugging is on",
@@ -1056,6 +1089,7 @@ internal object UiTranslations {
         "通知配对（推荐）" to "Notification pairing (recommended)",
         "通过" to "pass",
         "部分 Android 设置页在切到后台时会立即关闭配对端口；若手动配对一直失败，请使用上面的通知配对。端口和六位码都来自“使用配对码配对设备”弹窗。" to "Some Android settings pages will immediately close the pairing port when switching to the background; if manual pairing continues to fail, please use the notification above to pair. Both the port and the six-digit code come from the \"Pair a device with a pairing code\" pop-up window.",
+        "部分 ColorOS / OxygenOS / Realme UI 版本对 shell 身份、CarrierConfigLoader 隐藏 API 或 OEM SPN 同步有差异；若保存失败，先确认特权服务与卡槽，再还原/重试。写入的是运行时覆盖，不改实体 SIM。" to "Some ColorOS / OxygenOS / Realme UI versions have differences in shell identity, CarrierConfigLoader hidden API or OEM SPN synchronization; if the save fails, first confirm the privileged service and card slot, then restore/try again. What is written is a runtime overlay and does not change the physical SIM.",
         "配对出错" to "Pairing error",
         "配对完成" to "Pairing completed",
         "配对已完成。回到本应用后点击“启动特权服务”；启动完成后才能修改 SIM 配置。" to "Pairing is complete. After returning to this application, click \"Start Privileged Service\"; the SIM configuration can only be modified after the startup is completed.",
@@ -1076,9 +1110,6 @@ internal object UiTranslations {
         "配置在这次生成之后已被修改，请重新生成草稿，避免覆盖手动更改" to "The configuration has been modified after this build. Please regenerate the draft to avoid overwriting manual changes.",
         "配置存在 <0> 项错误，启动前需要修复。" to "The configuration has <0> errors that need to be fixed before starting.",
         "配置存在校验错误，无法设为当前：<0>" to "There is a verification error in the configuration and cannot be set as current: <0>",
-    )
-
-    private fun enPart7(): Map<String, String> = mapOf(
         "配置已删除" to "Configuration deleted",
         "配置文件为空或过大" to "Configuration file is empty or too large",
         "配置无效" to "Invalid configuration",
@@ -1227,6 +1258,7 @@ internal object UiTranslations {
         "API key 未填写" to "APIキーが入力されていません",
         "API 设置已保存" to "API設定が保存されました",
         "API 设置已保存，API Key 已加密存入 Keystore" to "API 設定が保存され、API キーが暗号化されてキーストアに保存されました。",
+        "Android 11 以下无法只在本机内完成无线调试配对，需要电脑 ADB；已 root 的设备可用“Root 启动”。" to "Android 11 以前では、マシン内のみでワイヤレス デバッグとペアリングを完了できず、コンピューターの ADB が必要です。 root化されたデバイスは「Root起動」を使用できます。",
         "Android 13 以下无法单独设置 TikTok 应用语言；请手动把系统语言设为 <0> 附近的目标语言。" to "Android 13 以前では、TikTok アプリケーション言語を個別に設定することはできません。システム言語を <0> に近いターゲット言語に手動で設定してください。",
         "Android ID、广告 ID 等未改动；若以后模拟 Build，会在本卡标注“模拟”并可还原。" to "Android ID、広告IDなどは変更されていません。今後ビルドがシミュレートされる場合、このカードは「シミュレート済み」とマークされ、復元できるようになります。",
         "Android 不允许普通应用修改全局 HTTP 代理，因此这里使用 VpnService + Mihomo TUN 接管流量；系统设置里的“代理”不会被改动。" to "Android では、通常のアプリケーションがグローバル HTTP プロキシを変更することを許可していないため、ここでは VpnService + Mitomo TUN を使用してトラフィックを引き継ぎます。システム設定の「プロキシ」は変更されません。",
@@ -1238,16 +1270,31 @@ internal object UiTranslations {
         "Base URL 示例：OpenAI https://api.openai.com/v1；DeepSeek https://api.deepseek.com/v1；Ollama http://10.0.2.2:11434/v1（模拟器访问宿主机）。" to "ベース URL の例: OpenAI https://api.openai.com/v1;DeepSeek https://api.deepseek.com/v1; Ollama http://10.0.2.2:11434/v1 (エミュレータはホストにアクセスします)。",
         "Base URL 过长" to "ベース URL が長すぎます",
         "Build 指纹：<0>" to "フィンガープリントを構築: <0>",
+        "CarrierConfig 与运营商覆盖" to "CarrierConfig と通信事業者の上書き",
         "Clash Vergepocket for Android 内含无线调试配对与 shell 身份后端（Apache-2.0 的 shizuku-embed，基于 RikkaApps/Shizuku）。它只为本应用的 SIM 运营商覆盖等明确操作提供 ADB 级权限，不向其他应用开放。" to "Android 用 Clash Vergepocket には、ワイヤレス デバッグ ペアリングとシェル ID バックエンド (RikkaApps/Shizuku に基づく、Apache-2.0 用の shizuku-embed) が含まれています。このアプリに対する SIM オペレーターのカバレッジなどの明示的な操作に対する ADB レベルのアクセス許可のみを提供し、他のアプリには公開されていません。",
+        "ColorOS/OxygenOS/Realme UI 会按省电策略限制后台；请允许自启动/后台运行，避免省电模式回收特权服务或 VPN 前台服务。" to "ColorOS/OxygenOS/Realme UI は、省電力ポリシーに従って背景を制限します。省電力モードでの特権サービスまたは VPN フォアグラウンド サービスのリサイクルを避けるために、自動開始/バックグラウンド実行を許可してください。",
         "DNS 防泄露已关闭；运行时 DNS 恢复为配置值。" to "DNS 漏洩防止はオフになっています。 DNS は実行時に設定された値に戻ります。",
         "DNS 防泄露已开启；如 VPN 已连接，正在热重载运行时 DNS（保存的 YAML 不变）。" to "DNS 漏洩防止機能がオンになっています。 VPN が接続されている場合、ホット リロード中に DNS が実行されます (保存された YAML は変更されません)。",
         "DNS 防泄露（实验：DoH 走目标策略组）" to "DNS 漏洩防止 (実験: DoH がターゲット ポリシー グループを使用)",
         "DNS 防泄露：" to "DNS漏洩防止:",
+        "EMUI/HarmonyOS/MagicOS 的“应用启动管理”可能限制后台；请允许手动管理/自启动，并保持通知。" to "EMUI/HarmonyOS/MagicOSの「アプリ起動管理」によりバックグラウンドが制限される場合があります。手動管理/自動起動を許可し、通知を維持してください。",
+        "EMUI/HarmonyOS/MagicOS 的无线调试、后台与 CarrierConfig 实现可能不同；没有 GMS 不影响本应用基础功能。本项目尚未在华为/荣耀真机回归。" to "EMUI/HarmonyOS/MagicOS のワイヤレス デバッグ、バックグラウンド、CarrierConfig の実装は異なる場合があります。 GMS がなくても、このアプリケーションの基本的な機能には影響しません。このプロジェクトは、Huawei/Honor の実機ではまだ返されていません。",
         "GPS 定位" to "GPS測位",
+        "Google（Pixel / AOSP）" to "Google（Pixel / AOSP）",
+        "HUAWEI / HONOR（EMUI / HarmonyOS / MagicOS）" to "HUAWEI / HONOR（EMUI / HarmonyOS / MagicOS）",
         "Keystore 不可用" to "キーストアは使用できません",
         "MATCH 格式应为 MATCH,策略" to "MATCH 形式は MATCH,policy である必要があります",
+        "MIUI/HyperOS 可能限制后台与自启动；请在系统设置允许自启动/后台运行、关闭电池优化，并确保 VPN 前台通知可见。" to "MIUI/HyperOS はバックグラウンドと自動起動を制限する場合があります。システム設定で自動起動/バックグラウンド実行を許可し、バッテリーの最適化をオフにして、VPN フォアグラウンド通知が表示されていることを確認してください。",
         "NETWORK 的内容只能是 tcp 或 udp" to "NETWORK の内容は tcp または udp のみです",
+        "OEM 兼容性提示（只读）" to "OEM 互換性のヒント（読み取り専用）",
+        "OPPO / OnePlus / realme（ColorOS / OxygenOS / Realme UI）" to "OPPO / OnePlus / realme（ColorOS / OxygenOS / Realme UI）",
+        "One UI 的“休眠应用/深度休眠”可能回收服务；请将本应用排除并关闭电池优化，保持前台通知可见。" to "1 つの UI の「Hibernate App/Deep Sleep」はサービスをリサイクルする場合があります。フォアグラウンド通知を表示したままにするには、このアプリを除外し、バッテリーの最適化をオフにしてください。",
+        "One UI 的后台与自启动策略可能回收特权服务；CarrierConfig 隐藏 API 与 SPN 同步因版本而异，请核对界面“同步结果”，本项目尚未在三星真机回归。" to "1 つの UI のバックグラウンド ポリシーと自動開始ポリシーは、特権サービスをリサイクルする場合があります。 CarrierConfig の隠し API と SPN の同期はバージョンによって異なります。インターフェースの「同期結果」を確認してください。このプロジェクトはまだサムスンの実際の携帯電話に戻っていません。",
         "OpenAI 兼容对话接口" to "OpenAI互換の会話インターフェース",
+        "OriginOS/Funtouch OS 的后台与自启动限制较严格；CarrierConfig 与 SPN 同步行为因版本而异，本项目尚未在 vivo/iQOO 真机回归。" to "OriginOS/Funtouch OS にはバックグラウンドと自動起動に関する厳しい制限があります。 CarrierConfig と SPN の同期動作はバージョンごとに異なり、このプロジェクトはまだ vivo/iQOO の実機に戻っていません。",
+        "OriginOS/Funtouch 的“后台高耗电/自启动”限制严格；请手动允许，并保持前台通知。" to "OriginOS/Funtouch の「バックグラウンド高消費電力/自動起動」制限は厳しいです。手動で許可し、フォアグラウンド通知を維持してください。",
+        "Pixel/AOSP 主要受 Doze 与 Android 后台限制影响；请允许通知，并将本应用设为不受电池优化限制。" to "Pixel/AOSP は主に Doze と Android のバックグラウンド制限の影響を受けます。通知を許可し、このアプリがバッテリー最適化の制限を受けないように設定してください。",
+        "Pixel/AOSP 通常更接近标准路径；仍需 Android 11+ 无线调试或电脑 ADB。CarrierConfig shell 路径按标准实现，但本项目尚未在 Pixel 真机回归。" to "通常、Pixel/AOSP は標準パスに近いです。 Android 11 以降のワイヤレス デバッグまたは PC ADB が依然として必要です。 CarrierConfig シェル パスは標準として実装されていますが、このプロジェクトはまだ Pixel デバイスに戻っていません。",
         "RULE-SET 格式应为 RULE-SET,规则集名称,策略" to "RULE-SET の形式は、RULE-SET、ルール セット名、ポリシーである必要があります。",
         "Root 启动" to "ルートスタート",
         "SIM <0> 已写入区域覆盖：<1><2>" to "SIM <0> には書き込みエリア範囲があります: <1><2>",
@@ -1255,9 +1302,11 @@ internal object UiTranslations {
         "SIM 卡" to "SIMカード",
         "SIM 卡槽 <0> 当前没有可用的活动 SIM" to "SIM スロット <0> には現在、使用可能なアクティブな SIM がありません",
         "SIM 覆盖失败：<0>；可在步骤 2 手动保存目标国家码与运营商名。" to "SIM カバレッジに失敗しました: <0>;ステップ 2 で、ターゲットの国コードとオペレーター名を手動で保存できます。",
+        "SIM 覆盖：HyperOS 本机已验证 SIM1 国家码/运营商写入（测试档案 US/AT&T）；保存后请在系统设置核对 SIM 显示，并完全退出/重开 TikTok。重启/换卡/系统更新后可能需要重新应用。" to "SIM の適用範囲: HyperOS は SIM1 の国コード/オペレーターの書き込みをネイティブに検証しています (テスト ファイル US/AT&T)。保存後、システム設定でSIMの表示を確認し、TikTokを完全に終了/再度開いてください。再起動・カード変更・システムアップデート後は再申請が必要となる場合があります。",
         "SIM 运营商区域覆盖" to "SIM オペレーターエリアのカバー範囲",
         "SIM：未检测到活动 SIM，未写入运营商覆盖（需先插入/启用 SIM）。" to "SIM: アクティブな SIM が検出されず、キャリア オーバーライドが書き込まれません (最初に SIM を挿入/有効にする必要があります)。",
         "SUB-RULE 规则格式应为 SUB-RULE,子规则名,策略" to "SUB-RULE ルールの形式は、SUB-RULE、サブルール名、ポリシーである必要があります。",
+        "Samsung（One UI）" to "Samsung（One UI）",
         "Shizuku 未启动或未授权" to "雫が起動していないか、権限がありません",
         "Shizuku 未就绪" to "雫は準備ができていない",
         "TIKTOK 区域解锁" to "TIKTOK 地域ロック解除",
@@ -1287,6 +1336,9 @@ internal object UiTranslations {
         "YAML 内容为空" to "YAML コンテンツが空です",
         "YAML 未通过校验，没有保存或覆盖任何配置。\n" to "YAML は検証に失敗し、構成は保存または上書きされませんでした。",
         "YAML 源码" to "YAMLソースコード",
+    )
+
+    private fun jaPart1(): Map<String, String> = mapOf(
         "YAML 解析失败" to "YAML 解析に失敗しました",
         "YAML 解析失败：<0>" to "YAML 解析に失敗しました: <0>",
         "YAML 语法错误" to "YAML構文エラー",
@@ -1305,9 +1357,6 @@ internal object UiTranslations {
         "proxy 必须是对象" to "プロキシはオブジェクトである必要があります",
         "proxy-providers（仅名称）：<0>" to "プロキシプロバイダー (名前のみ): <0>",
         "reply 与 patch" to "返信してパッチを適用する",
-    )
-
-    private fun jaPart1(): Map<String, String> = mapOf(
         "reply 与 yaml" to "返信とyaml",
         "rule-providers（仅名称）：<0>" to "ルールプロバイダー (名前のみ): <0>",
         "select 组会在“策略”页提供手动选择；其他类型由内核自动探测。引用的节点或策略组必须存在。" to "選択グループでは、[ポリシー] ページで手動選択が可能です。他のタイプはカーネルによって自動的に検出されます。参照されるノードまたはポリシー グループが存在する必要があります。",
@@ -1316,6 +1365,7 @@ internal object UiTranslations {
         "sk-…（保存后不回显）" to "sk-…(保存後エコーなし)",
         "targetContext 未就绪" to "targetContext の準備ができていません",
         "targetContext 等待超时" to "targetContextの待機タイムアウト",
+        "vivo / iQOO（OriginOS / Funtouch OS）" to "vivo / iQOO（OriginOS / Funtouch OS）",
         "yaml 与 patch 不能同时提供" to "yaml と patch を同時に提供することはできません",
         "yaml 字段必须是字符串或 null" to "yaml フィールドは文字列または null である必要があります",
         "“测试连接”请求 /models，不消耗对话 token；部分兼容服务没有 /models，测试失败不代表对话一定不可用。" to "「接続のテスト」は /models を要求しますが、これは会話トークンを消費しません。一部の互換性のあるサービスには /models がありません。テストが失敗しても、会話が利用できないわけではありません。",
@@ -1431,6 +1481,7 @@ internal object UiTranslations {
         "关" to "近い",
         "关于" to "について",
         "关闭" to "閉鎖",
+        "其他厂商 / Unknown" to "その他のメーカー / 不明",
         "内容超过大小上限（约 1 MB）" to "コンテンツがサイズ制限 (約 1 MB) を超えています",
         "内嵌无线调试配对、特权后端与 SIM 运营商覆盖，并为 TikTok 补充代理规则。" to "内蔵のワイヤレス デバッグ ペアリング、特権バックエンドと SIM オペレーターのカバレッジ、TikTok 用の補足プロキシ ルール。",
         "内嵌特权服务不可用：<0>" to "組み込みの特権サービスは利用できません: <0>",
@@ -1438,6 +1489,9 @@ internal object UiTranslations {
         "内嵌特权服务组件不可用" to "埋め込み特権サービスコンポーネントは使用できません",
         "内嵌特权服务（无需安装 Shizuku）" to "組み込みの特権サービス (Shizuku をインストールする必要はありません)",
         "内核尚未初始化" to "カーネルはまだ初期化されていません",
+    )
+
+    private fun jaPart2(): Map<String, String> = mapOf(
         "内核拒绝" to "カーネルが拒否する",
         "内核无响应" to "カーネルが応答しない",
         "内核未运行" to "カーネルが実行されていません",
@@ -1458,9 +1512,6 @@ internal object UiTranslations {
         "切换失败：<0>" to "切り替えに失敗しました: <0>",
         "切换目标出口失败：<0>；请到“策略”页手动选择" to "ターゲット出口の切り替えに失敗しました: <0>; 「ポリシー」ページに移動して手動で選択してください",
         "创建" to "作成する",
-    )
-
-    private fun jaPart2(): Map<String, String> = mapOf(
         "删除" to "消去",
         "删除 <0>" to "<0>を削除",
         "删除代理节点？" to "プロキシノードを削除しますか?",
@@ -1489,6 +1540,7 @@ internal object UiTranslations {
         "印度尼西亚" to "インドネシア",
         "即使你只是解释、拒绝请求或表示无法执行，也必须返回上述 JSON（json）对象（patch 为 null），不要输出普通文本、Markdown 或分析过程。" to "説明するだけでも、リクエストを拒否したり、実行不可を示す場合でも、上記の JSON (json) オブジェクト (patch は null) を返す必要があり、通常のテキスト、Markdown、解析処理は出力しません。",
         "即使你只是解释、拒绝请求或表示无法执行，也必须返回上述 JSON（json）对象（yaml 为 null），不要输出普通文本、Markdown 或分析过程。" to "説明だけでも、リクエストを拒否したり、実行不可を示したりする場合でも、上記のJSON(json)オブジェクト(yamlはnull)を返す必要があり、通常のテキストやMarkdown、解析処理などは出力しません。",
+        "厂商：<0> <1> · 归属：<2>" to "メーカー：<0> <1> · 分類：<2>",
         "去“配置”编辑" to "「構成」に移動して編集します",
         "去设置" to "設定に移動",
         "去首页启动 VPN" to "ホームページにアクセスして VPN をアクティブ化します",
@@ -1511,6 +1563,7 @@ internal object UiTranslations {
         "只能是 debug、info、warning、error 或 silent" to "デバッグ、情報、警告、エラー、またはサイレントのみを指定できます",
         "只能是 rule、global 或 direct" to "ルール、グローバルまたは直接のみ可能",
         "只返回一个 JSON 对象，不要 Markdown 围栏或额外文本。" to "JSON オブジェクトのみを返し、Markdown フェンスや余分なテキストは返しません。",
+        "可在“解锁”页用通知配对或手动端口/配对码；建议保持 Wi-Fi 连接并停留前台。若系统限制配对，可用电脑 ADB 或已 root 的 Root 启动。" to "通知または手動ポート/ペアリング コードによるペアリングは、[ロック解除] ページで利用できます。 Wi-Fi に接続したままにしてフォアグラウンドを維持することをお勧めします。システムがペアリングを制限している場合は、コンピューターの ADB または root 化された Root を使用して開始できます。",
         "可填写任意运营商显示名；建议与目标国家匹配" to "任意のオペレータ表示名を入力できます。対象国に合わせることをお勧めします",
         "可直接扫描订阅链接二维码，或 clash://install-config?url=… 链接；也可从相册选择二维码图片。识别后会先显示确认对话框（仅显示来源主机，可核对后再导入），下载校验通过才会保存；首次扫码需要授予相机权限。订阅地址不会写入日志或发布文件。" to "サブスクリプション リンクの QR コード、または clash://install-config?url=... リンクを直接スキャンできます。アルバムからQRコード画像を選択することもできます。認識後、最初に確認ダイアログボックスが表示されます（インポート元ホストのみが表示され、インポート前に確認できます）。ダウンロードは検証に合格するまで保存されません。最初のスキャンではカメラの許可を与える必要があります。サブスクリプション アドレスはログや公開ファイルには書き込まれません。",
         "可选实验只对齐语言/地区/时区，可在“解锁”页一键恢复。" to "オプションの実験は言語/地域/タイムゾーンにのみ調整されており、「ロック解除」ページでワンクリックで復元できます。",
@@ -1528,6 +1581,7 @@ internal object UiTranslations {
         "名称与代理节点重复：<0>" to "プロキシ ノードとの重複した名前: <0>",
         "名称（可选）" to "名前 (オプション)",
         "后台与启动" to "背景と起動",
+        "后台与通知" to "バックグラウンドと通知",
         "后端状态" to "バックエンドのステータス",
         "启动 VPN 后可读取当前 TikTok 连接；只读本地内存快照，不保存历史。" to "現在の TikTok 接続は、VPN の開始後に読み取ることができます。ローカル メモリのスナップショットのみが読み取られ、履歴は保存されません。",
         "启动 VPN 后可读取规则/代理 provider 状态。" to "ルール/プロキシ プロバイダーのステータスは、VPN の開始後に読み取ることができます。",
@@ -1568,10 +1622,13 @@ internal object UiTranslations {
         "大陆" to "本土",
         "奥克兰" to "オークランド",
         "如果 TikTok 仍提示网络错误或区域不支持：先确认 VPN 全局/规则出口不在中国，且 TikTok 规则命中了海外出口；再检查双卡是否都已覆盖；仍失败通常是 TikTok 的账号/IP/设备指纹风控，本工具无法也不应绕过所有检测。" to "TikTok でまだネットワーク エラーが表示される場合、または地域がサポートされていない場合: まず、VPN グローバル/ルールのエクスポートが中国にないこと、および TikTok ルールが海外エクスポートにヒットしていることを確認します。次に、両方の SIM カードがカバーされているかどうかを確認します。それでも失敗するのは通常、TikTok のアカウント/IP/デバイスの指紋リスク管理が原因であり、このツールはすべての検出をバイパスできませんし、バイパスすべきではありません。",
+        "如状态栏没有 VPN 通知，请在系统设置允许通知，并将本应用设为允许自启动/不限制电池；前台通知可见时更易保持连接。" to "ステータス バーに VPN 通知がない場合は、システム設定で通知を許可し、自動起動/無制限のバッテリーを許可するようにアプリを設定してください。フォアグラウンド通知が表示されていると、接続を維持しやすくなります。",
         "孟买" to "ムンバイ",
         "完成进度" to "完成進捗状況",
+        "完整兼容矩阵与验证状态见仓库 docs/OEM_COMPATIBILITY.md；本卡只读取本机厂商信息，不上传。" to "完全な互換性マトリクスと検証状況はリポジトリの docs/OEM_COMPATIBILITY.md を参照してください。このカードは端末のメーカー情報のみを読み取り、アップロードしません。",
         "定位总开关<0> · <1>" to "位置決めマスタスイッチ<0>・<1>",
         "定位权限" to "位置情報の許可",
+        "实测范围" to "実機検証範囲",
         "实验：会改变整机语言与所有应用的界面语言；默认关闭。开启后“应用目标国家”和重启自动恢复都会重设系统语言。" to "実験: すべてのアプリケーションのマシン言語とインターフェイス言語を変更します。デフォルトではオフになっています。 「対象国を適用」をオンにして自動回復を再開すると、システム言語がリセットされます。",
         "密钥与隐私" to "鍵とプライバシー",
         "密钥状态" to "キーのステータス",
@@ -1585,8 +1642,12 @@ internal object UiTranslations {
         "导入的配置" to "インポートされた構成",
         "导入订阅" to "サブスクリプションのインポート",
         "将下载并校验订阅；来源主机：<0>" to "サブスクリプションがダウンロードされ、確認されます。送信元ホスト: <0>",
+    )
+
+    private fun jaPart3(): Map<String, String> = mapOf(
         "将删除策略组「<0>」。如果仍有规则或其他策略组引用它，校验会失败并阻止删除。" to "ポリシーグループ「<0>」が削除されます。それを参照するルールまたは他のポリシー グループがまだ存在する場合、検証は失敗し、削除は阻止されます。",
         "将删除节点「<0>」。如果策略组或规则仍在引用它，校验会失败并阻止删除。" to "ノード \"<0>\" が削除されます。ポリシー グループまたはルールによってまだ参照されている場合、検証は失敗し、削除は阻止されます。",
+        "小米 / Redmi / POCO（MIUI / HyperOS）" to "Xiaomi / Redmi / POCO（MIUI / HyperOS）",
         "尚未保存 API Key" to "APIキーはまだ保存されていません",
         "尚未授予 VPN 权限，请在应用内重新点击启动并同意系统弹窗" to "VPN 許可が付与されていません。クリックしてアプリを再起動し、システム ポップアップ ウィンドウに同意してください。",
         "尚未添加 TikTok 规则" to "TikTokルールはまだ追加されていません",
@@ -1611,9 +1672,6 @@ internal object UiTranslations {
         "已应用此草稿" to "この草案は適用されました",
         "已开启" to "すでにオンになっています",
         "已开启系统语言/地区自动切换：下次“应用目标国家”会同时切换整机语言（会改变所有应用的界面语言）。" to "システム言語/地域の自動切り替えがオンになっている場合: 次回、「アプリケーション対象国」でマシン言語全体が同時に切り替えられます(すべてのアプリケーションのインターフェース言語が変更されます)。",
-    )
-
-    private fun jaPart3(): Map<String, String> = mapOf(
         "已开启（DoH 经目标策略组）" to "有効 (ターゲット ポリシー グループ経由の DoH)",
         "已恢复原系统语言/地区 → <0>（自动切换开关保持不变）" to "元のシステム言語/地域を復元 → <0> (自動スイッチは変更されません)",
         "已按名称合并并保存" to "名前を付けて結合して保存",
@@ -1737,6 +1795,9 @@ internal object UiTranslations {
         "提示词增强结果为空，请重试或直接发送原文" to "プロンプトの単語拡張結果は空です。再試行するか、元のテキストを直接送信してください。",
         "操作失败" to "操作が失敗しました",
         "操作失败：<0>" to "操作が失敗しました: <0>",
+    )
+
+    private fun jaPart4(): Map<String, String> = mapOf(
         "支持应用内无线调试配对" to "アプリ内ワイヤレスデバッグペアリングをサポート",
         "收起成员" to "メンバーを非表示にする",
         "收起手动配对" to "手動ペアリングを閉じる",
@@ -1764,9 +1825,6 @@ internal object UiTranslations {
         "无法自动打开系统定位总开关；请在快捷设置/系统设置中手动打开“位置信息”。" to "システム位置決めマスタースイッチは自動的にオンにすることはできません。クイック設定/システム設定で「位置情報」を手動でオンにしてください。",
         "无法获取 CarrierConfigLoader 服务" to "CarrierConfigLoader サービスを取得できません",
         "无法获取 CarrierConfigManager" to "CarrierConfigManager を取得できません",
-    )
-
-    private fun jaPart4(): Map<String, String> = mapOf(
         "无法解密，请重新输入" to "復号化できません。再入力してください",
         "无法解析接口域名：<0>" to "インターフェイスのドメイン名を解決できません: <0>",
         "无法读取 API Key，请重新保存" to "API キーを読み取れません。もう一度保存してください。",
@@ -1778,6 +1836,7 @@ internal object UiTranslations {
         "无法连接无线调试" to "ワイヤレスデバッグに接続できません",
         "无精确" to "正確ではありません",
         "无线调试" to "ワイヤレスデバッグ",
+        "无线调试配对" to "ワイヤレス デバッグのペアリング",
         "无线调试配对失败；请确认端口与六位配对码来自同一个弹窗" to "ワイヤレス デバッグ ペアリングに失敗しました。ポートと 6 桁のペアリング コードが同じポップアップ ウィンドウからのものであることを確認してください。",
         "无线调试配对或以 Root 启动" to "ワイヤレスデバッグのペアリングまたはルートでのブート",
         "日志级别" to "ログレベル",
@@ -1818,6 +1877,7 @@ internal object UiTranslations {
         "未授予相机权限，无法扫描二维码；可在系统设置 → 应用 → 本应用 → 权限中允许相机后重试" to "カメラの許可が付与されていないため、QR コードをスキャンできません。 「システム設定」→「アプリケーション」→「このアプリケーション」→「許可」でカメラを許可し、もう一度試してください。",
         "未授予通知权限，无法使用通知配对；可改用下方手动端口/配对码，或打开系统通知设置" to "通知権限が付与されていないため、通知ペアリングを使用できません。代わりに以下の手動ポート/ペアリング コードを使用するか、システム通知設定を開くことができます。",
         "未提供或未更新" to "提供または更新されていません",
+        "未收录厂商按通用流程：Android 11+ 无线调试或电脑 ADB/Root 启动 → 读取 SIM → 应用目标国家 → 查看“同步结果”；失败时按提示还原，不改实体 SIM。" to "含まれていないメーカーは、一般的なプロセスに従います: Android 11 以降のワイヤレス デバッグまたはコンピューターの ADB/Root 起動 → SIM の読み取り → 対象国を適用 → 「同期結果」の表示。失敗した場合は、プロンプトに従って、物理 SIM を変更せずに復元します。",
         "未检测" to "検出されませんでした",
         "未检测到 TikTok" to "TikTokが検出されない",
         "未检测到受支持的 TikTok 应用：安装并登录正版 TikTok 后再同步应用语言与定位权限（本应用不内置 TikTok）。" to "サポートされている TikTok アプリケーションが検出されません: 正規の TikTok をインストールしてログインし、アプリケーションの言語と位置情報の権限を同期します (このアプリには TikTok が組み込まれていません)。",
@@ -1888,6 +1948,9 @@ internal object UiTranslations {
         "模拟 GPS 使用系统测试提供者（gps + network）。重启后系统测试提供者会失效；在特权服务可用时打开本页，会自动重新应用上次的目标国家系统同步（SIM 覆盖、时区、系统语言/地区（若开启自动切换）、TikTok 应用语言、定位权限与模拟 GPS；需已点过应用且未点移除）。默认参考城市见上方；多时区国家可手动在系统设置改时区。" to "システム テスト プロバイダー (GPS + ネットワーク) を使用して GPS をシミュレートします。システム テスト プロバイダーは再起動後に無効になります。特権サービスが利用可能なときにこのページが開かれると、最後に対象国のシステム同期が行われます (SIM 適用範囲、タイムゾーン、システム言語/地域 (自動切り替えがオンになっている場合)、TikTok アプリケーション言語、測位許可、およびシミュレートされた GPS が自動的に再適用されます。適用されており、削除されていない必要があります)。デフォルトの参照都市は上に示されています。複数のタイムゾーンがある国の場合は、システム設定でタイムゾーンを手動で変更できます。",
         "模拟 GPS 失败：<0>；可在开发者选项选择模拟位置应用，或手动设为 <1>,<2>。" to "GPS のシミュレーションに失敗しました: <0>;開発者向けオプションでシミュレートされた位置情報アプリケーションを選択するか、手動で <1>、<2> に設定できます。",
         "模拟 GPS 已启用" to "アナログ GPS が有効になっている",
+    )
+
+    private fun jaPart5(): Map<String, String> = mapOf(
         "模拟 GPS 期望：" to "シミュレートされた GPS の期待値:",
         "模拟 GPS 未启用" to "アナログ GPS が有効になっていません",
         "模拟 GPS 未启用或状态未知" to "アナログ GPS が有効になっていない、またはステータスが不明です",
@@ -1917,9 +1980,6 @@ internal object UiTranslations {
         "每个代理节点必须是对象" to "各プロキシ ノードはオブジェクトである必要があります",
         "每个策略组必须是对象" to "各ポリシー グループはオブジェクトである必要があります",
         "没有任何代理节点，仅能使用 DIRECT/REJECT" to "プロキシ ノードがない場合は、DIRECT/REJECT のみを使用できます。",
-    )
-
-    private fun jaPart5(): Map<String, String> = mapOf(
         "没有任何策略组" to "ポリシーグループがありません",
         "没有任何规则" to "ルールはありません",
         "没有已保存的原系统语言可恢复。" to "復元できる保存された元のシステム言語はありません。",
@@ -1973,6 +2033,7 @@ internal object UiTranslations {
         "直接发送原文" to "原文を直接送信する",
         "直接编辑完整 Mihomo 配置；保存前自动检查语法与字段。" to "完全なMihomo設定を直接編集します。保存前に構文とフィールドが自動的にチェックされます。",
         "直连" to "直接",
+        "真机回归目前仅覆盖 Xiaomi 13 Ultra / Android 17（HyperOS 4.0.2.0）；其他 OEM、机型与系统版本未实测，以下提示是通用步骤与已知限制，不代表保证可用。" to "実機の返却は現在 Xiaomi 13 Ultra / Android 17 (HyperOS 4.0.2.0) のみを対象としています。他の OEM、モデル、システム バージョンはテストされていません。次のヒントは一般的な手順と既知の制限事項であり、利用可能であることが保証されているわけではありません。",
         "知道了" to "知っていた",
         "硅谷" to "シリコンバレー",
         "硬件不可配置层修改" to "ハードウェア構成不可能なレイヤーの変更",
@@ -2040,6 +2101,9 @@ internal object UiTranslations {
         "编辑配置、与模型对话，然后一键接管流量。" to "ワンクリックで構成を編集し、モデルと対話し、トラフィックを引き継ぎます。",
         "缺少 API Key" to "API キーがありません",
         "缺少 key" to "鍵がありません",
+    )
+
+    private fun jaPart6(): Map<String, String> = mapOf(
         "缺少 name" to "名前がありません",
         "缺少 proxies 段，配置只能使用直连或内置策略" to "プロキシ セクションがありません。構成では直接接続または組み込みポリシーのみを使用できます。",
         "缺少 proxy-groups 段" to "プロキシグループセクションがありません",
@@ -2070,9 +2134,6 @@ internal object UiTranslations {
         "节点名匹配（仍需验证）" to "ノード名は一致します (まだ検証が必要です)",
         "节点名称（唯一）" to "ノード名(一意)",
         "节点：新增 <0> · 更新 <1> · 删除 <2>" to "ノード: <0> を追加 · <1> を更新 · <2> を削除",
-    )
-
-    private fun jaPart6(): Map<String, String> = mapOf(
         "芝加哥" to "シカゴ",
         "英国" to "イギリス",
         "英國" to "イギリス",
@@ -2193,6 +2254,9 @@ internal object UiTranslations {
         "这会让系统 Root 管理器（如 Magisk/KernelSU）弹出授权请求，并以 UID 0 启动内嵌特权后端。Root 权限比 ADB shell 更大；仅在设备已 root 且你理解风险时使用。" to "これにより、システム ルート マネージャー (Magisk/KernelSU など) が承認リクエストをポップアップ表示し、埋め込まれた特権バックエンドを UID 0 で起動します。ルートには ADB シェルよりも大きな権限があります。デバイスがルート化されており、リスクを理解している場合にのみ使用してください。",
         "远传电信" to "遠東トーンテレコム",
         "远程 Provider（规则 / 代理）" to "リモート Provider（ルール / 代理）",
+    )
+
+    private fun jaPart7(): Map<String, String> = mapOf(
         "连接成功，/models 返回 <0> 个模型<1>" to "接続は成功し、/models は <0> モデル<1> を返します。",
         "连接测试失败：<0>" to "接続テストに失敗しました: <0>",
         "连接超时；请确认已连接 Wi-Fi 且无线调试处于开启状态" to "接続がタイムアウトしました。 Wi-Fi に接続しており、ワイヤレス デバッグがオンになっていることを確認してください。",
@@ -2203,6 +2267,7 @@ internal object UiTranslations {
         "通知配对（推荐）" to "通知ペアリング (推奨)",
         "通过" to "合格",
         "部分 Android 设置页在切到后台时会立即关闭配对端口；若手动配对一直失败，请使用上面的通知配对。端口和六位码都来自“使用配对码配对设备”弹窗。" to "一部の Android 設定ページでは、バックグラウンドに切り替えるとすぐにペアリング ポートが閉じられます。手動ペアリングが引き続き失敗する場合は、上記の通知を使用してペアリングしてください。ポートと 6 桁のコードは両方とも、「ペアリング コードとデバイスをペアリングする」ポップアップ ウィンドウから取得されます。",
+        "部分 ColorOS / OxygenOS / Realme UI 版本对 shell 身份、CarrierConfigLoader 隐藏 API 或 OEM SPN 同步有差异；若保存失败，先确认特权服务与卡槽，再还原/重试。写入的是运行时覆盖，不改实体 SIM。" to "ColorOS / OxygenOS / Realme UI の一部のバージョンには、シェル ID、CarrierConfigLoader の隠し API、または OEM SPN 同期に違いがあります。保存に失敗した場合は、特権サービスとカードスロットを確認してから復元/再試行してください。書き込まれた内容は実行時のオーバーレイであり、物理 SIM は変更されません。",
         "配对出错" to "ペアリングエラー",
         "配对完成" to "ペアリング完了",
         "配对已完成。回到本应用后点击“启动特权服务”；启动完成后才能修改 SIM 配置。" to "ペアリングが完了しました。このアプリケーションに戻ったら、「特権サービスの開始」をクリックします。 SIM 構成は、起動が完了した後にのみ変更できます。",
@@ -2223,9 +2288,6 @@ internal object UiTranslations {
         "配置在这次生成之后已被修改，请重新生成草稿，避免覆盖手动更改" to "このビルド後に構成が変更されました。手動による変更が上書きされないように、ドラフトを再生成してください。",
         "配置存在 <0> 项错误，启动前需要修复。" to "構成には、開始する前に修正する必要のあるエラーが <0> 件あります。",
         "配置存在校验错误，无法设为当前：<0>" to "構成に検証エラーがあるため、現在として設定できません: <0>",
-    )
-
-    private fun jaPart7(): Map<String, String> = mapOf(
         "配置已删除" to "構成が削除されました",
         "配置文件为空或过大" to "設定ファイルが空か大きすぎます",
         "配置无效" to "無効な構成",

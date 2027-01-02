@@ -66,7 +66,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.moonlitpages.vergepocket.core.ClashConfig
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
+import io.github.moonlitpages.vergepocket.region.ExitProbeView
 import io.github.moonlitpages.vergepocket.region.PrivilegedSnapshot
+import io.github.moonlitpages.vergepocket.region.RegionConsistencyEvaluator
 import io.github.moonlitpages.vergepocket.region.RegionUiState
 import io.github.moonlitpages.vergepocket.region.RegionViewModel
 import io.github.moonlitpages.vergepocket.region.TikTokRules
@@ -306,163 +308,38 @@ private fun TargetCountryCard(
             SectionLabel("当前值 → 目标值")
             Spacer(Modifier.height(4.dp))
 
-            val timezoneOk = consistency.systemTimezone == profile.timezone
-            ConsistencyLine(
-                label = "时区",
-                current = "${consistency.systemTimezone.ifBlank { "未知" }}（自动时区${if (consistency.autoTimezone) "开" else "关"}）",
-                target = profile.timezone,
-                status = if (timezoneOk) "已对齐" else "待同步",
-                ok = timezoneOk,
+            val consistencyReport = RegionConsistencyEvaluator.evaluate(
+                profile = profile,
+                consistency = consistency,
+                syncSystemLocale = region.syncSystemLocale,
+                sims = region.sims,
+                vpnGroupName = groupName,
+                vpnExitNode = exitNode,
+                exitMatches = exitMatches,
+                exitProbe = ExitProbeView(
+                    busy = state.exitProbe.busy,
+                    result = state.exitProbe.result,
+                    error = state.exitProbe.error,
+                ),
             )
-
-            val systemLocaleOk = consistency.systemLocale.equals(profile.locale, ignoreCase = true)
-            ConsistencyLine(
-                label = "系统语言/地区",
-                current = consistency.systemLocale.ifBlank { "未知" } +
-                    if (region.syncSystemLocale) "" else "（自动切换未开启）",
-                target = profile.locale,
-                status = when {
-                    systemLocaleOk -> "已对齐"
-                    region.syncSystemLocale -> "待同步"
-                    else -> "未启用自动切换"
-                },
-                ok = systemLocaleOk,
-            )
-
-            val appLocaleText = if (apps.isEmpty()) {
-                "未检测到 TikTok"
-            } else {
-                apps.map {
-                    when {
-                        !it.appLocaleKnown -> "未知（读取受限）"
-                        it.appLocale.isBlank() -> "跟随系统"
-                        else -> it.appLocale
-                    }
-                }.distinct().joinToString(" / ")
+            consistencyReport.checks.forEach { check ->
+                ConsistencyLine(
+                    label = check.label,
+                    current = check.current,
+                    target = check.target,
+                    status = check.status,
+                    ok = check.ok,
+                )
             }
-            val languageReadable = apps.isNotEmpty() && apps.all { it.appLocaleKnown }
-            val languageOk = languageReadable && apps.all {
-                it.appLocale.ifBlank { consistency.systemLocale }.equals(profile.locale, ignoreCase = true)
-            }
-            ConsistencyLine(
-                label = "TikTok 语言",
-                current = "$appLocaleText（系统语言 ${consistency.systemLocale.ifBlank { "未知" }}）",
-                target = profile.locale,
-                status = when {
-                    apps.isEmpty() -> "待同步（应用级）"
-                    !languageReadable -> "无法读取（系统限制）"
-                    languageOk -> "已对齐（应用级）"
-                    else -> "待同步（应用级）"
-                },
-                ok = languageOk,
-            )
 
-            val permissionOk = apps.isNotEmpty() && apps.all { it.fineLocationGranted && it.coarseLocationGranted }
-            val permissionText = when {
-                apps.isEmpty() -> "未检测到 TikTok"
-                permissionOk -> "已授予精确 + 大致位置"
-                else -> apps.joinToString(" / ") {
-                    val fine = if (it.fineLocationGranted) "精确" else "无精确"
-                    val coarse = if (it.coarseLocationGranted) "大致" else "无大致"
-                    "${it.packageName}（$fine、$coarse）"
-                }
-            }
-            ConsistencyLine(
-                label = "定位权限",
-                current = permissionText,
-                target = "精确 + 大致位置均授予",
-                status = if (permissionOk) "已授予" else if (apps.isEmpty()) "无 TikTok" else "待授予",
-                ok = permissionOk,
-            )
-
-            val gpsOk = consistency.locationEnabled && consistency.mockGpsActive == true
-            val mockText = when (consistency.mockGpsActive) {
-                true -> "模拟 GPS 已启用"
-                false -> "模拟 GPS 未启用"
-                null -> "模拟 GPS 未启用或状态未知"
-            }
-            ConsistencyLine(
-                label = "GPS 定位",
-                current = "定位总开关${if (consistency.locationEnabled) "开" else "关"} · $mockText",
-                target = "${profile.city} ${profile.latitude}, ${profile.longitude}（gps + network 测试提供者）",
-                status = if (gpsOk) "模拟已启用" else "待同步",
-                ok = gpsOk,
-            )
-
-            val simsOk = region.sims.isNotEmpty() && region.sims.all {
-                it.currentConfig["国家码"]?.trim()?.equals(profile.code, ignoreCase = true) == true
-            }
-            val simsCurrent = if (region.sims.isEmpty()) {
-                "未读取到活动 SIM"
-            } else {
-                region.sims.joinToString(" / ") { sim ->
-                    val code = sim.currentConfig["国家码"]?.trim()?.uppercase().orEmpty()
-                    val carrier = sim.currentConfig["运营商名称"]?.trim().orEmpty()
-                    "SIM${sim.slot} ${if (code.isBlank() && carrier.isBlank()) "未覆盖" else "$code${if (carrier.isNotBlank()) " · $carrier" else ""}"}"
-                }
-            }
-            ConsistencyLine(
-                label = "SIM 卡",
-                current = simsCurrent,
-                target = "${profile.code}${profile.defaultCarrier?.let { " · $it" } ?: ""}",
-                status = if (simsOk) "已覆盖" else "待覆盖",
-                ok = simsOk,
-            )
-
-            ConsistencyLine(
-                label = "VPN 出口",
-                current = if (exitNode != null && groupName != null) "$groupName → $exitNode" else "未连接 / 未选择",
-                target = "${profile.name} 节点（按名称/旗帜匹配，需确认实际出口）",
-                status = when {
-                    exitNode == null -> "VPN 未连接"
-                    exitMatches -> "节点名匹配（仍需验证）"
-                    else -> "名称不匹配，可重试或手动选"
-                },
-                ok = exitMatches,
-            )
-
-            val probe = state.exitProbe
-            val exitCountryOk = probe.result?.country?.equals(profile.code, ignoreCase = true) == true
-            val probeText = when {
-                probe.busy -> "检测中…"
-                probe.result != null -> {
-                    val name = probe.result.countryName?.let { "（$it）" }.orEmpty()
-                    "${probe.result.ip} · ${probe.result.country}$name · 来源 ${probe.result.source}"
-                }
-                probe.error != null -> "检测失败：${probe.error}"
-                else -> "未检测（点击下方按钮，经当前 VPN 出口查询）"
-            }
-            ConsistencyLine(
-                label = "出口 IP",
-                current = probeText,
-                target = "${profile.name}（${profile.code}）",
-                status = when {
-                    probe.busy -> "检测中"
-                    exitCountryOk -> "与目标一致"
-                    probe.result != null -> "与目标不一致"
-                    else -> "未检测"
-                },
-                ok = exitCountryOk,
-            )
-
-            ConsistencyLine(
-                label = "设备指纹",
-                current = "${consistency.deviceModel} · Build ${consistency.deviceFingerprint.take(26)}…",
-                target = "保持真机 Build 指纹；对齐语言 / 时区 / SIM / 出口",
-                status = "硬件不可配置层修改",
-                ok = false,
-            )
-
-            val alignmentChecks = listOf(
-                timezoneOk, languageOk, permissionOk, gpsOk, simsOk, exitMatches, exitCountryOk,
-            ) + if (region.syncSystemLocale) listOf(systemLocaleOk) else emptyList()
-            val alignedCount = alignmentChecks.count { it }
+            val alignedCount = consistencyReport.alignedCount
+            val alignmentTotal = consistencyReport.alignmentTotal
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "自检：$alignedCount / ${alignmentChecks.size} 项已对齐",
+                    "自检：$alignedCount / $alignmentTotal 项已对齐",
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (alignedCount == 7) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                    color = if (alignedCount == alignmentTotal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onRecheck, enabled = !region.syncingTarget) { Text("重新检查") }
@@ -509,11 +386,11 @@ private fun TargetCountryCard(
             Spacer(Modifier.height(6.dp))
             OutlinedButton(
                 onClick = onProbeExit,
-                enabled = !probe.busy && state.phase is VpnPhase.Running,
+                enabled = !state.exitProbe.busy && state.phase is VpnPhase.Running,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
             ) {
-                if (probe.busy) {
+                if (state.exitProbe.busy) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
                     Text("正在验证出口国家…")

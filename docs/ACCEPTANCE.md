@@ -289,13 +289,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **17 套件 / 104 项**全部通过（新增 `DeviceFingerprintReportTest` 2 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 2 分 16 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.12.0.md](../release/RELEASE_NOTES_v0.12.0.md)；验收见第 23 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.12.0>。
 
-### 7.16 v0.13.0（当前；P1 中英日多语言界面）
+### 7.16 v0.13.0（版本历史；P1 中英日多语言界面）
 
 - Release APK：`clash-vergepocket-for-android-0.13.0-release.apk`；大小 **76,864,715 字节**（约 73.3 MiB）；versionCode **16**、versionName **0.13.0**。
 - Release SHA-256：`22f7e11bb9ba99da993adc8bc4497abe9ac193848d5a20786895cff7e7cd3f06`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 16 / versionName 0.13.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
 - 单测 **18 套件 / 109 项**全部通过（新增 `UiTranslatorTest` 5 项）；`:app:testDebugUnitTest :app:assembleRelease` 最终成功（2 分 50 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.13.0.md](../release/RELEASE_NOTES_v0.13.0.md)；验收见第 24 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.13.0>。
+
+### 7.17 v0.14.0（当前；P2 OEM 兼容矩阵、设置页自检与一致性评估抽取）
+
+- Release APK：`clash-vergepocket-for-android-0.14.0-release.apk`；大小 **76,881,455 字节**（约 73.3 MiB）；versionCode **17**、versionName **0.14.0**。
+- Release SHA-256：`6026b4ae4f1ce8bb509da1c909dc81b89fd6786676bea260ead72413f6c0e5ed`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 17 / versionName 0.14.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
+- 单测 **20 套件 / 115 项**全部通过（新增 `OemCompatibilityTest` 3 项、`RegionConsistencyTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（2 分 32 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.14.0.md](../release/RELEASE_NOTES_v0.14.0.md)；兼容矩阵：[OEM_COMPATIBILITY.md](OEM_COMPATIBILITY.md)；验收见第 25 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.14.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -1096,4 +1104,50 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 ### 24.5 收尾
 
 - 发布 v0.13.0：提交、tag `v0.13.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.13.0.md`）；CI 与 release workflow 需核对。
+- 收尾：测试机恢复锁屏/输入法/系统状态、停止 VPN/强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 25. 2027-01-02 v0.14.0：P2 OEM 兼容矩阵、设置页自检与一致性评估抽取
+
+### 25.1 变更
+
+- `region/OemCompatibility.kt`（新增）：`OemFamily`（xiaomi/bbk/samsung/google/huawei/vivo/other）、`OemAdvice(id,title,detail)`、`OemCompatibilityInfo` 与 `OemCompatibility.familyOf/info`。仅用 `Build.MANUFACTURER`/`BRAND` 字符串匹配与 Android API 级别，生成 4 条提示（实测范围、无线调试配对、CarrierConfig 与运营商覆盖、后台与通知）。Android 11 以下切换为电脑 ADB 提示；每个非 Xiaomi 家族的 CarrierConfig/后台说明都保留“未实测/尚未真机回归”表述；无 I/O、无网络、无权限。
+- `ui/screens/SettingsScreen.kt`：在设备指纹卡片与“诊断信息（只读）”之间新增 **“OEM 兼容性提示（只读）”** 卡片：`厂商：MANUFACTURER BRAND · 归属：familyName` + 4 条标题/说明 + 指向 `docs/OEM_COMPATIBILITY.md` 的只读说明；文本走既有的中英日 `LocalizedText` 显示层。
+- `region/RegionConsistency.kt`（新增）：纯 Kotlin `ExitProbeView`、`ConsistencyCheck`、`RegionConsistencyReport`、`RegionConsistencyEvaluator.evaluate(...)`；完整保留原有 9 项判定语义（时区、系统语言/地区、TikTok 语言、定位权限、GPS、SIM、VPN 出口、出口 IP、设备指纹），并把是否计入对齐数的规则显式化：
+  - 计入：时区、TikTok 语言、权限、GPS、SIM、VPN 出口、出口 IP；系统语言/地区仅在 `syncSystemLocale=true` 时计入；
+  - 不计入：设备指纹；总数为 7 或 8（开启系统语言同步时）；
+  - 读受限的 TikTok 语言保持“无法读取（系统限制）”且不计为对齐；出口探测 busy/error 分支保持原显示。
+- `ui/screens/RegionScreen.kt`：删除原内联判定/拼装块（约 140 行），改为调用 `RegionConsistencyEvaluator.evaluate(...)`、遍历 `checks` 调 `ConsistencyLine`；`alignmentChecks.size` 变量删除，汇总文本改用 `alignmentTotal`；颜色条件由硬编码 `alignedCount == 7` 修正为 `alignedCount == alignmentTotal`；`probe.busy` 按钮引用改为 `state.exitProbe.busy`。
+- `docs/OEM_COMPATIBILITY.md`（新增）：实测环境/已验与未验项、7 行厂商族矩阵（除 Xiaomi 外均标“未实测”）、应用内自检说明、11 步新 OEM 回归清单、已知限制/关联文档。
+- `ui/i18n/UiTranslations.kt`：同步扩展 OEM/提示相关字符串；当前词典每语言 1143 条（源模板 1138 条，另保留 5 条旧键）；手工校正 OEM 卡标题、提示标题、厂商族名与引导；新增 OEM 详细提示为构建期机器翻译初稿。
+- 无新增权限/依赖；`RegionViewModel` 仍是 `AndroidViewModel`（本轮未做完整 DI/拆分）；版本 versionCode 16→17、versionName 0.13.0→0.14.0；README、ACC 7.16/7.17/25、ROADMAP、`release/RELEASE_NOTES_v0.14.0.md`、`release/SHA256SUMS` 更新。
+
+### 25.2 自动化测试与构建
+
+- 单测 **20 套件 115 项，0 失败/错误/跳过**。新增：
+  - `OemCompatibilityTest` 3 项：Xiaomi/Redmi/POCO、OPPO/OnePlus/realme、三星、Google、HONOR、vivo/iQOO 与未知厂商的族识别；Xiaomi 的 4 条提示 ID、实测范围含 Xiaomi 13 Ultra、Carrier 提示引用 HyperOS/SIM1；Android 11 以下与 BBK/Samsung/未知厂商的后台/配对提示。
+  - `RegionConsistencyTest` 3 项：开启系统语言同步时 9 条检查/8 条计入/8 条对齐、设备指纹不计入；关闭时总数 7、系统语言不计入、未知 TikTok 语言为“无法读取（系统限制）”、SIM/VPN/出口 IP 的待同步状态；出口探测 busy/error 分支不抛异常且显示正确。
+- `:app:testDebugUnitTest :app:assembleRelease` 成功（首次 2 分 4 秒遇到 `probe` 残留编译错误，修正后 2 分 32 秒成功）；APK **76,881,455 字节**，SHA-256 `6026b4ae4f1ce8bb509da1c909dc81b89fd6786676bea260ead72413f6c0e5ed`；versionCode 17 / 0.14.0；`apksigner` 证书 SHA-256 不变；权限列表与 v0.13.0 相同；GeoData 大小仍为 country.mmdb 7,671,268 / geoip.dat 16,876,236 / geosite.dat 4,410,457 字节，system-locale.dex 2,704 字节。
+- 发布前敏感信息扫描：无真实订阅 URL、主机地址、API Key、token、keystore 密码。
+
+### 25.3 真机验证（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 安装 versionCode 17 成功。设置页滚动到 **“OEM 兼容性提示（只读）”**：
+  - 显示 `厂商：Xiaomi Xiaomi · 归属：小米 / Redmi / POCO（MIUI / HyperOS）`；
+  - 显示 `实测范围`、`无线调试配对`、`CarrierConfig 与运营商覆盖`、`后台与通知` 及说明；
+  - 实测范围说明含“Xiaomi 13 Ultra / Android 17（HyperOS 4.0.2.0）……其他 OEM、机型与系统版本未实测”；后台提示为 MIUI/HyperOS 自启动/电池优化/前台通知建议；底部说明只读本机厂商信息、不上传。
+- 打开“解锁”页（重构后）：仍显示 `当前值 → 目标值` 与 9 项判定；`自检：6 / 7 项已对齐`（当前 `syncSystemLocale=false`，系统语言不计入；出口 IP 未检测），`重新检查`、`应用目标国家`、`验证出口国家` 等按钮存在且页面无崩溃。VPN 当时由既有自动恢复/外部操作处于运行，测试后停止。
+- OEM 提示卡只在中文界面真机查看；新英/日词条由 `UiTranslatorTest` 的词典键/占位符校验与既有语言切换覆盖，未逐条真机查看英文 OEM 卡。
+- 收尾：首页“停止代理”后强停应用；`tun0`/7890/app pid 清零；恢复 `locksettings set-disabled false`、Sogou 输入法、系统语言 zh-CN、时区 Asia/Shanghai、自动时区开、TikTok 应用语言清空 `[]`、mock GPS 提供者 0；应用界面语言“跟随系统”；仓库 clean。
+
+### 25.4 未验证 / 限制
+
+- **只实测 Xiaomi 13 Ultra / Android 17**：OPPO/OnePlus/realme、三星、Pixel/AOSP、华为/荣耀、vivo/iQOO 与其他 OEM 均为“未实测”，矩阵/应用提示来自公开行为与通用步骤，不是兼容性保证；尚未满足 ROADMAP “至少 2 个 OEM 真机回归”。
+- OEM 自检只读 `Build.MANUFACTURER/BRAND` 与 SDK；不探测 ROM 当前是否允许 CarrierConfig、无线调试或 Shizuku；Android 11 以下/无 GMS/纯 IPv6 场景仅逻辑与文档覆盖。
+- `RegionConsistencyEvaluator` 只抽出解锁页一致性判定；`RegionViewModel` 仍为 `AndroidViewModel`、直接依赖静态 Android/CarrierConfig/Shizuku 接口，完整依赖注入/拆分、Compose/Robolectric UI 测试未完成；`RegionSyncReport` 等逻辑仍在 ViewModel。
+- 真机只检查了中文 OEM 卡片与重构后的解锁页汇总；OEM 英文/日文新词条未逐条真机查看；机器翻译初稿未做母语审校。
+- 既有未验证项不变：v0.9.1 tcpdump/DNS 抓包、纯 IPv6、其他 Android/OEM、DNS 防泄露默认开启评估；可选定时刷新/到期提醒；TikTok “附近”、实体相机二维码、Android 13 以下系统语言；日本线路出口健康守护仍未实现且用户未确认。
+
+### 25.5 收尾
+
+- 发布 v0.14.0：提交、tag `v0.14.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.14.0.md`）；CI 与 release workflow 需核对。
 - 收尾：测试机恢复锁屏/输入法/系统状态、停止 VPN/强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

@@ -273,13 +273,21 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 - 单测 **16 套件 / 101 项**全部通过（新增 `TikTokConnectionDiagnosticsTest` 3 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 1 分 32 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.10.0.md](../release/RELEASE_NOTES_v0.10.0.md)；验收见第 21 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.10.0>。
 
-### 7.14 v0.11.0（当前；P1 远程 Provider 状态/刷新、可自定义 TikTok 出口组与嵌套组说明）
+### 7.14 v0.11.0（版本历史；P1 远程 Provider 状态/刷新、可自定义 TikTok 出口组与嵌套组说明）
 
 - Release APK：`clash-vergepocket-for-android-0.11.0-release.apk`；大小 **76,758,151 字节**（约 73.2 MiB）；versionCode **14**、versionName **0.11.0**。
 - Release SHA-256：`a0f3cbf5b770d344129432533489d3a79d6b89442e718600dc03e9af16567246`（与 `release/SHA256SUMS` 一致）。
 - `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 14 / versionName 0.11.0 / compileSdk 36 / targetSdk 35 / minSdk 26；无新增权限/依赖。
 - 单测 **16 套件 / 102 项**全部通过（`TikTokRulesTest` 新增 1 项自定义出口组测试）；`:app:testDebugUnitTest :app:assembleRelease` 成功（3 分 47 秒）。
 - 发布说明：[release/RELEASE_NOTES_v0.11.0.md](../release/RELEASE_NOTES_v0.11.0.md)；验收见第 22 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.11.0>。
+
+### 7.15 v0.12.0（当前；P2 设备指纹只读卡片与实验边界）
+
+- Release APK：`clash-vergepocket-for-android-0.12.0-release.apk`；大小 **76,759,667 字节**（约 73.2 MiB）；versionCode **15**、versionName **0.12.0**。
+- Release SHA-256：`919bd5a8003407f416498cb594c701293ff32db2ae2c0486b9d9049f1af06106`（与 `release/SHA256SUMS` 一致）。
+- `apksigner` 证书仍为 `1BF32F0EDD17B8AA667DE1A3F5F656F4899FE5F6868DD31E1054A3467A704634`；`aapt2` versionCode 15 / versionName 0.12.0 / compileSdk 36 / targetSdk 35；未新增权限/依赖。
+- 单测 **17 套件 / 104 项**全部通过（新增 `DeviceFingerprintReportTest` 2 项）；`:app:testDebugUnitTest :app:assembleRelease` 成功（最终增量 2 分 16 秒）。
+- 发布说明：[release/RELEASE_NOTES_v0.12.0.md](../release/RELEASE_NOTES_v0.12.0.md)；验收见第 23 节；Release 页面：<https://github.com/Moonlit-Pages/clash-vergepocket-for-android/releases/tag/v0.12.0>。
 
 ## 8. 0.2.x：Shizuku / Nrfr 集成增量验收（0.2.0 起）
 
@@ -982,3 +990,47 @@ $ANDROID_SDK/build-tools/36.0.0/apksigner verify --verbose --print-certs app/bui
 
 - 发布 v0.11.0：提交、tag `v0.11.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.11.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
 - 收尾：测试机恢复锁屏/输入法/系统状态、停止 VPN/强停应用；恢复 TikTok 出口组为自动；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。
+
+## 23. 2027-01-02 v0.12.0：P2 设备指纹只读卡片与实验边界
+
+### 23.1 变更
+
+- `region/LocationConsistency.kt`：新增 `DeviceFingerprintReport.format(snapshot, syncSystemLocale, androidRelease, sdk)`，生成只读指纹快照文本（设备型号、Android、`Build.FINGERPRINT`、系统语言/时区/自动时区、TikTok 应用语言读取结果、整机语言实验状态、策略与恢复方式）。`TiktokAppInfo` 新增 `appLocaleKnown: Boolean = true`；`LocationConsistencyReader.readTiktokApps` 仅在 Android 13+ 且 `LocaleManager.getApplicationLocales(pkg)` 成功时标记已知，SecurityException/空服务时为 false。
+- `ui/screens/SettingsScreen.kt`：在 TikTok 连接诊断与诊断信息之间新增 **“设备指纹（默认不伪造）”** 只读卡片，从 `LocationConsistencyReader` 读取真机快照；展示当前系统语言/地区/时区、TikTok 应用语言（未知时显示“未读取（受系统权限/版本限制）”）及 `settings.syncSystemLocale` 实验开关。
+- `ui/MainViewModel.kt`：`startRuntimeCollectors()` 中新增 `settingsStore.settings.collect { _ui.update { it.copy(settings = stored) } }`，持续同步 DataStore 设置；修复在解锁页修改 `syncSystemLocale` 等设置后返回设置/首页显示旧值的问题。
+- `ui/screens/RegionScreen.kt`：“TikTok 语言”一致性使用 `appLocaleKnown`：读不到显示“无法读取（系统限制）”，不再以系统语言推断 TikTok 应用语言已对齐；`appLocaleText` 区分“未知（读取受限）”“跟随系统”与真实应用语言。
+- 无新增权限（未申请 `READ_APP_SPECIFIC_LOCALES`）、无新增依赖；`Build.MANUFACTURER/MODEL/FINGERPRINT` 始终读取真机原值。版本 versionCode 14→15、versionName 0.11.0→0.12.0；README、ACC 7.14/7.15/23、ROADMAP、`release/RELEASE_NOTES_v0.12.0.md`、`release/SHA256SUMS` 更新。
+
+### 23.2 自动化测试与构建
+
+- 单测 **17 套件 / 104 项，0 失败/错误/跳过**：新增 `DeviceFingerprintReportTest` 2 项：
+  - 真机型号/Build 指纹原样展示；系统语言 `ja-JP`/时区 `Asia/Tokyo`/自动时区开；TikTok 应用语言分别覆盖可读取 `ja-JP`、已知空（未单独设置）与未知（权限限制）；切换 `syncSystemLocale` 时实验状态从 `未开启（默认）` 变为 `已开启`，Build 指纹不变。
+  - 未安装 TikTok 包时显示“未检测到已安装的 TikTok 包”，实验默认关闭。
+- `:app:testDebugUnitTest :app:assembleRelease` 成功（首轮 3 分 13 秒；数据流与语言读取修正后最终增量 2 分 16 秒）；APK **76,759,667 字节**，SHA-256 `919bd5a8003407f416498cb594c701293ff32db2ae2c0486b9d9049f1af06106`；versionCode 15 / versionName 0.12.0；`aapt2` 权限列表与 v0.11.0 相同（无 `READ_APP_SPECIFIC_LOCALES`）；证书 SHA-256 不变。
+- 签名验证通过；无真实订阅 URL/API Key/token/keystore 密码写入发布文档。
+
+### 23.3 真机验证（Xiaomi 13 Ultra / Android 17 / SDK 37 / HyperOS 4.0.2.0）
+
+- 安装最终 versionCode 15 成功。设置页显示标题 `设备指纹（默认不伪造）`，卡片内容：
+  - `设备：Xiaomi 2304FPN6DC`
+  - `Android 17（SDK 37）`
+  - `Build 指纹：Xiaomi/ishtar/ishtar:17/CP2A.260605.016/OS4.0.2.0.XMACNXM:user/release-keys`
+  - 系统语言/地区 `zh-CN`、时区 `America/New_York`（自动时区关）；该时区来自进入解锁页时既有的目标国家自动恢复（目标 US）；收尾恢复 Asia/Shanghai + 自动时区。
+  - `TikTok 应用语言：· com.ss.android.ugc.trill：未读取（受系统权限/版本限制）`。adb 以 shell 身份执行 `cmd locale get-app-locales com.ss.android.ugc.trill` 为 `[en-US]`，说明读取受限发生在普通应用 `LocaleManager` 调用，而非 TikTok 未设置语言。
+  - `整机系统语言/地区实验：未开启（默认）`；策略说明含“Build 指纹、型号与设备代号保持真机原值，本应用不改写”与“可在‘解锁’页一键恢复”。
+- 在解锁页开关 `同时切换系统语言/地区` 从开→关：设置页卡片即时从 `已开启` 变为 `未开启（默认）`；最终包中已验证。旧候选包曾在开关开启时仍显示“未开启”，由此发现并修复 `MainViewModel` 未订阅 DataStore 的旧值问题；修复后同一场景显示正确。最终包的开关验证为已开启→关闭（未在最终包重复关闭→开启，但同一状态路径由候选包+单测覆盖）。
+- 点击“应用目标国家”/解锁页自动恢复不是本轮新改；观察到的 TikTok 应用语言为 `en-US`、时区 `America/New_York`，本版不改这些流程。
+- 收尾：强停应用，无 VPN/tun0/7890/app pid；`locksettings set-disabled false`；Sogou 输入法；系统语言 zh-CN；时区 Asia/Shanghai；自动时区开；TikTok 应用语言清空 `[]`；mock GPS 提供者 0；SIM/定位权限等目标同步保持既有状态。
+
+### 23.4 未验证 / 限制
+
+- 本版**不模拟硬件指纹**，未覆盖 `Build.*` 改写（本来就只是展示真机值）；Android ID、广告 ID、GAID、硬件序列号等也未改动，不承诺“改指纹”或绕过 TikTok 风控。
+- 可选实验仍指语言/地区/时区对齐：整机系统语言默认关闭、可一键恢复；TikTok 应用语言/时区/模拟 GPS/运营商覆盖由目标国家流程管理，关闭整机语言开关不会撤销已应用的 TikTok 语言/时区/GPS。本轮最终包只验证开关状态展示“已开启/默认关闭”，未重新执行完整的“开启→应用目标国家→整机语言切换→恢复”全链路；该链路在 v0.7.0 已真机验证。
+- 普通应用无法通过 `LocaleManager` 读取 TikTok 等第三方应用的应用级语言（需签名/安装器权限 `READ_APP_SPECIFIC_LOCALES`），本版未申请；卡片和解锁页在 Android 13+ 只能显示“未读取/无法读取”，不能用特权 shell 自动补读。
+- `DeviceFingerprintReportTest` 为 JVM 纯函数测试，未用 Robolectric/Compose UI 测试；真机卡片靠 uiautomator dump 验证可见文本。
+- 既有未验证项不变：v0.9.1 DNS 抓包/纯 IPv6/其他 OEM、TikTok “附近”、实体相机二维码、Android 13 以下系统语言、中英日 UI、多 OEM 兼容矩阵。日本线路出口健康守护仍未实现。
+
+### 23.5 收尾
+
+- 发布 v0.12.0：提交、tag `v0.12.0`、GitHub Release（APK + SHA256SUMS + `RELEASE_NOTES_v0.12.0.md`）；发布前扫描无真实订阅 URL/API Key/token；CI 与 release workflow 需核对。
+- 收尾：测试机恢复锁屏/输入法/系统状态、强停应用；清理 `.tmp` 快照与 `V:`；停 Gradle daemon；保留 `D:\dsh-gradle-home` 缓存与 `dist/` APK；仓库 clean。

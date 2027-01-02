@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +40,8 @@ import io.github.moonlitpages.vergepocket.BuildConfig
 import io.github.moonlitpages.vergepocket.core.ConfigValidator
 import io.github.moonlitpages.vergepocket.core.SubscriptionInfoFormat
 import io.github.moonlitpages.vergepocket.engine.MihomoEngine
+import io.github.moonlitpages.vergepocket.region.DeviceFingerprintReport
+import io.github.moonlitpages.vergepocket.region.LocationConsistencyReader
 import io.github.moonlitpages.vergepocket.region.data.TargetCountryProfiles
 import io.github.moonlitpages.vergepocket.ui.MainViewModel
 import io.github.moonlitpages.vergepocket.ui.LabeledDropdown
@@ -52,6 +55,14 @@ import io.github.moonlitpages.vergepocket.vpn.VpnPhase
 @Composable
 fun SettingsScreen(vm: MainViewModel, state: UiState) {
     val settings = state.settings
+    val context = LocalContext.current
+    val fingerprint = LocationConsistencyReader.read(context)
+    val fingerprintReport = DeviceFingerprintReport.format(
+        snapshot = fingerprint,
+        syncSystemLocale = settings.syncSystemLocale,
+        androidRelease = Build.VERSION.RELEASE,
+        sdk = Build.VERSION.SDK_INT,
+    )
     val running = state.phase is VpnPhase.Running
     LaunchedEffect(running) {
         if (running) {
@@ -434,6 +445,17 @@ fun SettingsScreen(vm: MainViewModel, state: UiState) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "仅展示 TikTok 域名/规则/进程命中的当前连接；不保存历史、不显示订阅 URL/API Key、不读取其他应用连接详情。刷新时会经当前节点请求一次 https://www.gstatic.com/generate_204 测延迟（不携带配置或订阅信息）。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            VergeCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                SectionLabel("设备指纹（默认不伪造）")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    fingerprintReport,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

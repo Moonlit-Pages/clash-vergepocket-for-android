@@ -44,6 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
@@ -114,6 +115,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun startRuntimeCollectors() {
+        // RegionViewModel and other writers update DataStore directly. Keep the
+        // shared UI state current so returning to Settings never shows stale
+        // locale/provider/fingerprint switches.
+        viewModelScope.launch {
+            settingsStore.settings.collect { stored ->
+                _ui.update { it.copy(settings = stored) }
+            }
+        }
         viewModelScope.launch {
             VpnRuntime.phase.collect { phase ->
                 _ui.update {

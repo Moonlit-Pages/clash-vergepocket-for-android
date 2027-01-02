@@ -20,6 +20,8 @@ data class TiktokAppInfo(
     val fineLocationGranted: Boolean = false,
     val coarseLocationGranted: Boolean = false,
     val appLocale: String = "",
+    /** False when another app's per-app locale is unreadable (signature permission / API level). */
+    val appLocaleKnown: Boolean = true,
 )
 
 /** Current device-side values relevant to TikTok's location signals. */
@@ -67,14 +69,18 @@ object LocationConsistencyReader {
         return TIKTOK_PACKAGES.mapNotNull { pkg ->
             val installed = runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
             if (!installed) return@mapNotNull null
-            val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                runCatching {
-                    val lm = context.getSystemService(LocaleManager::class.java)
-                    val list = lm?.getApplicationLocales(pkg)
-                    if (list == null || list.isEmpty) "" else list[0].toLanguageTag()
-                }.getOrNull().orEmpty()
-            } else {
-                ""
+            var locale = ""
+            var localeKnown = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // getApplicationLocales(otherPackage) needs READ_APP_SPECIFIC_LOCALES,
+                // a signature|installer permission normal third-party apps do not hold.
+                val list = runCatching {
+                    context.getSystemService(LocaleManager::class.java)?.getApplicationLocales(pkg)
+                }.getOrNull()
+                if (list != null) {
+                    localeKnown = true
+                    locale = if (list.isEmpty) "" else list[0].toLanguageTag()
+                }
             }
             TiktokAppInfo(
                 packageName = pkg,
@@ -83,7 +89,50 @@ object LocationConsistencyReader {
                 coarseLocationGranted = pm.checkPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION, pkg) ==
                     PackageManager.PERMISSION_GRANTED,
                 appLocale = locale,
+                appLocaleKnown = localeKnown,
             )
         }
+    }
+}
+
+/**
+ * Human-readable device fingerprint snapshot. Build/model values always come
+ * from the running device; only the optional locale/timezone experiment is
+ * reported separately so users can verify what was (and was not) aligned.
+ */
+object DeviceFingerprintReport {
+    fun format(
+        snapshot: LocationConsistencySnapshot,
+        syncSystemLocale: Boolean,
+        androidRelease: String,
+        sdk: Int,
+    ): String = buildString {
+        appendLine("设备：${snapshot.deviceModel.ifBlank { "未知" }}")
+        appendLine("Android $androidRelease（SDK $sdk）")
+        appendLine("Build 指纹：${snapshot.deviceFingerprint.ifBlank { "未知" }}")
+        appendLine(
+            "系统语言/地区：${snapshot.systemLocale.ifBlank { "未知" }} · " +
+                "时区：${snapshot.systemTimezone.ifBlank { "未知" }}" +
+                "（自动时区${if (snapshot.autoTimezone) "开" else "关"}）",
+        )
+        if (snapshot.tiktokApps.isEmpty()) {
+            appendLine("TikTok 应用语言：未检测到已安装的 TikTok 包")
+        } else {
+            appendLine("TikTok 应用语言：")
+            snapshot.tiktokApps.forEach { app ->
+                val locale = when {
+                    !app.appLocaleKnown -> "未读取（受系统权限/版本限制）"
+                    app.appLocale.isBlank() -> "未单独设置（跟随系统）"
+                    else -> app.appLocale
+                }
+                appendLine("· ${app.packageName}：$locale")
+            }
+        }
+        appendLine("整机系统语言/地区实验：${if (syncSystemLocale) "已开启" else "未开启（默认）"}")
+        appendLine(
+            "策略：Build 指纹、型号与设备代号保持真机原值，本应用不改写；" +
+                "可选实验只对齐语言/地区/时区，可在“解锁”页一键恢复。",
+        )
+        appendLine("Android ID、广告 ID 等未改动；若以后模拟 Build，会在本卡标注“模拟”并可还原。")
     }
 }

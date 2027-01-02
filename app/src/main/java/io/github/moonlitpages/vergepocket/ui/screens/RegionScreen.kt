@@ -332,16 +332,28 @@ private fun TargetCountryCard(
             val appLocaleText = if (apps.isEmpty()) {
                 "未检测到 TikTok"
             } else {
-                apps.map { it.appLocale.ifBlank { "跟随系统" } }.distinct().joinToString(" / ")
+                apps.map {
+                    when {
+                        !it.appLocaleKnown -> "未知（读取受限）"
+                        it.appLocale.isBlank() -> "跟随系统"
+                        else -> it.appLocale
+                    }
+                }.distinct().joinToString(" / ")
             }
-            val languageOk = apps.isNotEmpty() && apps.all {
+            val languageReadable = apps.isNotEmpty() && apps.all { it.appLocaleKnown }
+            val languageOk = languageReadable && apps.all {
                 it.appLocale.ifBlank { consistency.systemLocale }.equals(profile.locale, ignoreCase = true)
             }
             ConsistencyLine(
                 label = "TikTok 语言",
                 current = "$appLocaleText（系统语言 ${consistency.systemLocale.ifBlank { "未知" }}）",
                 target = profile.locale,
-                status = if (languageOk) "已对齐（应用级）" else "待同步（应用级）",
+                status = when {
+                    apps.isEmpty() -> "待同步（应用级）"
+                    !languageReadable -> "无法读取（系统限制）"
+                    languageOk -> "已对齐（应用级）"
+                    else -> "待同步（应用级）"
+                },
                 ok = languageOk,
             )
 
